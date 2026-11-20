@@ -120,6 +120,22 @@ const SYMBOLS: [(&str, &[u8]); 2] = [
     ("symbols2", include_bytes!("../assets/fonts/symbols2.ttf")),
 ];
 
+/// #676: the fonts a text layer takes a letter from when its own font has
+/// none, in order: the Chinese and Japanese ones (the interface language's
+/// first), then the symbols (LC-18). On the web a script's font is there
+/// once it has arrived.
+pub fn text_fallbacks(lang: Lang) -> Vec<&'static [u8]> {
+    let cjk = if lang == Lang::Ja {
+        [Script::Jp, Script::Sc]
+    } else {
+        [Script::Sc, Script::Jp]
+    };
+    cjk.into_iter()
+        .filter_map(Script::bytes)
+        .chain(SYMBOLS.iter().map(|(_, b)| *b))
+        .collect()
+}
+
 /// The fonts for a language: the defaults, the icon font, and the
 /// language's own when it has arrived.
 pub fn definitions(lang: Lang) -> egui::FontDefinitions {

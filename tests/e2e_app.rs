@@ -1290,10 +1290,18 @@ fn letters_the_font_lacks_are_named() {
         r.h.query_by_label_contains("This font has no letters")
             .is_none()
     );
+    // (Chinese and Japanese come from the program's own fonts, #676.)
     r.h.event(egui::Event::Text("日本".into()));
     r.h.run_steps(3);
     assert!(
-        r.h.query_by_label_contains("This font has no letters for 日本")
+        r.h.query_by_label_contains("This font has no letters")
+            .is_none(),
+        "the program draws Japanese"
+    );
+    r.h.event(egui::Event::Text("שלום".into()));
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("This font has no letters for שלום")
             .is_some(),
         "the warning names the letters"
     );

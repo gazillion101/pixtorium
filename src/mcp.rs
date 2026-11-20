@@ -6419,9 +6419,9 @@ mod tests {
         let r = tool(
             &mut s,
             "layer",
-            json!({"action": "add_text", "text": "Hi 日本"}),
+            json!({"action": "add_text", "text": "Hi שלום"}),
         );
-        assert!(r.to_string().contains("no letters for 日本"), "{r}");
+        assert!(r.to_string().contains("no letters for שלום"), "{r}");
         let r = tool(
             &mut s,
             "layer",

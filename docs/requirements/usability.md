@@ -810,6 +810,13 @@ issues closed).
   An agent's add_text or set_text says it too: "NOTE: this font has no
   letters for …: they show as empty boxes." (The assistant had drawn a
   Japanese line as boxes and said it added the text.)
+  A letter the chosen font lacks is drawn from the fonts the program
+  carries for its interface (#676): Chinese and Japanese (the interface
+  language's own first; on the web once that font has arrived), then the
+  symbol fonts (LC-18), as Arabic letters already come from the Arabic
+  font (#645); only a letter none of them has is named. (In the default
+  font, a text layer of "你好" in the Chinese interface was four boxes.)
+  Hebrew and Hindi have no font in the program yet.
 - **UX-91 Remove object clears thin edges.** Remove object grows
   the selection by 18 pixels by default (6 before), so the soft edges of
   thin things (branches, wires, hair) go with them. Measured on the dead

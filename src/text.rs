@@ -424,15 +424,12 @@ pub fn coverage(spec: &TextSpec, w: usize, h: usize) -> Mask {
     let Ok(font) = FontRef::try_from_slice(&data) else {
         return m;
     };
-    let arabic = arabic_font();
     let px = spec.size.clamp(4.0, 2000.0);
     let sf = font.as_scaled(PxScale::from(px));
     let line_h = sf.height() + sf.line_gap();
     let lines: Vec<&str> = spec.text.split('\n').collect();
-    let laid: Vec<(Vec<Placed>, f32)> = lines
-        .iter()
-        .map(|l| lay_out(&font, arabic.as_ref(), px, l))
-        .collect();
+    let faces = Faces::new(font.clone());
+    let laid: Vec<(Vec<Placed>, f32)> = lines.iter().map(|l| lay_out(&faces, px, l)).collect();
     let box_w = laid.iter().map(|l| l.1).fold(0.0, f32::max);
     for (row, (glyphs, width)) in laid.iter().enumerate() {
         let x0 = spec.x as f32
@@ -443,11 +440,7 @@ pub fn coverage(spec: &TextSpec, w: usize, h: usize) -> Mask {
             };
         let base = spec.y as f32 + sf.ascent() + row as f32 * line_h;
         for g in glyphs {
-            let f = if g.arabic {
-                arabic.as_ref().unwrap_or(&font)
-            } else {
-                &font
-            };
+            let f = faces.get(g.face);
             let glyph =
                 g.id.with_scale_and_position(px, ab_glyph::point(x0 + g.x, base));
             let Some(o) = f.outline_glyph(glyph) else {
@@ -471,12 +464,54 @@ pub fn coverage(spec: &TextSpec, w: usize, h: usize) -> Mask {
     m
 }
 
-/// A glyph to draw: which, in which font (the Arabic one for joined
-/// letters), and where along the line.
+/// A glyph to draw: which, in which font (see [`Faces`]), and where along
+/// the line.
 struct Placed {
     id: ab_glyph::GlyphId,
-    arabic: bool,
+    face: usize,
     x: f32,
+}
+
+/// The fonts a text layer draws with: its own (0), the Arabic one for
+/// joined letters (1, #645), then the fallbacks for letters its own font
+/// has none of (2 on, #676).
+struct Faces<'a> {
+    own: FontRef<'a>,
+    arabic: Option<FontRef<'static>>,
+    more: Vec<FontRef<'static>>,
+}
+
+impl<'a> Faces<'a> {
+    fn new(own: FontRef<'a>) -> Self {
+        Faces {
+            own,
+            arabic: arabic_font(),
+            more: crate::fonts::text_fallbacks(crate::i18n::current())
+                .into_iter()
+                .filter_map(|b| FontRef::try_from_slice(b).ok())
+                .collect(),
+        }
+    }
+
+    fn get(&self, face: usize) -> &FontRef<'_> {
+        match face {
+            1 => self.arabic.as_ref().unwrap_or(&self.own),
+            0 => &self.own,
+            n => self.more.get(n - 2).unwrap_or(&self.own),
+        }
+    }
+
+    /// The face that draws `ch` when it is not a joined Arabic letter: its
+    /// own font, else the first fallback that has it, else its own (a box).
+    fn for_char(&self, ch: char) -> usize {
+        if ch.is_whitespace() || self.own.glyph_id(ch).0 != 0 {
+            return 0;
+        }
+        self.more
+            .iter()
+            .position(|f| f.glyph_id(ch).0 != 0)
+            .map_or(0, |i| i + 2)
+    }
 }
 
 /// The Arabic font of the program (desktop) or the one that has arrived
@@ -486,50 +521,34 @@ fn arabic_font() -> Option<FontRef<'static>> {
 }
 
 /// One line laid out: Arabic letters joined and the line put in visual order
-/// (src/arabic.rs; the letters come from the Arabic font), the rest in
-/// `font`; the glyphs with their places, and the line's width.
-fn lay_out(
-    font: &FontRef<'_>,
-    arabic: Option<&FontRef<'_>>,
-    px: f32,
-    line: &str,
-) -> (Vec<Placed>, f32) {
+/// (src/arabic.rs; the letters come from the Arabic font), a letter its own
+/// font lacks from a fallback, the rest in its own font; the glyphs with
+/// their places, and the line's width.
+fn lay_out(faces: &Faces<'_>, px: f32, line: &str) -> (Vec<Placed>, f32) {
+    let arabic = faces.arabic.is_some();
     let shaped;
-    let text = if arabic.is_some() && crate::arabic::needs_shaping(line) {
+    let text = if arabic && crate::arabic::needs_shaping(line) {
         shaped = crate::arabic::shape(line);
         shaped.as_str()
     } else {
         line
     };
-    let main = font.as_scaled(PxScale::from(px));
-    let ar = arabic.map(|f| f.as_scaled(PxScale::from(px)));
-    let (mut x, mut prev, mut out) = (0.0f32, None::<(bool, ab_glyph::GlyphId)>, Vec::new());
+    let (mut x, mut prev, mut out) = (0.0f32, None::<(usize, ab_glyph::GlyphId)>, Vec::new());
     for ch in text.chars() {
-        let joined = arabic.is_some()
+        let joined = arabic
             && (('\u{F0000}'..='\u{F03FF}').contains(&ch)
                 || crate::arabic::needs_shaping(&ch.to_string()));
-        let id = match (&ar, joined) {
-            (Some(a), true) => a.glyph_id(ch),
-            _ => main.glyph_id(ch),
-        };
-        if let Some((pa, p)) = prev
-            && pa == joined
+        let face = if joined { 1 } else { faces.for_char(ch) };
+        let f = faces.get(face).as_scaled(PxScale::from(px));
+        let id = f.glyph_id(ch);
+        if let Some((pf, p)) = prev
+            && pf == face
         {
-            x += match (&ar, joined) {
-                (Some(a), true) => a.kern(p, id),
-                _ => main.kern(p, id),
-            };
+            x += f.kern(p, id);
         }
-        out.push(Placed {
-            id,
-            arabic: joined,
-            x,
-        });
-        x += match (&ar, joined) {
-            (Some(a), true) => a.h_advance(id),
-            _ => main.h_advance(id),
-        };
-        prev = Some((joined, id));
+        out.push(Placed { id, face, x });
+        x += f.h_advance(id);
+        prev = Some((face, id));
     }
     (out, x)
 }
@@ -543,11 +562,11 @@ pub fn bounds(spec: &TextSpec) -> (i32, i32, i32, i32) {
     let sf = font.as_scaled(PxScale::from(spec.size.clamp(4.0, 2000.0)));
     let line_h = sf.height() + sf.line_gap();
     let lines: Vec<&str> = spec.text.split('\n').collect();
-    let arabic = arabic_font();
     let px = spec.size.clamp(4.0, 2000.0);
+    let faces = Faces::new(font.clone());
     let w = lines
         .iter()
-        .map(|l| lay_out(&font, arabic.as_ref(), px, l).1)
+        .map(|l| lay_out(&faces, px, l).1)
         .fold(0.0, f32::max);
     let h = sf.height() + (lines.len().max(1) - 1) as f32 * line_h;
     (spec.x, spec.y, w.ceil() as i32, h.ceil() as i32)
@@ -748,11 +767,13 @@ pub fn missing_letters(text: &str, name: &str) -> Vec<char> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    let joined = arabic_font().is_some();
+    let faces = Faces::new(font);
     for ch in text.chars() {
-        // (#645: Arabic letters are joined and drawn from the Arabic font.)
-        let arabic = joined && crate::arabic::needs_shaping(&ch.to_string());
-        if !ch.is_whitespace() && !arabic && font.glyph_id(ch).0 == 0 && !out.contains(&ch) {
+        // (#645: Arabic letters are joined and drawn from the Arabic font;
+        // #676: one the font lacks may be in a fallback.)
+        let arabic = faces.arabic.is_some() && crate::arabic::needs_shaping(&ch.to_string());
+        let drawn = arabic || faces.get(faces.for_char(ch)).glyph_id(ch).0 != 0;
+        if !ch.is_whitespace() && !drawn && !out.contains(&ch) {
             out.push(ch);
         }
     }
@@ -875,9 +896,42 @@ mod tests {
     #[test]
     fn letters_a_font_lacks_are_found() {
         assert!(missing_letters("Hello, world!", "").is_empty());
-        let m = missing_letters("Hi 日本 日", "");
-        assert_eq!(m, vec!['日', '本'], "each once, in order");
+        // (Japanese comes from the program's own font now, #676.)
+        let m = missing_letters("Hi שלום ש", "");
+        assert_eq!(m, vec!['ש', 'ל', 'ו', 'ם'], "each once, in order");
         assert!(missing_letters("   \n", "").is_empty());
+    }
+
+    /// #676: letters the chosen font lacks come from the program's own
+    /// script fonts: Chinese and Japanese in the default (Latin) font are
+    /// drawn, not boxes, and are not named as missing; Hebrew, which no
+    /// font of the program has, still is.
+    #[test]
+    fn letters_the_font_lacks_come_from_the_programs_script_fonts() {
+        let data = font_for("");
+        let faces = Faces::new(FontRef::try_from_slice(&data).unwrap());
+        for line in ["你好 世界", "こんにちは 写真", "Pixtorium 照片 2026", "→ ✓"]
+        {
+            let (placed, w) = lay_out(&faces, 40.0, line);
+            let boxes = placed
+                .iter()
+                .zip(line.chars())
+                .filter(|(p, c)| !c.is_whitespace() && p.id.0 == 0)
+                .count();
+            assert_eq!(boxes, 0, "{line}");
+            assert!(w > 0.0);
+            assert!(missing_letters(line, "").is_empty(), "{line}");
+        }
+        let spec = TextSpec {
+            text: "你好".into(),
+            size: 40.0,
+            x: 4,
+            y: 4,
+            ..TextSpec::default()
+        };
+        let m = coverage(&spec, 120, 60);
+        assert!(m.data.iter().filter(|&&v| v > 128).count() > 100, "inked");
+        assert_eq!(missing_letters("שלום", ""), vec!['ש', 'ל', 'ו', 'ם']);
     }
 
     #[test]
