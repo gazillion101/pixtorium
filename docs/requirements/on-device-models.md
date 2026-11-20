@@ -692,3 +692,16 @@ which before choosing.
   Pixtorium, and a server that ended is forgotten (one place held one process
   id). (d) The graphics memory read for the Settings panel is at most three
   seconds old (it started the device listing every frame).
+
+- **OM-33 The two servers never wait on each other (#670).** Starting the
+  assistant's server takes its own lock, then the manager's (to make room);
+  starting the picture server took the manager's, then, to stop an idle
+  assistant for room, the assistant's: a picture asked while the assistant
+  started could wait for ever. The picture's plan is made under the
+  manager's lock alone; the assistant's server is stopped after it is let
+  go. A picture server that fails to start (it stopped, or did not listen
+  within five minutes) is taken off the manager's list, so the next request
+  is not told the card is fuller than it is. The quiet
+  minute's stop looks and stops in one step under both locks: a picture
+  asked between the look and the stop got a server that was being ended,
+  and its new entry with the manager could be taken off for the old one.

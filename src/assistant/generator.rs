@@ -276,6 +276,18 @@ fn ensure_running_inner() -> Result<String, String> {
         ));
     }
     let launch = plan_launch()?;
+    let r = launch_server(&server, launch);
+    if r.is_err() {
+        // OM-33: a start that failed holds nothing on the card.
+        if let Ok(mut m) = resources::shared().lock() {
+            m.unloaded(resources::GENERATOR.id);
+        }
+    }
+    r
+}
+
+/// Starts the picture server as planned and waits until it listens.
+fn launch_server(server: &Path, launch: Launch) -> Result<String, String> {
     let models = local::models_dir().ok_or("no models folder")?;
     let port = free_port().ok_or("no free port")?;
     let log = local::data_dir().map(|d| d.join("sd-server.log"));
@@ -284,7 +296,7 @@ fn ensure_running_inner() -> Result<String, String> {
         .and_then(|p| std::fs::File::create(p).ok())
         .map(Stdio::from)
         .unwrap_or_else(Stdio::null);
-    let mut cmd = Command::new(&server);
+    let mut cmd = Command::new(server);
     cmd.args(args(port, &models, launch))
         .stdout(Stdio::null())
         .stderr(stderr);
@@ -352,18 +364,32 @@ fn watch_quiet() {
             .spawn(|| {
                 loop {
                     std::thread::sleep(Duration::from_secs(5));
-                    let idle = BUSY.load(Ordering::SeqCst) == 0
-                        && shared()
-                            .lock()
-                            .ok()
-                            .and_then(|g| g.as_ref().map(|r| r.used.elapsed() >= QUIET))
-                            .unwrap_or(false);
-                    if idle {
-                        stop();
-                    }
+                    stop_if_quiet();
                 }
             });
     });
+}
+
+/// OM-33: stops the server after a quiet minute with no picture under way.
+/// The look and the stop are one step under the manager's lock, then the
+/// server's (the order the assistant takes them in): a picture asked
+/// meanwhile either keeps it (it counts as busy before it looks for the
+/// server) or finds none and starts its own, whose entry with the manager
+/// is never taken for this one's.
+fn stop_if_quiet() -> bool {
+    let Ok(mut m) = resources::shared().lock() else {
+        return false;
+    };
+    let Ok(mut g) = shared().lock() else {
+        return false;
+    };
+    let quiet =
+        BUSY.load(Ordering::SeqCst) == 0 && g.as_ref().is_some_and(|r| r.used.elapsed() >= QUIET);
+    if quiet {
+        *g = None;
+        m.unloaded(resources::GENERATOR.id);
+    }
+    quiet
 }
 
 fn free_port() -> Option<u16> {
@@ -380,44 +406,53 @@ fn plan_launch() -> Result<Launch, String> {
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
     let free = crate::hardware::best_free_mib();
     let mut m = resources::shared().lock().map_err(|_| "resources lock")?;
+    let (launch, stop_assistant) = plan_on(&mut m, free, threads);
+    // OM-33: the assistant's server is stopped after the manager's lock is
+    // let go: its start takes the assistant's lock, then the manager's.
+    drop(m);
+    if stop_assistant {
+        local::shutdown();
+        resources::say(Note::AssistantUnloaded);
+    }
+    Ok(launch)
+}
+
+/// [`plan_launch`] on a manager given: the launch, and whether the
+/// assistant's server is to be stopped to make room (the caller does it,
+/// without the manager's lock).
+fn plan_on(m: &mut resources::Manager, free: Option<u64>, threads: usize) -> (Launch, bool) {
+    let mut stop_assistant = false;
     let d = match free {
         Some(f) => m.request(resources::GENERATOR, f),
         None => Decision::Processor(Why::NoCard),
+    };
+    let on_card = |mib| Launch {
+        max_vram_mib: Some(mib),
+        processor_only: false,
+        threads,
     };
     let launch = match d {
         Decision::Grant { mib } => {
             m.loaded_as(resources::GENERATOR, mib);
             m.set_busy(resources::GENERATOR.id, true);
-            Launch {
-                max_vram_mib: Some(mib),
-                processor_only: false,
-                threads,
-            }
+            on_card(mib)
         }
         Decision::MakeRoom { unload, mib } => {
             for id in &unload {
-                unload_one(id, &mut m);
+                stop_assistant |= unload_one(id, m);
             }
             m.loaded_as(resources::GENERATOR, mib);
             m.set_busy(resources::GENERATOR.id, true);
-            Launch {
-                max_vram_mib: Some(mib),
-                processor_only: false,
-                threads,
-            }
+            on_card(mib)
         }
         Decision::Squeeze { unload, mib } => {
             for id in &unload {
-                unload_one(id, &mut m);
+                stop_assistant |= unload_one(id, m);
             }
             m.loaded_as(resources::GENERATOR, mib);
             m.set_busy(resources::GENERATOR.id, true);
             resources::say(Note::Squeezed(Part::Generator));
-            Launch {
-                max_vram_mib: Some(mib),
-                processor_only: false,
-                threads,
-            }
+            on_card(mib)
         }
         Decision::Processor(why) => {
             resources::say(Note::OnProcessor(Part::Generator, why));
@@ -428,16 +463,15 @@ fn plan_launch() -> Result<Launch, String> {
             }
         }
     };
-    Ok(launch)
+    (launch, stop_assistant)
 }
 
-/// Unloads another component the manager chose to make room, and says so.
-fn unload_one(id: &str, m: &mut resources::Manager) {
-    if id == resources::ASSISTANT.id {
-        local::shutdown();
-        resources::say(Note::AssistantUnloaded);
-    }
+/// Marks another component the manager chose to make room unloaded; true
+/// for the assistant's server, which the caller stops once it has let the
+/// manager's lock go (OM-33).
+fn unload_one(id: &str, m: &mut resources::Manager) -> bool {
     m.unloaded(id);
+    id == resources::ASSISTANT.id
 }
 
 #[cfg(test)]
@@ -588,5 +622,64 @@ mod tests {
             .unwrap()
             .unloaded(resources::GENERATOR.id);
         assert!(busy);
+    }
+
+    /// OM-33: making room for a picture marks the idle assistant unloaded
+    /// and leaves stopping it to the caller, which lets the manager's lock
+    /// go first (the assistant's start takes its own lock, then the
+    /// manager's: the other order waited for ever).
+    #[test]
+    fn a_picture_makes_room_and_stops_the_assistant_after_the_lock() {
+        let mut m = resources::Manager::new(8 * 1024, resources::MARGIN_MIB);
+        m.loaded_as(resources::ASSISTANT, 5800);
+        m.set_busy(resources::ASSISTANT.id, false);
+        let (l, stop) = plan_on(&mut m, Some(1500), 4);
+        assert!(stop, "the assistant is to be stopped");
+        assert!(!l.processor_only);
+        assert_eq!(m.loaded(), ["generator"]);
+        // Room enough: nothing stopped.
+        let mut m2 = resources::Manager::new(24 * 1024, resources::MARGIN_MIB);
+        let (_, stop2) = plan_on(&mut m2, Some(20 * 1024), 4);
+        assert!(!stop2);
+    }
+
+    /// OM-33: a quiet server is stopped and taken off the manager's list in
+    /// one step; one with a picture under way, or used lately, is kept.
+    #[cfg(unix)]
+    #[test]
+    fn a_quiet_server_stops_only_when_no_picture_is_under_way() {
+        let _t = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        let start = |used| {
+            let child = std::process::Command::new("sleep")
+                .arg("30")
+                .spawn()
+                .unwrap();
+            *shared().lock().unwrap() = Some(Running {
+                child,
+                port: 1,
+                used,
+            });
+            resources::shared()
+                .lock()
+                .unwrap()
+                .loaded_as(resources::GENERATOR, 3300);
+        };
+        let long_ago = Instant::now() - QUIET - Duration::from_secs(1);
+        start(Instant::now());
+        assert!(!stop_if_quiet(), "used just now");
+        start(long_ago);
+        BUSY.fetch_add(1, Ordering::SeqCst);
+        let kept = !stop_if_quiet();
+        BUSY.fetch_sub(1, Ordering::SeqCst);
+        assert!(kept, "a picture is under way");
+        assert!(stop_if_quiet(), "quiet for a minute");
+        assert!(shared().lock().unwrap().is_none());
+        assert!(
+            !resources::shared()
+                .lock()
+                .unwrap()
+                .loaded()
+                .contains(&"generator")
+        );
     }
 }
