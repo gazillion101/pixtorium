@@ -52,8 +52,8 @@ if [ -z "$GATE_IN_SCOPE" ] && command -v systemd-run >/dev/null 2>&1 \
     -p MemoryHigh="${GATE_MEMORY_HIGH:-22G}" -p MemoryMax="${GATE_MEMORY_MAX:-28G}" \
     -p MemorySwapMax=2G bash "$0" "$@"
 fi
-# Each end-to-end test starts a whole editor (about 0.7 GB, 2 GB for the
-# heavy ones), and cargo runs as many tests at once as there are cores: 24
+# Each end-to-end test binary grew to 0.7 to 2 GB (see MALLOC_ARENA_MAX
+# below), and cargo runs as many tests at once as there are cores: 24
 # of them made 49 GB. So the test threads follow the memory that is free
 # now, 6 GB for each (the binaries that start editors, e2e_app and l10n, run
 # side by side), at most 6 (GATE_TEST_THREADS or RUST_TEST_THREADS decide).
@@ -69,6 +69,12 @@ if [ -z "$RUST_TEST_THREADS" ]; then
   fi
   export RUST_TEST_THREADS
 fi
+# glibc keeps a pool of freed memory (an arena) for each thread that
+# allocates, and the operations' rayon threads are many: editors opened and
+# closed in turn with Blur's panel open kept 21 MB more each (0.5 GB after
+# 12), flat with two arenas; e2e_app on 4 threads peaked at 7.3 GB instead
+# of 8.4 and ran no slower (#663). Two for the tests.
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
 exec 3>&1  # the step times, whatever a step's own output is redirected to
 fail=0
 log=$(mktemp -d)
