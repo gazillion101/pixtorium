@@ -49,6 +49,7 @@ mod list_ui;
 mod looks_ui;
 mod macros_ui;
 mod marquee;
+mod number_names;
 mod onboarding;
 mod pen_x11;
 mod platform;
@@ -1564,6 +1565,7 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, files: Vec<PathBuf>, agents: bool) -> Self {
         // LC-20: before the driver's plugin, which reads the tree.
         cc.egui_ctx.add_plugin(crate::arabic::Readable);
+        cc.egui_ctx.add_plugin(number_names::NumberNames);
         trackpad::install();
         pen_x11::install();
         web_pen::install();

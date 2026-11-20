@@ -1307,6 +1307,33 @@ fn letters_the_font_lacks_are_named() {
     );
 }
 
+/// UX-131: the number box beside each slider is named after its slider
+/// ("Saturation value"), not read as a bare "spin button".
+#[test]
+fn a_sliders_number_box_has_the_sliders_name() {
+    use egui::accesskit::Role;
+    let mut r = start(&[("a.png", 120, 80)], "");
+    r.h.state_mut().open_operation_for_test("hue_saturation");
+    r.h.run_steps(4);
+    let sliders: Vec<String> =
+        r.h.query_all_by(|n| n.role() == Role::Slider)
+            .filter_map(|n| n.accesskit_node().label())
+            .collect();
+    let boxes: Vec<Option<String>> =
+        r.h.query_all_by(|n| n.role() == Role::SpinButton)
+            .map(|n| n.accesskit_node().label())
+            .collect();
+    assert!(boxes.len() >= 3, "{boxes:?}");
+    for b in &boxes {
+        let name = b.as_deref().unwrap_or("");
+        let of = name.strip_suffix(" value").unwrap_or("");
+        assert!(
+            sliders.iter().any(|s| s == of),
+            "{name:?} names one of {sliders:?}"
+        );
+    }
+}
+
 /// UX-92: File › New's panel does not show where it applies.
 #[test]
 fn new_image_shows_no_selection_line() {

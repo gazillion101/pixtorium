@@ -1106,8 +1106,11 @@ issues closed).
 - **UX-131 Panel controls have names for assistive tools.** In the Operation
   panel a slider, a choice or a checkbox was a bare control ("slider value
   0") next to a separate text label. Each is now named by its parameter
-  ("Exposure", "Method") for a screen reader and the GUI driver. (The small
-  number box inside a slider is egui's own and stays unnamed.)
+  ("Exposure", "Method") for a screen reader and the GUI driver. The small
+  number box inside a slider is egui's own part of it, with no name: in
+  the accessibility tree it is named after its slider, "Exposure value"
+  (it was read as a bare "spin button 30": one to nine in each panel; a
+  name of its own, so the slider is still found by its name alone).
 
 - **UX-132 More controls named for assistive tools.** The selection's Edge,
   the blend mode and amount in a panel, and a layer's blend mode and opacity
