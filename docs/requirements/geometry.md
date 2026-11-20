@@ -107,7 +107,10 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   without it; every effect has run again on Apply since. Both now build the
   key in one place. The preview is 8 bits, so a layer of 16 bits (L-111) or
   holding light (L-122) still runs again on Apply, as does Merge to HDR,
-  which makes the layer 32-bit. Tested: `an_effect_applies_its_preview_at_once`,
+  which makes the layer 32-bit. So does a model effect that previews only a square of a
+  large picture (OM-15, Denoise and JPEG cleanup): taken as it was, only the
+  square was cleaned (found in regression testing the same day; tested by
+  `denoise_applies_to_the_whole_picture_not_the_previewed_square`). Tested: `an_effect_applies_its_preview_at_once`,
   `straighten_applies_its_preview_and_says_where_corners_are_filled`.
 
 - **G-7 Straighten's settings depend on each other (owner, 2026-11-19: "the

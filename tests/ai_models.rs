@@ -164,6 +164,53 @@ fn mean_rg(img: &Image, m: &Mask) -> (u32, u32) {
     (r / n.max(1), g / n.max(1))
 }
 
+/// G-4: on a picture of two layers, Fill in fills the bottom layer's empty
+/// corners and leaves the upper layer's transparent; both turn together.
+#[test]
+fn fill_in_fills_only_the_bottom_layer() {
+    if !have(&ai::LAMA) {
+        return;
+    }
+    use pixtorium::engine::layers::{Content, Stack};
+    let (img, _) = lawn(320, 240, -100.0, -100.0, 1.0);
+    let mut st = Stack::new(img);
+    let mut alpha = Mask::empty(320, 240);
+    for y in 80..160 {
+        for x in 100..220 {
+            alpha.data[y * 320 + x] = 255;
+        }
+    }
+    assert!(st.paste_layer(Image::new(320, 240, [200, 30, 30]), alpha));
+    let op = pixtorium::engine::catalog::find("straighten").unwrap();
+    let p = serde_json::json!({"angle": 6.0, "corners": "fill_in"});
+    st.transform(op, p.as_object().unwrap(), None).unwrap();
+    let (w, h) = (st.w, st.h);
+    assert!(w > 320 && h > 240, "the canvas grew");
+    let alpha_of = |k: usize| match &st.layers[k].content {
+        Content::Pixels { alpha, .. } => alpha.clone(),
+        _ => panic!("pixels"),
+    };
+    let (bottom, top) = (alpha_of(0), alpha_of(1));
+    for (x, y) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)] {
+        assert_eq!(
+            bottom.data[y * w + x],
+            255,
+            "the bottom layer's corner ({x}, {y}) is filled"
+        );
+        assert_eq!(
+            top.data[y * w + x],
+            0,
+            "the upper layer's corner ({x}, {y}) stays clear"
+        );
+    }
+    // The upper layer's square turned with the picture, still in the middle.
+    assert_eq!(top.data[(h / 2) * w + w / 2], 255);
+    if let Content::Pixels { img, .. } = &st.layers[0].content {
+        let [r, g, _] = img.get(1, 1);
+        assert!(g > r, "the bottom corner is lawn: {r} {g}");
+    }
+}
+
 /// I-6: a hole along the bottom edge of a wide picture (the area the
 /// model sees is padded below it) is filled from the lawn, not from the
 /// red that was in it.

@@ -6115,7 +6115,11 @@ impl App {
                         && d.stack.active_layer().deep.is_none()
                         && d.stack.active_layer().light().is_none()
                         && op.name != "merge_to_hdr"
-                });
+                })
+            // OM-15: a model effect that previews a square of a large
+            // picture runs on all of it (G-6: taken as it was, only the
+            // square was made).
+            && self.preview_region_now(op).is_none();
         // G-6: a picture of one plain layer looks as its preview:
         // Straighten is applied from it, not run again.
         // Only Straighten: the other shape changes add layers, masks or

@@ -14302,6 +14302,68 @@ fn corners(r: &mut Run, option: &str) {
     r.h.run_steps(2);
 }
 
+/// G-6, OM-15: Denoise on a large picture previews a square around the
+/// middle; Apply denoises all of it, not just that square.
+#[test]
+fn denoise_applies_to_the_whole_picture_not_the_previewed_square() {
+    if !pixtorium::ai::ready(&pixtorium::ai::DENOISE) {
+        eprintln!("skipped: the denoise model is not downloaded");
+        return;
+    }
+    // Noise everywhere, so a denoised pixel differs from the picture's.
+    let _one_at_a_time = STARTING.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    let settings = dir.path().join("pixtorium.ini");
+    std::fs::write(&settings, ONBOARDED).unwrap();
+    unsafe { std::env::set_var("PIXTORIUM_SETTINGS", &settings) };
+    unsafe { std::env::set_var("PIXTORIUM_LANG", "en") };
+    let mut img = image::RgbImage::new(1800, 1200);
+    let mut seed = 9u32;
+    for p in img.pixels_mut() {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let n = ((seed >> 24) as i32 - 128) / 3;
+        let v = (128 + n).clamp(0, 255) as u8;
+        *p = image::Rgb([v, v, v]);
+    }
+    let path = dir.path().join("big.png");
+    img.save(&path).unwrap();
+    let mut r = start_in(dir, vec![path]);
+    let before: Vec<[u8; 3]> = [(5, 5), (1790, 1190), (900, 600)]
+        .iter()
+        .map(|&(x, y)| r.h.state().pixel(x, y).unwrap())
+        .collect();
+    r.h.state_mut().open_operation_for_test("denoise");
+    r.settle();
+    for _ in 0..600 {
+        r.h.run_steps(2);
+        if !r.h.state().observe().busy {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    r.settle();
+    r.h.get_by_label("Apply").click();
+    for _ in 0..1500 {
+        r.h.run_steps(2);
+        let o = r.h.state().observe();
+        if !o.busy && !o.history.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    // The corners, far outside the previewed square, changed too.
+    for (i, &(x, y)) in [(5, 5), (1790, 1190)].iter().enumerate() {
+        assert_ne!(
+            r.h.state().pixel(x, y).unwrap(),
+            before[i],
+            "({x}, {y}) was not denoised"
+        );
+    }
+}
+
 /// A picture of a horizon and a building turned 6 degrees (cropped, so no
 /// border gives it away), opened with the settings `ini`.
 fn start_tilted(ini: &str) -> Run {
