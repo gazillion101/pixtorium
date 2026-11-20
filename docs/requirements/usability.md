@@ -4420,3 +4420,24 @@ issues closed).
   draws as usual and the GUI driver works. A minimized window does not do:
   on X11 it stops drawing after its first frame and the driver finds
   nothing to click (tried and dropped).
+
+- **UX-418 A text layer's line reads in the direction of its first letter
+  (#645, 2026-11-20).** In a text layer each line is a paragraph whose
+  direction is that of its first strong letter (UAX #9, P2 and P3): "Hello
+  مرحبا" reads left to right, "Hello" at the left and the Arabic word,
+  joined and right to left, after it; "مرحبا Hello" is a right-to-left line
+  as before (UX-400); a line with no letter is left to right. Inside a
+  left-to-right line a number after an Arabic word goes with the Arabic run
+  (W2 and N1: "Total: مرحبا 12" is drawn "Total: 12" then the word), its
+  digits in their order. The interface's own texts in Arabic stay
+  right-to-left paragraphs. (Before, every line with an Arabic letter was
+  drawn as a right-to-left paragraph, "Hello" ending up at the right.)
+
+- **UX-419 Persian in a text layer (#645, 2026-11-20).** Persian's own
+  letters (pe, tcheh, jeh, keheh, gaf, farsi yeh) are drawn from the
+  program's Arabic font and joined as Arabic is. The zero-width non-joiner
+  that Persian writes inside words ("می‌خواهم") ends the join there and
+  draws nothing, and the other characters with no glyph of their own (the
+  joiner, the direction marks, the word joiner, the byte-order mark) draw
+  nothing and are not reported as letters the font cannot draw. (Before,
+  the non-joiner was listed among the missing letters.)

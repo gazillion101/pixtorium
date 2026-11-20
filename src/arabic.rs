@@ -223,6 +223,39 @@ fn mirror(c: char) -> char {
 /// A line of text in logical order, as the right-to-left paragraph it is,
 /// in the order to draw it from left to right.
 pub fn reorder(chars: &[char]) -> Vec<char> {
+    reorder_in(chars, true)
+}
+
+/// UX-418: whether a line is a right-to-left paragraph: its first strong
+/// letter is right to left (UAX #9's P2 and P3); a line with none is left
+/// to right.
+pub fn starts_right_to_left(s: &str) -> bool {
+    s.chars()
+        .find_map(|c| match class(c) {
+            Class::R => Some(true),
+            Class::L => Some(false),
+            _ => None,
+        })
+        .unwrap_or(false)
+}
+
+/// UX-418: a text layer's line joined and in visual order, its direction
+/// that of its first strong letter: "Hello مرحبا" reads left to right with
+/// the Arabic run right to left inside it; "مرحبا Hello" is a right-to-left
+/// line. (The interface's own texts are right-to-left paragraphs: `shape`.)
+pub fn shape_paragraph(line: &str) -> String {
+    if !needs_shaping(line) {
+        return line.to_string();
+    }
+    let rtl = starts_right_to_left(line);
+    reorder_in(&join_letters(line), rtl)
+        .into_iter()
+        .map(private)
+        .collect()
+}
+
+/// [`reorder`] for a paragraph of either direction (`rtl`: right to left).
+fn reorder_in(chars: &[char], rtl: bool) -> Vec<char> {
     let n = chars.len();
     let mut cls: Vec<Class> = chars.iter().map(|c| class(*c)).collect();
     // Digits with their separators and signs are one number.
@@ -252,7 +285,7 @@ pub fn reorder(chars: &[char]) -> Vec<char> {
     // A number that follows left-to-right letters is part of that run
     // ("http://127.0.0.1:8737/mcp", "Pixtorium 0.5.0"): UAX #9's W7, with
     // the paragraph itself right to left.
-    let mut last = Class::R;
+    let mut last = if rtl { Class::R } else { Class::L };
     for c in cls.iter_mut() {
         match *c {
             Class::L | Class::R => last = *c,
@@ -263,15 +296,20 @@ pub fn reorder(chars: &[char]) -> Vec<char> {
     // Levels: right-to-left letters 1, left-to-right letters and numbers 2;
     // a run of neutrals takes the direction of its neighbors if they agree
     // (numbers count as right to left), else the paragraph's.
-    let mut level = vec![1u8; n];
+    // In a left-to-right paragraph: left-to-right letters 0, right-to-left
+    // 1, numbers 2 (UAX #9's I1 and I2).
+    let (base, ltr_level) = if rtl { (1u8, 2u8) } else { (0u8, 0u8) };
+    let mut level = vec![base; n];
     for i in 0..n {
         level[i] = match cls[i] {
-            Class::L | Class::En => 2,
-            _ => 1,
+            Class::L => ltr_level,
+            Class::En => 2,
+            Class::R => 1,
+            _ => base,
         };
     }
     let strong = |c: Class| matches!(c, Class::L | Class::R | Class::En);
-    let dir = |c: Class| if c == Class::L { 2u8 } else { 1u8 };
+    let dir = |c: Class| if c == Class::L { ltr_level } else { 1u8 };
     let mut i = 0;
     while i < n {
         if strong(cls[i]) {
@@ -282,10 +320,10 @@ pub fn reorder(chars: &[char]) -> Vec<char> {
         while i < n && !strong(cls[i]) {
             i += 1;
         }
-        let before = if start > 0 { dir(cls[start - 1]) } else { 1 };
-        let after = if i < n { dir(cls[i]) } else { 1 };
+        let before = if start > 0 { dir(cls[start - 1]) } else { base };
+        let after = if i < n { dir(cls[i]) } else { base };
         // Numbers act as right to left for the neutrals around them.
-        let lv = if before == after { before } else { 1 };
+        let lv = if before == after { before } else { base };
         for l in &mut level[start..i] {
             *l = lv;
         }
@@ -760,5 +798,39 @@ mod tests {
             }
             assert!(checked > 40);
         });
+    }
+
+    /// UX-418: a text layer's line takes the direction of its first strong
+    /// letter; the interface's texts stay right-to-left paragraphs.
+    #[test]
+    fn a_line_reads_in_the_direction_of_its_first_letter() {
+        let arabic = "مرحبا";
+        let word: String = reorder_in(&join_letters(arabic), true)
+            .into_iter()
+            .map(private)
+            .collect();
+        // Latin first: left to right, the Arabic word drawn as in Arabic.
+        assert_eq!(shape_paragraph("Hello مرحبا"), format!("Hello {word}"));
+        assert_eq!(
+            shape_paragraph("Hello مرحبا world"),
+            format!("Hello {word} world")
+        );
+        // Arabic first: a right-to-left line, the Latin word at the left end.
+        assert_eq!(shape_paragraph("مرحبا Hello"), format!("Hello {word}"));
+        assert_eq!(shape_paragraph("مرحبا Hello"), shape("مرحبا Hello"));
+        // A number after an Arabic word joins the Arabic run (UAX #9's W2
+        // and N1), its digits still in their order: drawn left of the word.
+        assert_eq!(
+            shape_paragraph("Total: مرحبا 12"),
+            format!("Total: 12 {word}")
+        );
+        assert!(starts_right_to_left("  (مرحبا)") && !starts_right_to_left("12 abc مرحبا"));
+        assert!(!starts_right_to_left("123 ..."));
+        assert_eq!(shape_paragraph("plain"), "plain");
+        // #645: Persian's zero-width non-joiner ends the join: the yeh
+        // before it takes its final form (U+FBFD), not the medial (U+FBFF).
+        let j = join_letters("می\u{200C}خ");
+        assert_eq!(j[1], '\u{FBFD}', "{j:?}");
+        assert_eq!(join_letters("میخ")[1], '\u{FBFF}');
     }
 }

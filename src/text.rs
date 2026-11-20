@@ -528,13 +528,18 @@ fn lay_out(faces: &Faces<'_>, px: f32, line: &str) -> (Vec<Placed>, f32) {
     let arabic = faces.arabic.is_some();
     let shaped;
     let text = if arabic && crate::arabic::needs_shaping(line) {
-        shaped = crate::arabic::shape(line);
+        // UX-418: the line's direction is that of its first strong letter.
+        shaped = crate::arabic::shape_paragraph(line);
         shaped.as_str()
     } else {
         line
     };
     let (mut x, mut prev, mut out) = (0.0f32, None::<(usize, ab_glyph::GlyphId)>, Vec::new());
     for ch in text.chars() {
+        // #645: the joiners and direction marks are no glyph and no space.
+        if invisible(ch) {
+            continue;
+        }
         let joined = arabic
             && (('\u{F0000}'..='\u{F03FF}').contains(&ch)
                 || crate::arabic::needs_shaping(&ch.to_string()));
@@ -761,6 +766,16 @@ fn render_styled(spec: &TextSpec, w: usize, h: usize, cover: Mask) -> (Image, Ma
 /// tight binary mask. Returns `None` for empty text or an unusable font.
 /// UX-90: the letters of `text` the font `name` cannot draw (they
 /// would show as empty boxes), each once, in order.
+/// #645: a character with no glyph of its own: the zero-width non-joiner
+/// and joiner (Persian writes the non-joiner inside words, "می‌خواهم"), the
+/// direction marks, the word joiner, the byte-order mark.
+fn invisible(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{200B}'..='\u{200F}' | '\u{2060}' | '\u{061C}' | '\u{FEFF}' | '\u{202A}'..='\u{202E}'
+    )
+}
+
 pub fn missing_letters(text: &str, name: &str) -> Vec<char> {
     let data = font_for(name);
     let Ok(font) = FontRef::try_from_slice(&data) else {
@@ -773,7 +788,7 @@ pub fn missing_letters(text: &str, name: &str) -> Vec<char> {
         // #676: one the font lacks may be in a fallback.)
         let arabic = faces.arabic.is_some() && crate::arabic::needs_shaping(&ch.to_string());
         let drawn = arabic || faces.get(faces.for_char(ch)).glyph_id(ch).0 != 0;
-        if !ch.is_whitespace() && !drawn && !out.contains(&ch) {
+        if !ch.is_whitespace() && !invisible(ch) && !drawn && !out.contains(&ch) {
             out.push(ch);
         }
     }
@@ -1209,5 +1224,46 @@ mod tests {
         assert_eq!(lm, la, "abc keeps its place at the left");
         // The letters are all drawable: none is reported missing.
         assert!(missing_letters("بسم", "").is_empty());
+        // UX-418: a line that starts with Latin is left to right: "abc" is
+        // drawn first, as it is alone, and the Arabic after it.
+        let latin_first = ink("abc بسم");
+        let end = abc.iter().rposition(|&c| c).unwrap();
+        assert_eq!(
+            latin_first[..=end],
+            abc[..=end],
+            "abc at the left, as alone"
+        );
+        assert!(
+            latin_first[end + 1..].iter().any(|&c| c),
+            "the Arabic word right of it"
+        );
+    }
+
+    /// #645: Persian in a text layer: its own letters (pe, tcheh, jeh,
+    /// keheh, gaf, farsi yeh) are drawn and join, and the zero-width
+    /// non-joiner inside a word ("می‌خواهم") keeps the letters apart there
+    /// without a box of its own.
+    #[test]
+    fn persian_letters_are_drawn_and_joined() {
+        let spec = |text: &str| TextSpec {
+            text: text.into(),
+            size: 64.0,
+            x: 10,
+            y: 10,
+            ..TextSpec::default()
+        };
+        for word in ["پچژکگی", "می\u{200C}خواهم", "گچ پژوهش"] {
+            assert!(
+                missing_letters(word, "").is_empty(),
+                "{word}: {:?}",
+                missing_letters(word, "")
+            );
+        }
+        // پگچ joins on both sides: one stroke, narrower than drawn apart.
+        assert!(bounds(&spec("پگپ")).2 < bounds(&spec("پ گ پ")).2);
+        // The non-joiner is no glyph: as wide as the two halves side by side.
+        let with = bounds(&spec("می\u{200C}خواهم")).2;
+        let halves = bounds(&spec("میخواهم")).2;
+        assert!(with >= halves, "{with} vs {halves}");
     }
 }
