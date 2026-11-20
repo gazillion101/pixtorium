@@ -713,3 +713,7 @@ which before choosing.
   The picture server is started by one request at a time: two pictures asked
   together both found no server and started one each; the second now waits
   for the first start and uses that server.
+  The assistant's server taken down (on exit, to make room, its files
+  removed) or found to have ended (it crashed) is taken off the manager's
+  list too, so a picture asked next is not told the card is fuller than it
+  is.

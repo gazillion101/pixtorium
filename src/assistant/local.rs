@@ -945,10 +945,8 @@ pub fn shared() -> &'static Mutex<Option<Server>> {
 /// The port of the running built-in model, starting it if needed.
 pub fn ensure_running() -> Result<u16, String> {
     let mut guard = shared().lock().map_err(|_| "model server lock")?;
-    if let Some(s) = guard.as_mut()
-        && matches!(s.child.try_wait(), Ok(None))
-    {
-        return Ok(s.port);
+    if let Some(port) = running_port(&mut guard) {
+        return Ok(port);
     }
     if !model_ready() {
         return Err(format!(
@@ -1022,10 +1020,31 @@ pub fn prepare_prefix(
     }
 }
 
-/// Stops the built-in model (on exit).
+/// Stops the built-in model (on exit, to make room, or as its files go),
+/// and takes it off the manager's list (OM-33).
 pub fn shutdown() {
     if let Ok(mut g) = shared().lock() {
         *g = None;
+    }
+    forget_on_card();
+}
+
+/// The port of the server when it is still running; a server that ended
+/// (it crashed) is forgotten, and what it held on the card is free (OM-33).
+fn running_port(server: &mut Option<Server>) -> Option<u16> {
+    let s = server.as_mut()?;
+    if matches!(s.child.try_wait(), Ok(None)) {
+        return Some(s.port);
+    }
+    *server = None;
+    forget_on_card();
+    None
+}
+
+/// OM-33: the assistant holds nothing on the card any more.
+fn forget_on_card() {
+    if let Ok(mut m) = crate::resources::shared().lock() {
+        m.unloaded(crate::resources::ASSISTANT.id);
     }
 }
 
@@ -1122,6 +1141,39 @@ fn hardware_advice_in(show: bool, memory: Option<u64>, cores: usize) -> Option<S
 mod manager_tests {
     use super::*;
     use crate::resources::{self, MARGIN_MIB, Manager};
+
+    /// OM-33: a server that ended (it crashed) is forgotten and taken off
+    /// the manager's list; one still running is kept.
+    #[cfg(unix)]
+    #[test]
+    fn a_crashed_server_is_taken_off_the_card() {
+        let ended = Command::new("true").spawn().unwrap();
+        let mut gone = Some(Server {
+            child: ended,
+            port: 9,
+            prepared: None,
+        });
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        crate::resources::shared()
+            .lock()
+            .unwrap()
+            .loaded_as(crate::resources::ASSISTANT, 5800);
+        assert_eq!(running_port(&mut gone), None);
+        assert!(gone.is_none());
+        assert!(
+            !crate::resources::shared()
+                .lock()
+                .unwrap()
+                .loaded()
+                .contains(&"assistant")
+        );
+        let mut up = Some(Server {
+            child: Command::new("sleep").arg("30").spawn().unwrap(),
+            port: 9,
+            prepared: None,
+        });
+        assert_eq!(running_port(&mut up), Some(9));
+    }
 
     /// OM-27: the assistant asking for the card while the picture model holds
     /// it unloads the picture model once, through the callback that does not
