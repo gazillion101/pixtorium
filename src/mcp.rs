@@ -302,6 +302,17 @@ pub fn steps_made(before: &[String], after: &[String]) -> Vec<String> {
 }
 
 fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Vec<Value>, String> {
+    // AS-113: a person's part written where the shape goes.
+    if name == "select"
+        && let Some((fixed, note)) = part_as_shape(a)
+    {
+        let mut out = tool(ws, name, &fixed)?;
+        match out.first_mut().and_then(|v| v.get_mut("text")) {
+            Some(Value::String(t)) => t.push_str(&note),
+            _ => out.push(text(note.trim())),
+        }
+        return Ok(out);
+    }
     let doc_id = match a.get("image") {
         None | Some(Value::Null) => None,
         Some(Value::String(s)) => Some(s.as_str()),
@@ -2954,6 +2965,62 @@ fn error(id: Value, code: i64, message: &str) -> Value {
 
 fn text(s: &str) -> Value {
     json!({"type": "text", "text": s})
+}
+
+/// The parts `select`'s person_part shape takes.
+const PERSON_PARTS: [&str; 7] = [
+    "person",
+    "hair",
+    "skin",
+    "face_skin",
+    "body_skin",
+    "clothes",
+    "accessories",
+];
+
+/// AS-113: `select` arguments whose shape is a person's part ("clothes"),
+/// or person_part written out with its part and feather ("person_part,
+/// part: hair, feather: 4"), as person_part with that part; and the note
+/// that says so. None when the shape is anything else.
+fn part_as_shape(a: &Map<String, Value>) -> Option<(Map<String, Value>, String)> {
+    let shape = a.get("shape")?.as_str()?;
+    let words: Vec<(String, Option<String>)> = shape
+        .split(',')
+        .map(|w| match w.split_once(':') {
+            Some((k, v)) => (k.trim().to_lowercase(), Some(v.trim().to_lowercase())),
+            None => (w.trim().to_lowercase(), None),
+        })
+        .collect();
+    let part = words.iter().find_map(|(k, v)| match (k.as_str(), v) {
+        ("part", Some(p)) => Some(p.clone()),
+        (p, None) if PERSON_PARTS.contains(&p) => Some(p.to_string()),
+        _ => None,
+    })?;
+    if !PERSON_PARTS.contains(&part.as_str())
+        || words
+            .iter()
+            .any(|(k, v)| v.is_none() && k != "person_part" && *k != part)
+    {
+        return None;
+    }
+    let mut fixed = a.clone();
+    fixed.insert("shape".into(), json!("person_part"));
+    fixed.insert("part".into(), json!(part));
+    let feather = words.iter().find_map(|(k, v)| {
+        (k == "feather")
+            .then(|| v.as_ref()?.parse::<u64>().ok())
+            .flatten()
+    });
+    if let Some(f) = feather
+        && !a.contains_key("feather")
+    {
+        fixed.insert("feather".into(), json!(f));
+    }
+    let more = feather.map_or(String::new(), |f| format!(", feather {f}"));
+    Some((
+        fixed,
+        format!(" (Read shape \"{shape}\" as person_part, part {part}{more}.)"),
+    ))
 }
 
 /// #672: a file or folder a tool writes is named by a full path. A relative
@@ -7367,5 +7434,34 @@ mod tests {
         assert_eq!(base64(b"f"), "Zg==");
         assert_eq!(base64(b"fo"), "Zm8=");
         assert_eq!(base64(b"foobar"), "Zm9vYmFy");
+    }
+
+    /// AS-113: a person's part written where the shape goes is read as
+    /// person_part with that part; anything else is left alone.
+    #[test]
+    fn a_part_written_as_the_shape_is_understood() {
+        let read = |v: Value| {
+            part_as_shape(v.as_object().unwrap()).map(|(m, note)| (Value::Object(m), note))
+        };
+        let (m, note) = read(json!({"shape": "clothes"})).unwrap();
+        assert_eq!(m, json!({"shape": "person_part", "part": "clothes"}));
+        assert!(note.contains("person_part, part clothes"), "{note}");
+        let (m, _) = read(json!({"shape": "person_part, part: hair, feather: 4"})).unwrap();
+        assert_eq!(
+            m,
+            json!({"shape": "person_part", "part": "hair", "feather": 4})
+        );
+        let (m, _) = read(json!({"shape": "clothes, feather: 4", "feather": 8})).unwrap();
+        assert_eq!(
+            m,
+            json!({"shape": "person_part", "part": "clothes", "feather": 8})
+        );
+        let (m, _) = read(json!({"shape": "face_skin", "mode": "add"})).unwrap();
+        assert_eq!(m["mode"], "add");
+        assert!(read(json!({"shape": "sky"})).is_none());
+        assert!(read(json!({"shape": "person_part", "part": "hair"})).is_none());
+        assert!(read(json!({"shape": "banana"})).is_none());
+        assert!(read(json!({"shape": "hair, banana"})).is_none());
+        assert!(read(json!({"shape": "person_part, part: tail"})).is_none());
     }
 }

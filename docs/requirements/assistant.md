@@ -1107,3 +1107,16 @@ choice of model turns them off, and none needs them.
      the words do not fit it (a person who speaks English in a Russian app).
   5. *Not built by this:* dictating text onto the picture, a spoken reply,
      and commands without the assistant.
+
+- **AS-113 A person's part named as the shape is understood (2026-11-20).**
+  The small tuned model wrote a person's part where `select` takes its
+  shape: `{"shape": "clothes"}`, `{"shape": "hair"}`, or the whole call
+  squeezed into it, `{"shape": "person_part, part: hair, feather: 4"}`
+  (131 such calls in 585 held-out runs, in 21 of the 113 that failed; the
+  model's server does not hold a call to the tool's schema). A shape that
+  is not one of `select`'s but is a part (person, hair, skin, face_skin,
+  body_skin, clothes, accessories), or that writes out `person_part` with
+  `part:` and `feather:`, is read as `person_part` with that part (and that
+  feather, unless `feather` is given too), and the result says so: "(Read
+  shape "clothes" as person_part, part clothes.)" Any other unknown shape
+  is refused as before.
