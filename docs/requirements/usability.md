@@ -3688,6 +3688,11 @@ issues closed).
   area and flat pictures untouched, Pop adding color, spin smearing along
   the circle and zoom along the ray, the center circle sharp; both found by
   name and applied in the window.
+  Radial blur takes at most 32 samples a pixel: a longer smear samples a
+  copy of the picture made smaller until its pixel is about as wide as the
+  step between samples, so it is not stepped and looks as it does with a
+  sample for each pixel covered (on 24 megapixels it took 14 s with up to
+  160; tested against that).
 
 - **UX-354 Deblur and High pass (#578; docs/requirements/competitor-gaps.md).**
   Filters has, next to Unsharp mask, *Deblur* and *High pass*. Deblur undoes a

@@ -179,8 +179,68 @@ fn sample(pl: &[Vec<f32>; 3], w: usize, h: usize, x: f32, y: f32) -> [f32; 3] {
     })
 }
 
+/// The most samples a pixel's smear takes; a longer smear takes them from
+/// a smaller copy of the picture, whose pixel is about as wide as the step
+/// between them, so it is not stepped (UX-353).
+const MOST_SAMPLES: usize = 32;
+
+/// How a smear `length` pixels long is sampled: how many samples, and from
+/// which copy of the picture (0 the picture itself, each next one half as
+/// wide).
+fn samples_for(length: f32, most: usize) -> (usize, usize) {
+    let wanted = ((length / 1.2) as usize).clamp(8, 160);
+    if wanted <= most {
+        return (wanted, 0);
+    }
+    let step = length / (most - 1) as f32;
+    let level = (step / 2.4).log2().floor().max(0.0) as usize;
+    (most, level.min(8))
+}
+
+/// The planes and each copy half the size of the one before, `levels` of
+/// them besides the planes: (planes, width, height) each.
+fn pyramid(
+    pl: [Vec<f32>; 3],
+    w: usize,
+    h: usize,
+    levels: usize,
+) -> Vec<([Vec<f32>; 3], usize, usize)> {
+    let mut v = vec![(pl, w, h)];
+    for _ in 0..levels {
+        let (prev, pw, ph) = v.last().unwrap();
+        if *pw < 2 && *ph < 2 {
+            break;
+        }
+        let (nw, nh) = (pw.div_ceil(2), ph.div_ceil(2));
+        let half = [0, 1, 2].map(|k| {
+            let src = &prev[k];
+            let mut out = vec![0.0f32; nw * nh];
+            for y in 0..nh {
+                let (y0, y1) = (2 * y, (2 * y + 1).min(ph - 1));
+                for x in 0..nw {
+                    let (x0, x1) = (2 * x, (2 * x + 1).min(pw - 1));
+                    out[y * nw + x] = 0.25
+                        * (src[y0 * pw + x0]
+                            + src[y0 * pw + x1]
+                            + src[y1 * pw + x0]
+                            + src[y1 * pw + x1]);
+                }
+            }
+            out
+        });
+        v.push((half, nw, nh));
+    }
+    v
+}
+
 /// Paints `roi` of `src` with a radial blur; pixels outside are unchanged.
 pub fn radial_blur(src: &Image, roi: Rect, p: &RadialParams) -> Image {
+    radial_blur_with(src, roi, p, MOST_SAMPLES)
+}
+
+/// [`radial_blur`] with at most `most` samples a pixel (tests compare it
+/// with many).
+fn radial_blur_with(src: &Image, roi: Rect, p: &RadialParams, most: usize) -> Image {
     let mut out = src.clone();
     let Some((roi, w, h, c, _)) = prepared(src, roi, 0, 1.0) else {
         return out;
@@ -192,7 +252,7 @@ pub fn radial_blur(src: &Image, roi: Rect, p: &RadialParams) -> Image {
     );
     let clear = p.clear.min(100) as f32 / 100.0 * side / 2.0;
     let strength = p.amount.min(100) as f32 / 100.0;
-    let pl = planes(&c);
+    let levels = pyramid(planes(&c), w, h, 8);
     let pixels = rows(h, |y| {
         (0..w)
             .map(|x| {
@@ -209,7 +269,10 @@ pub fn radial_blur(src: &Image, roi: Rect, p: &RadialParams) -> Image {
                     Radial::Spin => r * f * 60.0f32.to_radians(),
                     Radial::Zoom => r * f * 0.5,
                 };
-                let n = ((length / 1.2) as usize).clamp(8, 160);
+                let (n, level) = samples_for(length, most);
+                let level = level.min(levels.len() - 1);
+                let (pl, lw, lh) = &levels[level];
+                let scale = 1.0 / (1u32 << level) as f32;
                 let mut sum = [0.0f32; 3];
                 for k in 0..n {
                     let u = k as f32 / (n - 1) as f32 - 0.5;
@@ -223,7 +286,7 @@ pub fn radial_blur(src: &Image, roi: Rect, p: &RadialParams) -> Image {
                             (cx + dx * z, cy + dy * z)
                         }
                     };
-                    let q = sample(&pl, w, h, sx, sy);
+                    let q = sample(pl, *lw, *lh, sx * scale, sy * scale);
                     for j in 0..3 {
                         sum[j] += q[j];
                     }
@@ -264,6 +327,46 @@ mod tests {
     fn contrast(img: &Image, y: usize, x0: usize, x1: usize) -> i32 {
         let v: Vec<i32> = (x0..x1).map(|x| img.get(x, y)[0] as i32).collect();
         v.iter().max().unwrap() - v.iter().min().unwrap()
+    }
+
+    /// UX-353: a long smear takes at most 32 samples, from a copy of the
+    /// picture as coarse as the step between them, and looks as it does
+    /// with a sample for every pixel it covers (that took 14 s on 24
+    /// megapixels).
+    #[test]
+    fn a_long_smear_is_sampled_from_a_smaller_copy_and_looks_the_same() {
+        assert_eq!(samples_for(20.0, MOST_SAMPLES), (16, 0));
+        let (n, level) = samples_for(1000.0, MOST_SAMPLES);
+        assert_eq!(n, MOST_SAMPLES);
+        assert!(level >= 3, "{level}");
+        // A textured picture: stripes and checks.
+        let mut img = Image::new(400, 300, [0, 0, 0]);
+        for y in 0..300 {
+            for x in 0..400 {
+                let v = if (x / 7 + y / 11) % 2 == 0 { 30 } else { 220 };
+                img.set(x, y, [v, (x % 256) as u8, (y % 256) as u8]);
+            }
+        }
+        for method in [Radial::Spin, Radial::Zoom] {
+            let p = RadialParams {
+                method,
+                amount: 100,
+                ..RadialParams::default()
+            };
+            let fast = radial_blur_with(&img, img.rect(), &p, MOST_SAMPLES);
+            let full = radial_blur_with(&img, img.rect(), &p, 160);
+            let (mut sum, mut most) = (0u64, 0u8);
+            for (a, b) in fast.px.iter().zip(&full.px) {
+                for k in 0..3 {
+                    let d = a[k].abs_diff(b[k]);
+                    sum += d as u64;
+                    most = most.max(d);
+                }
+            }
+            let mean = sum as f64 / (fast.px.len() * 3) as f64;
+            assert!(mean < 2.0, "{method:?}: mean difference {mean}");
+            assert!(most < 36, "{method:?}: largest difference {most}");
+        }
     }
 
     /// The band stays sharp and the blur grows away from it.
