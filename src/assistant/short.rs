@@ -45,6 +45,7 @@ pub const RECIPES: &str = "Recipes:\n\
 - Remove a thing or a person: select it, then apply remove_object {expand: 18}. Remove text or a watermark: apply remove_text.\n\
 - Hide or cover (faces, a plate, text): select it (select {shape: faces} for faces), then apply redact.\n\
 - Warmer or cooler: white_balance {method: manual, temperature: 30 or -30}. Brighter or darker: light {exposure: 0.5 or -0.5}. A color: color_balance. More colorful: vibrance. Tilted: straighten {auto: true}. Upside down: flip {axis: vertical}.\n\
+- Every request ends with [State of ...]: the picture's History numbered, oldest first, and the selection in force. Read 'undo X' and 'keep Y' from it; undo {to: \"<step>\"} goes back to before a step by its name.\n\
 - 'More', 'less' and 'undo that' are about the newest change; when the request has a line [Since your last reply the person did: ...], that change is the newest of those steps, made by the person themselves.\n\
 - A passport photo: passport_photo. Will a store accept it: marketplace_check. A style: looks {action: apply, name}. Every picture in a folder: one macro {action: batch, from, to, ...} call.\n";
 

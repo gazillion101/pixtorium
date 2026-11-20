@@ -449,7 +449,7 @@ pub async fn run(
     history.push(Turn::User(format!(
         "{prompt}\n\n[Open images: {}]{}",
         truncate(&state, 2000),
-        super::selection_note(&info)
+        super::state_note(&info)
     )));
     let mut policy = Policy::default();
     let mut repeats = super::Repeats::default();

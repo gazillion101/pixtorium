@@ -273,6 +273,22 @@ pub fn coverage(m: &crate::core::Mask) -> f64 {
     }
 }
 
+/// A History step's name without its parameters ("Light {\"contrast\":30}"
+/// is "Light").
+pub fn step_name(step: &str) -> &str {
+    step.split(" {").next().unwrap_or(step).trim_end()
+}
+
+/// AS-114, AS-118: the step that made the selection in force: the newest
+/// selection step of the History.
+pub fn selection_made_by(history: &[String]) -> Option<&str> {
+    history
+        .iter()
+        .rev()
+        .find(|s| s.to_lowercase().contains("select") && !s.starts_with("Selective"))
+        .map(String::as_str)
+}
+
 /// How much is selected, in words: a share of the image, or for a tiny
 /// selection the number of pixels.
 fn coverage_words(m: &crate::core::Mask) -> String {
@@ -1575,7 +1591,10 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 "width": img.w, "height": img.h,
                 "path": d.path().map(|p| p.display().to_string()),
                 "unsaved_changes": d.dirty(),
-                "selection": bounds.map(|r| json!({"x": r.x, "y": r.y, "width": r.w, "height": r.h})),
+                // AS-118: what made it and how much is selected.
+                "selection": bounds.map(|r| json!({"x": r.x, "y": r.y, "width": r.w, "height": r.h,
+                    "share": sel.as_ref().map(coverage_words),
+                    "made_by": selection_made_by(&d.history()).map(step_name)})),
                 "history": d.history(),
                 "saved_selections": d.saved_selections(),
                 "layers": d.layers().len(),
@@ -1942,12 +1961,8 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             // reply is checked against it.
             let scope = match d.selection() {
                 Some(m) => {
-                    let made = d
-                        .history()
-                        .into_iter()
-                        .rev()
-                        .find(|s| s.to_lowercase().contains("select"))
-                        .map_or(String::new(), |s| format!("{s}, "));
+                    let made = selection_made_by(&d.history())
+                        .map_or(String::new(), |s| format!("{}, ", step_name(s)));
                     format!("the selection ({made}{})", coverage_words(&m))
                 }
                 None => "the whole image".to_string(),

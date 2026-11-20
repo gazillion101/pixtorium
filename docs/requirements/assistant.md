@@ -1159,3 +1159,18 @@ choice of model turns them off, and none needs them.
   record; one Undo brings it back). A request whose last step is the
   selection ("select the sky") keeps it, and a selection the person made is
   never touched: only the assistant's own steps count.
+
+- **AS-118 Every request carries the picture's state (2026-11-20).** With
+  each request the assistant is told, in one line, the History of the
+  current picture numbered oldest first (its newest 12 steps by name,
+  without parameters, and how many came before), the selection in force
+  (the step that made it and how much of the picture it covers, with the
+  advice of AS-58, now also naming `apply {target: whole}`) or that nothing
+  is selected, and the active layer when there are several: "[State of
+  "a": History, oldest first: 1. Light; 2. Select clothes; 3. White balance.
+  Selection in force: Select clothes, 18.0% of the image; …]". It replaces
+  AS-58's note, and the AS-110 line on the person's own steps stays.
+  `image_info` gives the selection's share and what made it. Both prompts
+  say what the line is and point to `undo {to}` (AS-115). (The small tuned
+  model answered "undo the warmth but keep the sharpening" from memory of
+  the conversation and undid the wrong step.)

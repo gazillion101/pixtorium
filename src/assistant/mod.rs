@@ -256,6 +256,7 @@ Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30
 - Lighten or darken part of a picture by hand ('brighten her face', 'burn the corners'): select the area with a soft edge, then dodge_burn {amount: 30, range: midtones} to lighten (negative to darken); range shadows or highlights for those tones.\n\
 - Change one area only (a person, the foreground, the background): select it with a soft edge, feather about 2% of the picture's width (select {..., feather: 30} on a 1500 px wide picture), so no line shows where the edit stops; prefer shape subject (then invert for the background) to a polygon you draw yourself. After the edit, check that the boundary is not visible.\n\
 - What you cannot do, say so in one sentence and name the nearest thing you can do. Never apply another effect instead of the one asked, and never say you did something you did not do.\n\
+- Every request ends with [State of ...]: the picture's History numbered, oldest first, and the selection in force. Read 'undo X' and 'keep Y' from it; undo {to: \"<step>\"} goes back to before a step by its name.\n\
 - 'More', 'less' and 'undo that' are about the newest change; when the request has a line [Since your last reply the person did: ...], that change is the newest of those steps, made by the person themselves.\n\
 - list_operations describes every operation and its parameters. select with shape none clears the selection. Open an operation for the user with show_panel only when they ask to adjust it themselves.\n\
 - The person wants to learn ('teach me', 'a lesson', 'how do I fix ...' as a lesson): lesson {action: list}, then lesson {action: start, lesson} for the closest one, and teach as its reply says. A 'how do I' about their own picture is Guide me's way, without a lesson.\n\
@@ -1287,7 +1288,7 @@ fn run_turn(
     history.push(Turn::User(format!(
         "{prompt}\n\n[Open images: {}]{}{hand}",
         truncate(&state, 2000),
-        selection_note(&info)
+        state_note(&info)
     )));
     let mut policy = Policy::default();
     let mut repeats = Repeats::default();
@@ -1561,21 +1562,63 @@ fn find_again(mcp: &mut Mcp, id: u64, words: &str, area: Option<Rect>) -> String
     }
 }
 
-/// AS-58: said with the request when a selection is active: every edit
-/// stays inside it, which is rarely what "make the photo black and white"
-/// means after an earlier "make the sky a sunset" (the default model left
-/// the sky selected and then turned only the sky black and white, saying it
-/// had done the photo).
-pub(crate) fn selection_note(image_info: &str) -> String {
-    let v: Value = serde_json::from_str(image_info).unwrap_or(Value::Null);
-    let s = &v["selection"];
-    if !s.is_object() {
+/// AS-118: the newest History steps said in the state line.
+const STATE_STEPS: usize = 12;
+
+/// AS-58, AS-118: the state said with every request, from `image_info`:
+/// the picture's History numbered (the newest steps, without their
+/// parameters), so "undo the warmth but keep the sharpening" is read from
+/// it, not from memory; the selection in force, what made it and how much
+/// it covers, since every edit stays inside it (the default model left the
+/// sky selected and then turned only the sky black and white); the active
+/// layer when there are several.
+pub(crate) fn state_note(image_info: &str) -> String {
+    let Ok(v) = serde_json::from_str::<Value>(image_info) else {
         return String::new();
-    }
-    format!(
-        "\n[A selection is active (x={} y={} {}x{}): operations apply only inside it. If the request is about the whole picture, clear it first with select {{shape: none}}; if it is about that area, carry on.]",
-        s["x"], s["y"], s["width"], s["height"]
-    )
+    };
+    let Some(id) = v["image"].as_str() else {
+        return String::new();
+    };
+    let steps: Vec<&str> = v["history"]
+        .as_array()
+        .map(|h| {
+            h.iter()
+                .filter_map(Value::as_str)
+                .map(crate::mcp::step_name)
+                .collect()
+        })
+        .unwrap_or_default();
+    let from = steps.len().saturating_sub(STATE_STEPS);
+    let numbered: Vec<String> = steps[from..]
+        .iter()
+        .enumerate()
+        .map(|(i, s)| format!("{}. {s}", from + i + 1))
+        .collect();
+    let history = match (steps.is_empty(), from) {
+        (true, _) => "no steps yet".to_string(),
+        (false, 0) => numbered.join("; "),
+        (false, n) => format!("{n} earlier, then {}", numbered.join("; ")),
+    };
+    let s = &v["selection"];
+    let selection = if s.is_object() {
+        let made = s["made_by"]
+            .as_str()
+            .map_or(String::new(), |m| format!("{m}, "));
+        let share = s["share"].as_str().map_or_else(
+            || format!("x={} y={} {}x{}", s["x"], s["y"], s["width"], s["height"]),
+            String::from,
+        );
+        format!(
+            " Selection in force: {made}{share}; operations apply only inside it. If the request is about the whole picture, use apply {{target: whole}} or clear it with select {{shape: none}}; if it is about that area, carry on."
+        )
+    } else {
+        " Nothing selected.".to_string()
+    };
+    let layer = match (v["layers"].as_u64(), v["active_layer"].as_u64()) {
+        (Some(n), Some(a)) if n > 1 => format!(" Active layer: {} of {n}.", a + 1),
+        _ => String::new(),
+    };
+    format!("\n[State of \"{id}\": History, oldest first: {history}.{selection}{layer}]")
 }
 
 /// AS-45, AS-49: what to say, once, to a model that answers right after a
@@ -2189,17 +2232,41 @@ mod tests {
         assert_eq!(result_line(false), None);
     }
 
-    /// AS-58: the model is told about a selection that is still active.
+    /// AS-58, AS-118: every request carries the state: the History
+    /// numbered without parameters, the selection in force with what made
+    /// it, the active layer when there are several.
     #[test]
-    fn a_selection_in_force_is_told_to_the_model() {
-        let info = r#"{"image":"a","selection":{"x":0,"y":0,"width":1400,"height":171}}"#;
-        let n = selection_note(info);
+    fn the_state_is_told_with_every_request() {
+        let info = r#"{"image":"a","history":["Light {\"contrast\":30}","Select clothes","White balance {\"temperature\":20}"],
+            "selection":{"x":0,"y":0,"width":1400,"height":171,"share":"18.0% of the image","made_by":"Select clothes"},
+            "layers":3,"active_layer":1}"#;
+        let n = state_note(info);
         assert!(
-            n.contains("x=0 y=0 1400x171") && n.contains("select {shape: none}"),
+            n.contains("1. Light; 2. Select clothes; 3. White balance.")
+                && n.contains("Selection in force: Select clothes, 18.0% of the image")
+                && n.contains("target: whole")
+                && n.contains("Active layer: 2 of 3"),
             "{n}"
         );
-        assert_eq!(selection_note(r#"{"image":"a","selection":null}"#), "");
-        assert_eq!(selection_note("not json"), "");
+        assert!(!n.contains("contrast"), "{n}");
+        let none = state_note(
+            r#"{"image":"a","history":[],"selection":null,"layers":1,"active_layer":0}"#,
+        );
+        assert_eq!(
+            none,
+            "\n[State of \"a\": History, oldest first: no steps yet. Nothing selected.]"
+        );
+        // Only the newest twelve steps, numbered as the History numbers them.
+        let many: Vec<String> = (1..=15).map(|i| format!("\"Step {i}\"")).collect();
+        let n = state_note(&format!(
+            r#"{{"image":"a","history":[{}]}}"#,
+            many.join(",")
+        ));
+        assert!(
+            n.contains("3 earlier, then 4. Step 4;") && n.contains("15. Step 15."),
+            "{n}"
+        );
+        assert_eq!(state_note("not json"), "");
     }
 
     /// AS-57: a failed last call with nothing done still draws the note when
@@ -3353,7 +3420,10 @@ mod tests {
             words.contains("[Since your last reply the person did: Light"),
             "{words}"
         );
-        assert!(!words.contains("White balance"), "{words}");
+        // The person's line names their steps only (the state line, AS-118,
+        // lists the whole History).
+        let hand = words.split("[Since your last reply").nth(1).unwrap_or("");
+        assert!(!hand.contains("White balance"), "{words}");
     }
 
     /// AS-110: and the steps taken back.
