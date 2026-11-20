@@ -392,6 +392,30 @@ async function fontCase(port, base) {
       await page.close();
     }
   }
+  // #676: in an English interface, typing Chinese in the Text window
+  // fetches the Chinese font, so the text layer draws it.
+  {
+    const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP, LANGUAGE_SETUP("en")]);
+    try {
+      const st = await started(page);
+      check(st.ok, `#676: the app starts${st.ok ? "" : `: ${st.note}`}`);
+      await page.run("window.pixtorium.click('Try a sample')");
+      await page.run("window.pixtorium.idle()");
+      await page.run("window.pixtorium.key('t')");
+      await page.run("window.pixtorium.idle()");
+      await page.run("window.pixtorium.click('Canvas')");
+      await page.run("window.pixtorium.idle()");
+      await page.run("window.pixtorium.type('你好')");
+      let got = [];
+      for (let i = 0; i < 25 && !got.some((g) => /^noto-sc-/.test(g)); i++) {
+        await sleep(200);
+        got = (await page.evaluate(FONT_FETCHES)) ?? [];
+      }
+      check(got.some((g) => /^noto-sc-[0-9a-f]{16}\.otf:200$/.test(g)), `#676: Chinese typed in the Text window fetches the Chinese font (${JSON.stringify(got)})`);
+    } finally {
+      await page.close();
+    }
+  }
   // The font cannot be fetched: the status line says so.
   const block = "{ const f = window.fetch; window.fetch = (u, ...a) => /fonts\\/noto-/.test(String(u?.url ?? u)) ? Promise.reject(new TypeError('blocked')) : f.call(window, u, ...a); }";
   const page = await openPage(port, `${base}/app/?driver`, [PAGE_SETUP, LANGUAGE_SETUP("ja"), block]);

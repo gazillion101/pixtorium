@@ -300,6 +300,9 @@ impl App {
                                     });
                             });
                     }
+                    // #676: on the web a script's font is fetched once the
+                    // text has its letters (the desktop has them all).
+                    crate::fonts::want_for(&e.spec.text, ui.ctx());
                     // UX-90: say so before the letters come out as boxes.
                     let missing = crate::text::missing_letters(&e.spec.text, &e.spec.font);
                     if !missing.is_empty() {

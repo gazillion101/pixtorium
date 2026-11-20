@@ -812,7 +812,9 @@ issues closed).
   Japanese line as boxes and said it added the text.)
   A letter the chosen font lacks is drawn from the fonts the program
   carries for its interface (#676): Chinese and Japanese (the interface
-  language's own first; on the web once that font has arrived), then the
+  language's own first; on the web the Text window fetches the font of a
+  script as soon as the text has its letters, as the Assistant panel does
+  for a reply), then the
   symbol fonts (LC-18), as Arabic letters already come from the Arabic
   font (#645); only a letter none of them has is named. (In the default
   font, a text layer of "你好" in the Chinese interface was four boxes.)
