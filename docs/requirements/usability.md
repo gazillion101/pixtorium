@@ -2152,7 +2152,11 @@ issues closed).
   Looseness, Strokes and Lightness (0 to 100; 50, 45 and 35, chosen
   over six varied photos), a seed. Next
   to Watercolor in the menu; the search finds it by "watercolor" and by
-  "loose". Not in the spec: an effect's look, not a rule of the editor.
+  "loose". Not in the spec: an effect's look, not a rule of the editor. The drags fade in and out across their
+  width (owner, 2026-11-19, on the painted house at Size 15, Looseness 85,
+  Strokes 25: straight, hard-sided stripes down the façade and the roof;
+  the bands had switched on over a few pixels). Tested:
+  `the_drags_have_soft_sides`.
 
 - **UX-267 Effects › Artistic › Pastel.** The picture drawn in soft chalk:
   strokes that follow its shapes (their direction from where its edges run,

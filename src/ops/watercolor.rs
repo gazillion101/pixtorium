@@ -312,7 +312,12 @@ pub fn loose_watercolor(src: &Image, roi: Rect, p: &LooseParams) -> Image {
     let down = dragged(&base, w, h, len, false);
     let across = dragged(&base, w, h, len, true);
     let step = ((big / 3.0) as usize).clamp(1, 8);
-    let band = |v: f32| ((v - 0.12) * 14.0).clamp(0.0, 1.0);
+    // A band fades in and out over a wide stretch of the noise: a steep
+    // ramp gave each band straight, hard sides (owner, 2026-11-19).
+    let band = |v: f32| {
+        let t = (v / 0.35).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
     let bands_down = Field::new(w, h, step, |x, y| {
         band(fbm(x / (big * 2.5), y / (big * 18.0), 2, s ^ 0xd0))
     });
@@ -507,6 +512,45 @@ mod tests {
     }
 
     /// Lightness 0 leaves more pigment than Lightness 100.
+    /// The drags of the brush fade in and out: their bands have no straight,
+    /// hard sides (owner, 2026-11-19).
+    #[test]
+    fn the_drags_have_soft_sides() {
+        // Horizontal stripes, so a drag down the picture changes it.
+        let mut img = Image::new(320, 240, [0, 0, 0]);
+        for y in 0..240 {
+            for x in 0..320 {
+                let v = if (y / 12) % 2 == 0 { 60 } else { 200 };
+                img.set(x, y, [v, v, v]);
+            }
+        }
+        let run = |strokes| {
+            let p = LooseParams {
+                size: 6,
+                looseness: 50,
+                strokes,
+                lightness: 35,
+                seed: 1,
+            };
+            loose_watercolor(&img, img.rect(), &p)
+        };
+        let (a, b) = (run(0), run(100));
+        // How much the drags changed each pixel, and how sharply that
+        // changes from one column to the next.
+        let d = |x: usize, y: usize| a.get(x, y)[0] as f32 - b.get(x, y)[0] as f32;
+        let mut jumps: Vec<f32> = Vec::new();
+        for y in 0..240 {
+            for x in 0..319 {
+                jumps.push((d(x + 1, y) - d(x, y)).abs());
+            }
+        }
+        jumps.sort_by(|p, q| p.total_cmp(q));
+        // The steep ramp of 2026-11-18 left a 99th percentile of 41 here;
+        // soft sides, about 21.
+        let p99 = jumps[jumps.len() * 99 / 100];
+        assert!(p99 < 30.0, "the drags have hard sides: {p99}");
+    }
+
     #[test]
     fn lightness_shows_more_paper() {
         let img = disc();
