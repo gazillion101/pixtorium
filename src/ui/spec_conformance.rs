@@ -106,6 +106,9 @@ fn scale() -> u32 {
         .clamp(1, 1000)
 }
 
+/// spec/History.agda's `limit`: the History steps kept.
+const HISTORY_LIMIT: usize = 50;
+
 fn cases(n: u32) -> u32 {
     n * scale()
 }
@@ -1072,12 +1075,25 @@ proptest! {
             ("engine", eng.stack.clone(), eng.history.len()),
         ] {
             prop_assert_eq!(&modeled(&st), &want, "{}: layers after {}", who, q);
-            prop_assert_eq!(hist, steps, "{}: history steps after {}", who, q);
+            // #677: the History keeps its newest 50 steps (spec/History.agda,
+            // `limit`); the layers oracle counts every step.
+            prop_assert_eq!(hist, steps.min(HISTORY_LIMIT), "{}: history steps after {}", who, q);
         }
-        while app.undo().is_some() {}
-        while eng.undo().is_some() {}
-        prop_assert_eq!(content_of(&app.current_stack()), content_of(&crate::engine::layers::Stack::new(img.clone())));
-        prop_assert_eq!(content_of(&eng.stack), content_of(&crate::engine::layers::Stack::new(img)));
+        // The History is first in, first out: past the limit the oldest
+        // steps are gone, so exactly HISTORY_LIMIT can be undone and the
+        // picture does not come back to how it was opened (#677).
+        let (mut a, mut e) = (0, 0);
+        while app.undo().is_some() {
+            a += 1;
+        }
+        while eng.undo().is_some() {
+            e += 1;
+        }
+        prop_assert_eq!((a, e), (steps.min(HISTORY_LIMIT), steps.min(HISTORY_LIMIT)), "undone steps after {}", q);
+        if steps <= HISTORY_LIMIT {
+            prop_assert_eq!(content_of(&app.current_stack()), content_of(&crate::engine::layers::Stack::new(img.clone())));
+            prop_assert_eq!(content_of(&eng.stack), content_of(&crate::engine::layers::Stack::new(img)));
+        }
     }
 }
 
