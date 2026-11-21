@@ -117,6 +117,8 @@ if [ $flag_quick = 1 ]; then
   # message or the changed test files hold, are run: only the changed files.
   if [ -z "$only_tests" ]; then only_tests=""; fi
 fi
+# Spec-assurance phase 2: the last long run of the properties, when there was one.
+[ -f reports/spec-long-latest.txt ] && echo "spec long run: $(cat reports/spec-long-latest.txt)"
 # The spec check runs by itself for --all and when the spec, its build or
 # code the oracle checks changed (scripts/gate_spec.py); --spec asks for it
 # whatever changed.

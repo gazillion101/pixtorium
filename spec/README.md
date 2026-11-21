@@ -81,3 +81,12 @@ memory cap.
   geometry that changed nothing made every text layer pixels.
 - Rotating a one-layer image with transparency turned the pixels but not
   the transparency (app only).
+
+## Long runs
+
+`scripts/spec_long.sh` runs the same properties with 100 times their cases
+and command sequences three times as long (`PIXTORIUM_SPEC_SCALE`), on this
+machine, never in CI. The last result is kept in
+`reports/spec-long-latest.txt`, and the gate prints it. A failure's shrunk
+case stays in `proptest-regressions/`; once fixed, it is added to "What the
+oracle has caught" above.

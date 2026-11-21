@@ -95,6 +95,25 @@ impl Drop for Oracle {
     }
 }
 
+/// Spec-assurance phase 2: `PIXTORIUM_SPEC_SCALE=N` runs every property
+/// with N times its cases and, above 1, command sequences three times as
+/// long (`scripts/spec_long.sh`); unset, the routine counts.
+fn scale() -> u32 {
+    std::env::var("PIXTORIUM_SPEC_SCALE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1u32)
+        .clamp(1, 1000)
+}
+
+fn cases(n: u32) -> u32 {
+    n * scale()
+}
+
+fn len(n: usize) -> usize {
+    if scale() > 1 { n * 3 } else { n }
+}
+
 /// Whether `oracle` was built before some `*.agda` file in `spec` last
 /// changed.
 fn older_than_spec(oracle: &std::path::Path, spec: &std::path::Path) -> bool {
@@ -262,11 +281,11 @@ fn arb_assistant_events() -> impl Strategy<Value = Vec<crate::assistant::policy:
         3 => Just(Event::Answer),
         1 => Just(Event::Heard),
     ];
-    proptest::collection::vec(ev, 0..14)
+    proptest::collection::vec(ev, 0..len(14))
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 300, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(300), ..ProptestConfig::default() })]
 
     /// The assistant's loop (docs/requirements/assistant.md, AS-6, AS-20):
     /// the record, the pending check and the accepted answer are what
@@ -326,7 +345,7 @@ fn arb_case() -> impl Strategy<Value = (Option<Vec<bool>>, Vec<bool>, usize)> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 400, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(400), ..ProptestConfig::default() })]
 
     #[test]
     fn engine_selection_combines_as_specified((cur, shape, m) in arb_case()) {
@@ -367,7 +386,7 @@ fn arb_events() -> impl Strategy<Value = Vec<Ev>> {
             3 => Just(Ev::Undo),
             2 => Just(Ev::Redo),
         ],
-        0..140,
+        0..len(140),
     )
 }
 
@@ -386,7 +405,7 @@ fn history_query(evs: &[Ev]) -> String {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 200, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(200), ..ProptestConfig::default() })]
 
     #[test]
     fn engine_history_is_as_specified(evs in arb_events()) {
@@ -427,7 +446,7 @@ fn app_sel_text(s: Option<&Selection>) -> String {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 400, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(400), ..ProptestConfig::default() })]
 
     /// The desktop app's own selection model (marquee.rs): replace, add and
     /// subtract (it has no intersect tool).
@@ -479,12 +498,12 @@ fn arb_app_events() -> impl Strategy<Value = Vec<AppEv>> {
             3 => Just(AppEv::Undo),
             2 => Just(AppEv::Redo),
         ],
-        0..140,
+        0..len(140),
     )
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 200, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(200), ..ProptestConfig::default() })]
 
     /// The desktop app's document (doc.rs), driven the way the app drives
     /// it: pixel steps, selection steps, failed jobs (step recorded, then
@@ -544,12 +563,12 @@ fn arb_panel_events() -> impl Strategy<Value = Vec<PanelEvent>> {
             Just(PanelEvent::SwitchImage),
             Just(PanelEvent::TogglePin),
         ],
-        0..40,
+        0..len(40),
     )
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 300, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(300), ..ProptestConfig::default() })]
 
     #[test]
     fn panel_is_as_specified(pinned in any::<bool>(), evs in arb_panel_events()) {
@@ -603,12 +622,12 @@ fn arb_layer_events() -> impl Strategy<Value = Vec<LEv>> {
             2 => (0usize..7).prop_map(LEv::Select),
             2 => (0usize..7).prop_map(LEv::Toggle),
         ],
-        0..60,
+        0..len(60),
     )
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 300, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(300), ..ProptestConfig::default() })]
 
     /// The engine's layer stack has the structure spec/Layers.agda gives,
     /// and its "changed" answers count the history steps the spec counts.
@@ -973,12 +992,12 @@ fn arb_doc_events() -> impl Strategy<Value = Vec<DEv>> {
                 2 => (0u8..=9, any::<bool>()).prop_map(|(n, c)| StyleOp::Paste(n, c)),
             ].prop_map(DEv::Style),
         ],
-        0..40,
+        0..len(40),
     )
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 300, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: cases(300), ..ProptestConfig::default() })]
 
     /// Every layer command, pixel edit and geometric change, on every kind
     /// of layer, in both documents (the app's tabs and the engine's, which
@@ -1059,5 +1078,13 @@ proptest! {
         while eng.undo().is_some() {}
         prop_assert_eq!(content_of(&app.current_stack()), content_of(&crate::engine::layers::Stack::new(img.clone())));
         prop_assert_eq!(content_of(&eng.stack), content_of(&crate::engine::layers::Stack::new(img)));
+    }
+}
+
+/// Spec-assurance phase 2: unset, the routine counts and lengths.
+#[test]
+fn the_routine_run_keeps_its_counts() {
+    if std::env::var_os("PIXTORIUM_SPEC_SCALE").is_none() {
+        assert_eq!((cases(300), len(140)), (300, 140));
     }
 }
