@@ -144,7 +144,8 @@ An image has a **stack** of layers, bottom to top, never empty, and one
   clipping mask, Ctrl+Alt+G): a clipped layer shows only where its
   **base** does, the nearest unclipped layer below; the base and the layers
   clipped to it are a **clipping group**, which goes onto what is below in
-  the base's opacity and blend mode, while each clipped layer blends onto
+  the base's opacity and blend mode (the base's interior effects drawn
+  over the clipped layers, L-140), while each clipped layer blends onto
   the group in its own (a clipped adjustment layer changes only the
   group). Create / Release turns the active layer's flag over and is a
   history step; nothing happens on the bottom layer, which is never

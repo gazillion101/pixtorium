@@ -62,7 +62,7 @@ psd-tools__tests__psd_files__artboard-bgcolor.psd	ok	750	550	0.00	0.00	blend:Pas
 psd-tools__tests__psd_files__artboard-duplicate.psd	ok	900	500	0.06	0.03	group,mask
 psd-tools__tests__psd_files__artboard.psd	ok	1154	1061	0.37	0.15	blend:PassThrough,group
 psd-tools__tests__psd_files__background-red-opacity-80.psd	ok	1000	867	0.00	0.00	opacity
-psd-tools__tests__psd_files__blend-and-clipping.psd	nopreview	512	512			mask,style:ColorOverlay
+psd-tools__tests__psd_files__blend-and-clipping.psd	nopreview	512	512			mask,opacity,style:ColorOverlay
 psd-tools__tests__psd_files__blend-modes__cmyk-blend-modes.psd	ok	530	512	5.37	4.93	blend:Add,blend:Color,blend:ColorBurn,blend:ColorDodge,blend:Darken,blend:DarkerColor,blend:Difference,blend:Divide,blend:Exclusion,blend:HardLight,blend:HardMix,blend:Hue,blend:Lighten,blend:LighterColor,blend:LinearBurn,blend:LinearLight,blend:Luminosity,blend:Multiply,blend:Overlay,blend:PassThrough,blend:PinLight,blend:Saturation,blend:Screen,blend:SoftLight,blend:Subtract,blend:VividLight,group,mask
 psd-tools__tests__psd_files__blend-modes__color-burn.psd	ok	64	64	0.00	0.28	blend:ColorBurn,mask,opacity
 psd-tools__tests__psd_files__blend-modes__color-dodge.psd	ok	64	64	0.00	0.33	blend:ColorDodge,mask,opacity
@@ -108,13 +108,13 @@ psd-tools__tests__psd_files__clipping-alpha__ordinary_passthrough.psd	nopreview	
 psd-tools__tests__psd_files__clipping-alpha__pixel_base_mask_normal.psd	nopreview	16	10			mask,opacity
 psd-tools__tests__psd_files__clipping-mask.psb	ok	360	200	0.06	0.04	blend:PassThrough,group,mask
 psd-tools__tests__psd_files__clipping-mask.psd	ok	360	200	0.06	0.04	blend:PassThrough,group,mask
-psd-tools__tests__psd_files__clipping-mask2.psd	ok	512	512	49.61	24.68	adjust:color_balance,adjust:curves,mask,opacity
+psd-tools__tests__psd_files__clipping-mask2.psd	ok	512	512	0.55	1.97	adjust:color_balance,adjust:curves,mask,opacity
 psd-tools__tests__psd_files__clipping-mask3.psd	ok	32	32	0.00	0.00	blend:PassThrough,group,mask
 psd-tools__tests__psd_files__clipping-mask4.psd	ok	32	32	0.00	0.00	blend:Exclusion,blend:LighterColor,blend:PassThrough,group,mask
 psd-tools__tests__psd_files__clipping-mask5.psd	ok	32	32	11.13	4.11	blend:PassThrough,group,mask
-psd-tools__tests__psd_files__clipping-order__clipping-grouped.psd	ok	64	64	56.25	54.00	mask,style:ColorOverlay
-psd-tools__tests__psd_files__clipping-order__clipping-independent.psd	ok	64	64	56.25	54.00	mask,style:ColorOverlay
-psd-tools__tests__psd_files__clipping-order__clipping-interior-grouped.psd	ok	64	64	56.25	54.00	mask,style:ColorOverlay
+psd-tools__tests__psd_files__clipping-order__clipping-grouped.psd	ok	64	64	0.00	0.00	mask
+psd-tools__tests__psd_files__clipping-order__clipping-independent.psd	ok	64	64	0.00	0.00	mask
+psd-tools__tests__psd_files__clipping-order__clipping-interior-grouped.psd	ok	64	64	0.00	0.00	mask
 psd-tools__tests__psd_files__clipping-order__clipping-interior-independent.psd	ok	64	64	0.00	0.00	mask,style:ColorOverlay
 psd-tools__tests__psd_files__clipping-order__clipping-overlay-disabled.psd	ok	64	64	0.00	0.00	mask
 psd-tools__tests__psd_files__cmyk-alpha-spot.psd	ok	3300	5100	0.00	0.00	
@@ -169,7 +169,7 @@ psd-tools__tests__psd_files__effects__shape-fx2.psd	ok	32	32	11.33	7.41	mask,opa
 psd-tools__tests__psd_files__effects__shape-stroke-raster-mask-density.psd	ok	40	40	30.50	25.57	mask,style:Stroke
 psd-tools__tests__psd_files__effects__shape-stroke-raster-mask.psd	ok	40	40	19.38	19.94	mask,style:Stroke
 psd-tools__tests__psd_files__effects__stroke-blend-mode.psd	ok	256	256	0.00	0.00	mask
-psd-tools__tests__psd_files__effects__stroke-composite.psd	ok	256	256	8.11	6.89	mask,opacity,style:ColorOverlay,style:Stroke
+psd-tools__tests__psd_files__effects__stroke-composite.psd	ok	256	256	4.57	4.53	mask,opacity,style:ColorOverlay,style:Stroke
 psd-tools__tests__psd_files__effects__stroke-effect-transparent-shape.psd	ok	32	32	33.98	40.44	mask,opacity
 psd-tools__tests__psd_files__effects__stroke-effects.psd	ok	117	157	29.37	32.38	blend:PassThrough,group,mask,style:Stroke
 psd-tools__tests__psd_files__effects__stroke-width-pixels-300dpi.psd	ok	200	200	0.00	0.00	

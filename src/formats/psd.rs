@@ -377,6 +377,134 @@ struct Record {
     fx: Option<Vec<u8>>,
     /// "Blend interior effects as group": fill opacity applies to them.
     interior_group: bool,
+    /// "Blend clipped layers as group" off (S-6).
+    clip_separate: bool,
+}
+
+/// S-6: what of a clipping base goes over the layers clipped to it.
+#[derive(Clone, Copy)]
+enum Lift {
+    /// Its own interior styles, drawn into a layer.
+    Styles,
+    /// One of its effects already drawn as a layer.
+    Effect,
+}
+
+/// L-140: an interior effect, which a base draws over its clipped layers.
+fn interior_kind(k: crate::engine::styles::StyleKind) -> bool {
+    use crate::engine::styles::StyleKind as K;
+    matches!(
+        k,
+        K::ColorOverlay | K::GradientOverlay | K::Satin | K::InnerGlow
+    )
+}
+
+/// S-6: the bases' interior effects moved over the layers clipped to them
+/// (`out` and `clip` bottom first; `lift` by place in `out` top first, as
+/// it was pushed). A base with no layer clipped to it keeps them.
+fn lift_interior(
+    out: &mut Vec<Layer>,
+    clip: &mut Vec<Option<bool>>,
+    lift: Vec<(usize, Lift)>,
+    w: usize,
+    h: usize,
+) {
+    let len = out.len();
+    let mut lift: Vec<(usize, Lift)> = lift.into_iter().map(|(i, k)| (len - 1 - i, k)).collect();
+    // The top first, so that the places below stay.
+    lift.sort_by(|a, b| b.0.cmp(&a.0));
+    for (at, kind) in lift {
+        let d = out[at].depth;
+        // The last layer clipped to this base: past the base's other
+        // effects (never clipped, never a base) and the clipped groups'
+        // contents.
+        let mut last = None;
+        for i in at + 1..out.len() {
+            let l = &out[i];
+            if l.depth > d || (l.depth == d && clip[i].is_none()) {
+                continue;
+            }
+            if l.depth == d && clip[i] == Some(true) {
+                last = Some(i);
+                continue;
+            }
+            break;
+        }
+        let Some(last) = last else {
+            continue;
+        };
+        match kind {
+            Lift::Effect => {
+                let l = out.remove(at);
+                let c = clip.remove(at);
+                out.insert(last, l);
+                clip.insert(last, c);
+            }
+            Lift::Styles => {
+                let base = &mut out[at];
+                let Content::Pixels { alpha, .. } = &base.content else {
+                    continue;
+                };
+                let solid: Vec<f32> = alpha.data.iter().map(|v| *v as f32 / 255.0).collect();
+                let cover: Vec<f32> = match &base.mask {
+                    Some(m) => solid
+                        .iter()
+                        .zip(&m.data)
+                        .map(|(a, m)| a * *m as f32 / 255.0)
+                        .collect(),
+                    None => solid.clone(),
+                };
+                let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+                for (i, a) in cover.iter().enumerate() {
+                    if *a > 0.0 {
+                        let (x, y) = (i % w, i / w);
+                        x0 = x0.min(x);
+                        y0 = y0.min(y);
+                        x1 = x1.max(x + 1);
+                        y1 = y1.max(y + 1);
+                    }
+                }
+                let (inner, rest): (Vec<_>, Vec<_>) = base
+                    .styles
+                    .iter()
+                    .cloned()
+                    .partition(|s| s.enabled && interior_kind(s.kind));
+                if x1 <= x0 {
+                    continue;
+                }
+                let bounds = (x0 as f32, y0 as f32, x1 as f32, y1 as f32);
+                let drawn =
+                    crate::engine::style_draw::render(&inner, &cover, Some(&solid), w, h, bounds);
+                let (name, visible, opacity, depth) =
+                    (base.name.clone(), base.visible, base.opacity, base.depth);
+                base.styles = rest;
+                for (k, e) in drawn.into_iter().filter(|e| e.above).enumerate() {
+                    let layer = Layer::from(LayerData {
+                        styles: Vec::new(),
+                        id: 0,
+                        name: format!("{name} · {}", e.name),
+                        visible,
+                        opacity: (opacity as f32 * e.opacity).round() as u8,
+                        blend: e.blend,
+                        mask: None,
+                        content: Content::Pixels {
+                            img: e.img,
+                            alpha: e.alpha,
+                        },
+                        text: None,
+                        lock: Default::default(),
+                        clipped: false,
+                        depth,
+                        expanded: true,
+                        deep: None,
+                        light: None,
+                    });
+                    out.insert(last + 1 + k, layer);
+                    clip.insert(last + 1 + k, None);
+                }
+            }
+        }
+    }
 }
 
 fn rect(r: &mut Reader) -> Result<(i32, i32, i32, i32)> {
@@ -508,6 +636,7 @@ fn record(r: &mut Reader) -> Result<Record> {
                 }
             }
             b"infx" => rec.interior_group = d.u8()? != 0,
+            b"clbl" => rec.clip_separate = d.u8()? == 0,
             // Shapes keep their fill as vector content (newer files) or
             // as a solid color sheet.
             b"SoCo" | b"vscg" => {
@@ -1097,6 +1226,10 @@ fn read_layers(
     let mut skipped: Vec<&'static str> = Vec::new();
     let mut odd_blend = Vec::new();
     let (mut clip, mut clipped_loose, mut effects) = (Vec::new(), 0, 0);
+    // S-6: layers (by their place in `out` as it is pushed) whose interior
+    // effects go over the layers clipped to them: a base's own styles, or
+    // one of its effects drawn as a layer.
+    let mut lift: Vec<(usize, Lift)> = Vec::new();
     let mut fills: Vec<&str> = Vec::new();
     let mut approximated: Vec<&'static str> = Vec::new();
     let mut styled_approx: Vec<&'static str> = Vec::new();
@@ -1455,6 +1588,7 @@ fn read_layers(
                         // Interior effects take the fill opacity too when
                         // they blend with the layer as a group.
                         let interior = e.above && e.name != "Stroke";
+                        let lifted = e.interior();
                         let fill = if interior && rec.interior_group {
                             rec.fill.map_or(1.0, |f| f as f32 / 255.0)
                         } else {
@@ -1481,7 +1615,7 @@ fn read_layers(
                             light: None,
                         });
                         if e.above {
-                            fx_above.push(layer)
+                            fx_above.push((layer, lifted))
                         } else {
                             fx_below.push(layer)
                         }
@@ -1495,9 +1629,20 @@ fn read_layers(
         // Effects take part in clipping as their layer does, but are never
         // a base themselves.
         let fx_clip = rec.clipped.then_some(true);
-        for l in fx_above.into_iter().rev() {
+        let lifts = !(rec.clipped || rec.interior_group && rec.clip_separate);
+        for (l, interior) in fx_above.into_iter().rev() {
+            if lifts && interior {
+                lift.push((out.len(), Lift::Effect));
+            }
             clip.push(fx_clip);
             out.push(l);
+        }
+        if lifts
+            && own_styles
+                .iter()
+                .any(|s| s.enabled && interior_kind(s.kind))
+        {
+            lift.push((out.len(), Lift::Styles));
         }
         // The top layer first (`out` runs top to bottom until reversed).
         let parts = adjustments.len() + 1;
@@ -1543,6 +1688,7 @@ fn read_layers(
     }
     out.reverse();
     clip.reverse();
+    lift_interior(&mut out, &mut clip, lift, w, h);
     // A Pass Through group a layer is clipped to shows only where its own
     // layers have pixels (as Photoshop draws it): with adjustments and no
     // pixels it changes nothing, as a Normal group of them does.
@@ -2338,6 +2484,78 @@ mod tests {
                 .to_string()
                 .contains("compression 9")
         );
+    }
+
+    /// S-6: a base's color overlay opens over the layer clipped to it,
+    /// unless the file blends interior effects with the base and the
+    /// clipped layers on their own.
+    #[test]
+    fn a_bases_overlay_opens_over_its_clipped_layers() {
+        use super::super::descriptor::tests::*;
+        let mut fx = 0u32.to_be_bytes().to_vec();
+        fx.extend(16u32.to_be_bytes());
+        let overlay = obj(desc(
+            "SoFi",
+            &[
+                ("enab", boolean(true)),
+                ("Md  ", enumerated("BlnM", "Nrml")),
+                ("Clr ", rgb(192.0, 48.0, 48.0)),
+                ("Opct", unit("#Prc", 100.0)),
+            ],
+        ));
+        fx.extend(desc(
+            "null",
+            &[("masterFXSwitch", boolean(true)), ("SoFi", overlay)],
+        ));
+        let file = |flags: Vec<([u8; 4], Vec<u8>)>| {
+            let mut blocks = vec![(*b"lfx2", fx.clone())];
+            blocks.extend(flags);
+            psd(
+                16,
+                16,
+                &[
+                    TestLayer {
+                        name: "Shape",
+                        rect: (4, 4, 12, 12),
+                        rgba: [255, 255, 255, 255],
+                        blocks,
+                        ..Default::default()
+                    },
+                    TestLayer {
+                        name: "Paint",
+                        rect: (0, 0, 16, 16),
+                        rgba: [240, 208, 96, 255],
+                        clipped: true,
+                        ..Default::default()
+                    },
+                ],
+                [255, 255, 255],
+            )
+        };
+        let (s, notes) = decode(&file(Vec::new())).unwrap();
+        let names: Vec<_> = s.layers.iter().map(|l| l.name.as_str()).collect();
+        assert_eq!(
+            names,
+            ["Shape", "Paint", "Shape · Color overlay"],
+            "{notes:?}"
+        );
+        assert!(s.layers[0].styles.is_empty(), "the overlay left the base");
+        let out = s.flattened();
+        assert_eq!(out.get(8, 8), [192, 48, 48], "the overlay over the paint");
+        assert_eq!(out.get(1, 1), [255, 255, 255], "off the shape");
+        // Blend interior effects as group on, clipped layers on their own:
+        // the overlay stays with the base, under the paint.
+        let flag = |on: bool| vec![on as u8, 0, 0, 0];
+        let (s, _) = decode(&file(vec![(*b"infx", flag(true)), (*b"clbl", flag(false))])).unwrap();
+        let names: Vec<_> = s.layers.iter().map(|l| l.name.as_str()).collect();
+        assert_eq!(names, ["Shape", "Paint"]);
+        assert_eq!(s.layers[0].styles.len(), 1);
+        assert_eq!(s.flattened().get(8, 8), [240, 208, 96]);
+        // Either one alone: over (Photoshop's pictures of these files).
+        for flags in [vec![(*b"infx", flag(true))], vec![(*b"clbl", flag(false))]] {
+            let (s, _) = decode(&file(flags)).unwrap();
+            assert_eq!(s.flattened().get(8, 8), [192, 48, 48]);
+        }
     }
 
     #[test]

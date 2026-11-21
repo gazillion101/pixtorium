@@ -24,6 +24,17 @@ pub struct EffectLayer {
     pub approximated: bool,
 }
 
+impl EffectLayer {
+    /// L-140: an interior effect (an overlay, satin, inner glow), which a
+    /// base draws over the layers clipped to it.
+    pub fn interior(&self) -> bool {
+        matches!(
+            self.name,
+            "Color overlay" | "Gradient overlay" | "Pattern overlay" | "Satin" | "Inner glow"
+        )
+    }
+}
+
 /// What the effects need to know about the file.
 pub struct Light {
     pub angle: f64,

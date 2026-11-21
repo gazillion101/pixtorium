@@ -325,6 +325,14 @@ fn all_255(data: &[u8]) -> bool {
         && rest.iter().all(|&a| a == 255)
 }
 
+/// L-140: a clipping base's effects kept out of the group it draws:
+/// those below it, and its interior ones.
+#[derive(Default)]
+struct BaseEffects {
+    below: Vec<crate::formats::psd_style::EffectLayer>,
+    late: Vec<crate::formats::psd_style::EffectLayer>,
+}
+
 impl Stack {
     /// F-4: the name of the picture's color space when it is not sRGB.
     pub fn profile_name(&self) -> Option<String> {
@@ -1772,15 +1780,19 @@ impl Stack {
                             l.blend,
                             op,
                             false,
+                            None,
                         );
                     }
                 }
             } else if base.visible && base.opacity > 0 {
                 // The base alone, then each clipped sibling over its color
-                // only, then the group onto what is below in the base's
-                // mode and opacity (Photoshop).
+                // only, then the base's interior effects over them (L-140),
+                // then its shadows and glows onto what is below and the
+                // group over them in the base's mode and opacity
+                // (Photoshop).
                 let n = r.w * r.h;
                 let mut g = vec![[0f32; 4]; n];
+                let mut split = BaseEffects::default();
                 self.draw_unit(
                     &mut g,
                     bs,
@@ -1792,6 +1804,7 @@ impl Stack {
                     BlendMode::Normal,
                     1.0,
                     false,
+                    Some(&mut split),
                 );
                 for &(s, t) in &units[u + 1..end] {
                     let l = &self.layers[t];
@@ -1808,10 +1821,17 @@ impl Stack {
                             l.blend,
                             op,
                             true,
+                            None,
                         );
                     }
                 }
+                for e in &split.late {
+                    self.put_effect(&mut g, e, r, 1.0, true);
+                }
                 let op = base.opacity.min(100) as f32 / 100.0;
+                for e in &split.below {
+                    self.put_effect(acc, e, r, op, false);
+                }
                 let mode = if base.blend == BlendMode::PassThrough {
                     BlendMode::Normal
                 } else {
@@ -1844,6 +1864,7 @@ impl Stack {
         mode: BlendMode,
         op: f32,
         keep: bool,
+        mut split: Option<&mut BaseEffects>,
     ) {
         let g = &self.layers[t];
         // L-140: a layer with styles: the styles below it onto what is below,
@@ -1851,7 +1872,9 @@ impl Stack {
         // in its own blend mode and opacity times the layer's (as Photoshop
         // draws them, and as separate layers would).
         // A clipped layer (`keep`) clips its styles too: they change the color
-        // where the base shows and never the coverage.
+        // where the base shows and never the coverage. `split` takes a
+        // base's effects below it, drawn under its clipping group, and its
+        // interior effects, drawn over its clipped layers.
         if !g.is_adjustment() && g.styles.iter().any(|st| st.enabled) {
             let full = self.full();
             let mut own = vec![[0f32; 4]; self.w * self.h];
@@ -1879,30 +1902,12 @@ impl Stack {
             } else {
                 mode
             };
-            let put = |acc: &mut [[f32; 4]], e: &crate::formats::psd_style::EffectLayer| {
-                for y in 0..r.h {
-                    for x in 0..r.w {
-                        let i = (r.y + y) * self.w + r.x + x;
-                        let a = e.alpha.data[i] as f32 / 255.0 * e.opacity * op;
-                        if a > 0.0 {
-                            let c = e.img.px[i];
-                            put_px(
-                                &mut acc[y * r.w + x],
-                                [
-                                    c[0] as f32 / 255.0,
-                                    c[1] as f32 / 255.0,
-                                    c[2] as f32 / 255.0,
-                                ],
-                                a,
-                                e.blend,
-                                keep,
-                            );
-                        }
-                    }
+            let (below, above): (Vec<_>, Vec<_>) = effects.into_iter().partition(|e| !e.above);
+            for e in below {
+                match split.as_deref_mut() {
+                    Some(b) => b.below.push(e),
+                    None => self.put_effect(acc, &e, r, op, keep),
                 }
-            };
-            for e in effects.iter().filter(|e| !e.above) {
-                put(acc, e);
             }
             for y in 0..r.h {
                 for x in 0..r.w {
@@ -1913,12 +1918,47 @@ impl Stack {
                     }
                 }
             }
-            for e in effects.iter().filter(|e| e.above) {
-                put(acc, e);
+            for e in above {
+                match split.as_deref_mut() {
+                    Some(b) if e.interior() => b.late.push(e),
+                    _ => self.put_effect(acc, &e, r, op, keep),
+                }
             }
             return;
         }
         self.draw_unit_plain(acc, s, t, active_override, r, lut, deep, mode, op, keep);
+    }
+
+    /// One drawn style onto `acc` in its blend mode at its opacity times
+    /// `op` (`keep`: color only, L-19).
+    fn put_effect(
+        &self,
+        acc: &mut [[f32; 4]],
+        e: &crate::formats::psd_style::EffectLayer,
+        r: Rect,
+        op: f32,
+        keep: bool,
+    ) {
+        for y in 0..r.h {
+            for x in 0..r.w {
+                let i = (r.y + y) * self.w + r.x + x;
+                let a = e.alpha.data[i] as f32 / 255.0 * e.opacity * op;
+                if a > 0.0 {
+                    let c = e.img.px[i];
+                    put_px(
+                        &mut acc[y * r.w + x],
+                        [
+                            c[0] as f32 / 255.0,
+                            c[1] as f32 / 255.0,
+                            c[2] as f32 / 255.0,
+                        ],
+                        a,
+                        e.blend,
+                        keep,
+                    );
+                }
+            }
+        }
     }
 
     /// The styles of a layer drawn from `own` (premultiplied, the layer

@@ -81,7 +81,15 @@ opacity does not.
   styles above it, each style in its own blend mode at its opacity times the
   layer's (as Photoshop draws them, and as separate layers would): a glow in
   Screen lightens the picture under it. A clipped layer clips its styles too:
-  they change the color only where its base shows.
+  they change the color only where its base shows. A base's **interior
+  effects** (color and gradient overlays, satin, inner glow) are drawn above
+  the layers clipped to it, over the group's color only, so the styled
+  shape's overlay tints what is painted inside it (the owner, 2026-11-20; as
+  Photoshop does by default). The base's shadow and outer glow go under the
+  group, and the clipped layers show only on the base's own pixels, not on
+  them. A PSD whose base has Blend Interior Effects as
+  Group on and Blend Clipped Layers as Group off opens with them under the
+  clipped layers, as Photoshop draws that file.
 - **L-141** Sizes (blur, distance, stroke width) are in pixels of the
   picture; a preview on a smaller copy scales them (UX-56). A shadow's or
   glow's blur of size S reaches S pixels past the shape and no further (two

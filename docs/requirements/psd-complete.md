@@ -74,6 +74,14 @@ are checked by unit tests and against Photoshop's merged images.
   glow of a gradient, two shadows, a blend mode the styles lack (Vivid light,
   Pin light...), or a layer with a fill opacity, is drawn as S-1 says. Blend
   modes are read by either name a file uses ("Scrn" or "screen").
+- **S-6** A clipping base's interior effects (overlays, satin, inner glow)
+  are drawn over the layers clipped to it (L-140). Clipping opens folded
+  into masks (L-19), so they open as layers named after the base and the
+  effect ("Shape · Color overlay") just above the last layer clipped to it,
+  and leave the base's editable styles. A base with Blend Interior Effects
+  as Group on and Blend Clipped Layers as Group off keeps them, under its
+  clipped layers, as Photoshop draws that file. Checked on psd-tools'
+  clipping-order files against Photoshop's pictures.
 
 ## Adjustments
 

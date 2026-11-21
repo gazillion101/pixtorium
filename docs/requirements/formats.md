@@ -758,5 +758,6 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   layers are (adjustment layers, F-34); compared so, 82 files are off on
   more than 1% of pixels. Masks are not the cause (a quarter of the files
   with one are off, as of all files); layer styles are: drop shadow 11 of
-  14 files, color overlay 8 of 11, stroke 12 of 18. With
+  14 files, color overlay 8 of 11, stroke 12 of 18. A base's interior
+  effects drawn over its clipped layers (S-6) brought it to 78. With
   `PSD_FIDELITY_PNG=DIR` the comparer writes both pictures of each file.

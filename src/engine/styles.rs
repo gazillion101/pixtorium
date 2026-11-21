@@ -640,6 +640,52 @@ mod tests {
         assert_eq!(out.get(22, 15), [0, 0, 0], "clipped off the base");
     }
 
+    /// L-140: a base's interior effects go over the layers clipped to it:
+    /// its color overlay tints what is painted inside it, and its shadow
+    /// stays under.
+    #[test]
+    fn a_bases_overlay_tints_its_clipped_layers() {
+        let mut st = Stack::new(Image::new(40, 40, [0, 0, 0]));
+        // The base: the left half, white, with a red overlay.
+        let mut base = crate::core::Mask::empty(40, 40);
+        for y in 0..40 {
+            for x in 0..20 {
+                base.data[y * 40 + x] = 255;
+            }
+        }
+        st.paste_layer(Image::new(40, 40, [255, 255, 255]), base);
+        let mut shadow = red_shadow();
+        shadow.params.insert("color".into(), json!("#00ff00"));
+        shadow.params.insert("angle".into(), json!(180));
+        shadow.params.insert("distance".into(), json!(8));
+        st.active_layer_mut().styles = vec![LayerStyle::new(StyleKind::ColorOverlay), shadow];
+        // Clipped to it: a blue square across the base's edge.
+        let mut cover = crate::core::Mask::empty(40, 40);
+        for y in 10..20 {
+            for x in 12..28 {
+                cover.data[y * 40 + x] = 255;
+            }
+        }
+        st.paste_layer(Image::new(40, 40, [0, 0, 255]), cover);
+        st.active_layer_mut().clipped = true;
+        let out = st.flattened();
+        assert_eq!(
+            out.get(15, 15),
+            [255, 0, 0],
+            "the overlay over the clipped layer"
+        );
+        assert_eq!(out.get(5, 5), [255, 0, 0], "the overlay on the base");
+        assert_eq!(
+            out.get(24, 15),
+            [0, 255, 0],
+            "the shadow, under, off the base"
+        );
+        assert_eq!(out.get(35, 15), [0, 0, 0], "nothing past the shadow");
+        // Without the overlay the clipped layer shows.
+        st.layers[1].styles[0].enabled = false;
+        assert_eq!(st.flattened().get(15, 15), [0, 0, 255]);
+    }
+
     /// L-142: an off style draws nothing but keeps its place.
     #[test]
     fn an_off_style_is_not_drawn() {
