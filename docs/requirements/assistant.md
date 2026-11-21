@@ -595,12 +595,23 @@ never looking at what it had done:
   for German" were copied into answers to English requests, in about one try
   in twenty.
 
-- **AS-78 A parameter a tool does not have is said to be ignored.** A call to
-  `select`, `layer`, `save_image` or another tool with a parameter it does not
-  take (a misspelling such as `widht`, `nmae`) still runs, and its result ends
-  with "NOTE: `widht` is not a parameter of select and was ignored; it takes:
-  …", so a caller sees the slip instead of a call that quietly did something
-  else. (Operations already refuse unknown parameters, AS-72.)
+- **AS-78 A call with an argument the tool does not take is refused
+  (2026-11-21, was: noted after it ran).** Before any tool runs, with a
+  picture open or not, its arguments are checked against what the tool
+  lists: a name it does not have (`widht`, `max_width`), a value of the
+  wrong kind (`long_side: "800"`, a text where a number goes;
+  `white_background: "yes"`) refuses the call: nothing is done, and the
+  error says
+  what was wrong, the nearest argument it does have (a size word such as
+  `width`, `max_width` or `size` points to the tool's size argument), and
+  what the tool takes with each one's kind. Before, such an argument was
+  ignored and the call ran with the defaults: a folder converted at full
+  size and in the default format answered "Converted 3 pictures", which
+  the caller took as done (the small tuned model's batch benchmark,
+  2026-11-21). A whole number written as 800.0 counts as a number. A
+  value outside an argument's choices, and null, are refused by the tool
+  in its own words, as before (they were never silent).
+  (Operations already refuse unknown parameters, AS-72.)
 
 - **AS-79 Sky edits have recipes.** The system prompt says: select the sky
   with `select {shape: sky, feather: 20}`, then darken it with `light
@@ -1177,3 +1188,12 @@ choice of model turns them off, and none needs them.
   say what the line is and point to `undo {to}` (AS-115). (The small tuned
   model answered "undo the warmth but keep the sharpening" from memory of
   the conversation and undid the wrong step.)
+
+- **AS-119 A folder's reply says what was made (2026-11-21).** `macro
+  batch` answers with the settings the copies were made with, not only
+  their number: the format, the size (the long side in pixels, the target
+  it was fitted to, or the size kept), the white background, what was done
+  to each picture (the operation, macro or steps) and the metadata left
+  out: "Converted 3 pictures. Made as: JPG, long side 800 px, black and
+  white. Written to …". A setting the caller did not mean is then in the reply
+  it reads, as AS-53 does for an edit that changed nothing.

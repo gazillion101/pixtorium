@@ -183,6 +183,13 @@ fn call(ws: &mut dyn Workspace, params: &Value) -> Value {
         .get("arguments")
         .and_then(Value::as_object)
         .unwrap_or(&empty);
+    // AS-78: an argument the tool does not take refuses the call, before
+    // anything is done.
+    let checked = match check_args(name, args) {
+        Ok(c) => c,
+        Err(e) => return json!({"content": [text(&e)], "isError": true}),
+    };
+    let args = checked.as_ref().unwrap_or(args);
     // The History and the selection before, so the result can say which
     // steps the call made and where (docs/requirements/assistant.md, AS-6,
     // AS-20); `structuredContent` is the MCP field for such data.
@@ -212,11 +219,6 @@ fn call(ws: &mut dyn Workspace, params: &Value) -> Value {
                     ));
                 }
                 let mut data = json!({"steps": steps});
-                if let Some(note) = ignored_note(name, args)
-                    && let Some(t) = r["content"][0]["text"].as_str()
-                {
-                    r["content"][0]["text"] = json!(format!("{t}{note}"));
-                }
                 if let Some(rg) = region {
                     data["region"] = json!({"x": rg.x, "y": rg.y, "width": rg.w, "height": rg.h});
                 }
@@ -230,34 +232,183 @@ fn call(ws: &mut dyn Workspace, params: &Value) -> Value {
     }
 }
 
-/// AS-78: a parameter the tool does not have is ignored, which a misspelling
-/// (`widht`, `nmae`) turns into a call that quietly did something else; say
-/// so, and what the tool takes.
-fn ignored_note(name: &str, args: &Map<String, Value>) -> Option<String> {
+/// AS-78: the arguments of a call to `name` checked against what the tool
+/// lists, before it runs: a name it does not have or a value of the wrong
+/// kind is an error saying so, the nearest argument it has, and what it
+/// takes (null and a value outside the choices are left to the tool, which
+/// refuses them in its own words). The arguments come back changed (`Some`)
+/// when a whole number was written as 800.0 (as 800). A tool that lists
+/// nothing is not checked.
+fn check_args(name: &str, args: &Map<String, Value>) -> Result<Option<Map<String, Value>>, String> {
     let all = tools();
-    let def = all.iter().find(|t| t["name"] == name)?;
-    let known: Vec<&str> = def["inputSchema"]["properties"]
-        .as_object()?
-        .keys()
-        .map(String::as_str)
-        .collect();
-    let unknown: Vec<String> = args
-        .keys()
-        .filter(|k| !known.contains(&k.as_str()))
-        .map(|k| format!("`{k}`"))
-        .collect();
-    (!unknown.is_empty()).then(|| {
-        let (verb, noun, was) = if unknown.len() == 1 {
-            ("is", "a parameter", "was")
-        } else {
-            ("are", "parameters", "were")
+    let Some(props) = all
+        .iter()
+        .find(|t| t["name"] == name)
+        .and_then(|t| t["inputSchema"]["properties"].as_object())
+    else {
+        return Ok(None);
+    };
+    let takes = || {
+        props
+            .iter()
+            .map(|(k, p)| format!("{k} ({})", kind_of(p)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let mut changed: Option<Map<String, Value>> = None;
+    for (k, v) in args {
+        let Some(p) = props.get(k) else {
+            let near = nearest_arg(k, props)
+                .map(|n| format!(" Did you mean `{n}` ({})?", kind_of(&props[n])))
+                .unwrap_or_default();
+            return Err(format!(
+                "{name}: `{k}` is not an argument of {name}, so nothing was done.{near} It takes: {}.",
+                takes()
+            ));
         };
-        format!(
-            " NOTE: {} {verb} not {noun} of {name} and {was} ignored; it takes: {}.",
-            unknown.join(", "),
-            known.join(", ")
-        )
-    })
+        // null and a value outside the choices: the tool's own words.
+        if v.is_null() {
+            continue;
+        }
+        match wrong_kind(v, p) {
+            Some(why) => {
+                return Err(format!(
+                    "{name}: `{k}` {why}, so nothing was done. It takes: {}.",
+                    takes()
+                ));
+            }
+            None => {
+                // 800.0 where a whole number goes: as 800, which the tools read.
+                if p["type"] == "integer"
+                    && let Some(f) = v.as_f64()
+                    && !v.is_i64()
+                    && !v.is_u64()
+                {
+                    changed
+                        .get_or_insert_with(|| args.clone())
+                        .insert(k.clone(), json!(f as i64));
+                }
+            }
+        }
+    }
+    Ok(changed)
+}
+
+/// What an argument takes, in words, from its schema.
+fn kind_of(p: &Value) -> String {
+    if let Some(e) = p["enum"].as_array() {
+        let names: Vec<String> = e
+            .iter()
+            .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_string))
+            .collect();
+        return format!("one of {}", names.join(", "));
+    }
+    match p["type"].as_str() {
+        Some("integer") => "a whole number".into(),
+        Some("number") => "a number".into(),
+        Some("boolean") => "true or false".into(),
+        Some("string") => "text".into(),
+        Some("object") => "an object".into(),
+        Some("array") => "a list".into(),
+        _ => "any value".into(),
+    }
+}
+
+/// Why `v` is not what the schema `p` takes, or `None` when it is.
+fn wrong_kind(v: &Value, p: &Value) -> Option<String> {
+    let shown = match v {
+        Value::String(t) => format!("\"{t}\""),
+        other => other.to_string(),
+    };
+    let ok = match p["type"].as_str() {
+        Some("integer") => v.is_i64() || v.is_u64() || v.as_f64().is_some_and(|f| f.fract() == 0.0),
+        Some("number") => v.is_number(),
+        Some("boolean") => v.is_boolean(),
+        Some("string") => v.is_string(),
+        Some("object") => v.is_object(),
+        Some("array") => v.is_array(),
+        _ => true,
+    };
+    if !ok {
+        // A number or yes/no written as text says how to write it.
+        let hint = match (p["type"].as_str(), v.as_str()) {
+            (Some("integer" | "number"), Some(t))
+                if t.trim().parse::<f64>().is_ok_and(f64::is_finite) =>
+            {
+                format!(": write {}, not \"{t}\"", t.trim())
+            }
+            (Some("boolean"), Some(t)) => {
+                let b = matches!(
+                    t.trim().to_lowercase().as_str(),
+                    "yes" | "true" | "on" | "1"
+                );
+                format!(": write {b}, not \"{t}\"")
+            }
+            _ => String::new(),
+        };
+        return Some(format!("must be {}, not {shown}{hint}", kind_of(p)));
+    }
+    None
+}
+
+/// The argument a caller most likely meant by `k`: a size word for the
+/// tool's size, the same name written differently, or a near spelling.
+fn nearest_arg<'a>(k: &str, props: &'a Map<String, Value>) -> Option<&'a str> {
+    let plain = |s: &str| s.to_lowercase().replace(['_', '-', ' '], "");
+    let key = plain(k);
+    const SIZE: [&str; 14] = [
+        "width",
+        "height",
+        "maxwidth",
+        "maxheight",
+        "size",
+        "maxsize",
+        "maxside",
+        "resize",
+        "dimension",
+        "dimensions",
+        "longedge",
+        "longestside",
+        "maxdimension",
+        "pixels",
+    ];
+    if SIZE.contains(&key.as_str()) {
+        for n in ["long_side", "width", "height", "size"] {
+            if n != k && props.contains_key(n) {
+                return props.get_key_value(n).map(|(n, _)| n.as_str());
+            }
+        }
+    }
+    let lev = |a: &str, b: &str| {
+        let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+        let mut row: Vec<usize> = (0..=b.len()).collect();
+        for i in 1..=a.len() {
+            let mut prev = row[0];
+            row[0] = i;
+            for j in 1..=b.len() {
+                let cur = row[j];
+                row[j] = (row[j] + 1)
+                    .min(row[j - 1] + 1)
+                    .min(prev + usize::from(a[i - 1] != b[j - 1]));
+                prev = cur;
+            }
+        }
+        row[b.len()]
+    };
+    props
+        .keys()
+        .map(|n| {
+            let p = plain(n);
+            let d = if p == key || (key.len() >= 4 && (p.contains(&key) || key.contains(&p))) {
+                0
+            } else {
+                lev(&p, &key)
+            };
+            (d, n.as_str())
+        })
+        .filter(|(d, _)| *d <= 2)
+        .min_by_key(|(d, _)| *d)
+        .map(|(_, n)| n)
 }
 
 /// The share of the picture a selection covers, in percent.
@@ -534,6 +685,44 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                     if opts.suffix.contains(['/', '\\']) {
                         return Err("macro batch: `suffix` is part of a file name".into());
                     }
+                    // AS-119: the reply says what the copies were made as.
+                    let mut made = vec![e.format.extensions()[0].to_uppercase()];
+                    match (opts.fit, a.get("fit_for").and_then(Value::as_str)) {
+                        (Some((w, h)), Some(n)) => made.push(format!(
+                            "fitted to {n}, {w} x {h} px{}",
+                            if opts.whole.is_some() {
+                                ", kept whole"
+                            } else {
+                                ""
+                            }
+                        )),
+                        _ if e.long_side > 0 => made.push(format!("long side {} px", e.long_side)),
+                        _ => made.push("size kept".into()),
+                    }
+                    if opts.white {
+                        made.push("white background".into());
+                    }
+                    if let Some(op) = a.get("operation").and_then(Value::as_str) {
+                        made.push(op.replace('_', " "));
+                    } else if let Some(n) = named {
+                        made.push(format!("macro \"{}\"", n.trim()));
+                    } else if let Some(st) = a.get("steps").and_then(Value::as_array) {
+                        made.push(format!("{} steps", st.len()));
+                    }
+                    if opts.max_kb > 0 {
+                        made.push(format!("at most {} KB", opts.max_kb));
+                    }
+                    if e.strip_metadata {
+                        made.push("photo details left out".into());
+                    } else if e.strip_location {
+                        made.push("location left out".into());
+                    }
+                    if opts.subfolders {
+                        made.push("folders inside included".into());
+                    }
+                    if let Some((p, _)) = &opts.match_to {
+                        made.push(format!("matched to {}", p.display()));
+                    }
                     let progress = std::sync::Arc::new(crate::ui::batch::Progress::default());
                     let report = crate::ui::batch::convert_folder(
                         &from,
@@ -549,7 +738,8 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                         return Err(format!("macro batch: nothing was written. {said}"));
                     }
                     Ok(vec![text(&format!(
-                        "{said}\nWritten to {}: {}",
+                        "{said}\nMade as: {}.\nWritten to {}: {}",
+                        made.join(", "),
                         to.display(),
                         report
                             .written
@@ -2736,13 +2926,17 @@ fn steps_of(
         .and_then(Value::as_array)
         .ok_or(format!("{what}: give `steps`, each {{tool, arguments}}"))?
         .iter()
-        .map(|s| {
-            Ok(crate::engine::macros::Step::tool(
-                s["tool"]
-                    .as_str()
-                    .ok_or(format!("{what}: each step needs `tool`"))?,
-                s["arguments"].clone(),
-            ))
+        .enumerate()
+        .map(|(i, s)| {
+            let t = s["tool"]
+                .as_str()
+                .ok_or(format!("{what}: each step needs `tool`"))?;
+            // AS-78: a step's arguments as a call's.
+            let given = s["arguments"].as_object().cloned().unwrap_or_default();
+            let args = check_args(t, &given)
+                .map_err(|e| format!("{what}: step {}: {e}", i + 1))?
+                .unwrap_or(given);
+            Ok(crate::engine::macros::Step::tool(t, Value::Object(args)))
         })
         .collect::<Result<_, String>>()?;
     if steps.is_empty() {
@@ -2798,7 +2992,18 @@ pub fn play_macro(
                 if k == 1 { "" } else { "s" }
             ));
         };
-        let mut args = arguments.as_object().cloned().unwrap_or_default();
+        let args = arguments.as_object().cloned().unwrap_or_default();
+        // AS-78: a step kept before the check is checked as it plays.
+        let mut args = check_args(t, &args)
+            .map_err(|e| {
+                format!(
+                    "macro {}: step {} ({}): {e}",
+                    m.name,
+                    k + 1,
+                    step.describe()
+                )
+            })?
+            .unwrap_or(args);
         if let Some(id) = doc_id {
             args.entry("image").or_insert(json!(id));
         }
@@ -4455,7 +4660,11 @@ mod tests {
         // A flag that is not a boolean is refused, not read as false.
         let r = tool(&mut s, "marketplace_check", json!({"fix": "true"}));
         assert_eq!(r["isError"], json!(true));
-        assert!(said(&r).contains("fix: true or false"), "{}", said(&r));
+        assert!(
+            said(&r).contains("`fix` must be true or false"),
+            "{}",
+            said(&r)
+        );
     }
 
     /// #615: save_image with max_kb writes the best copy that fits the size
@@ -6418,9 +6627,10 @@ mod tests {
         );
     }
 
-    /// AS-78: a misspelled parameter is said to be ignored, not silent.
+    /// AS-78: an argument the tool does not take refuses the call before
+    /// anything is done, and says the nearest one it has.
     #[test]
-    fn an_ignored_parameter_is_said() {
+    fn an_argument_the_tool_does_not_take_refuses_the_call() {
         let mut s = Server::new();
         tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
         let r = tool(
@@ -6428,29 +6638,112 @@ mod tests {
             "select",
             json!({"shape": "rectangle", "x": 1, "y": 1, "width": 5, "height": 5, "widht": 9}),
         );
-        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
         assert!(
-            said(&r).contains("`widht` is not a parameter of select and was ignored"),
+            said(&r).contains("`widht` is not an argument of select, so nothing was done"),
             "{}",
             said(&r)
         );
-        let r = tool(
-            &mut s,
-            "layer",
-            json!({"action": "new", "nmae": "x", "foo": 1}),
-        );
+        assert!(said(&r).contains("Did you mean `width`"), "{}", said(&r));
+        let r = tool(&mut s, "image_info", json!({}));
         assert!(
-            said(&r).contains("`foo`, `nmae` are not parameters of layer and were ignored"),
-            "{}",
+            !said(&r).contains("Select"),
+            "no step was made: {}",
             said(&r)
         );
-        // The `image` argument and real parameters are not noted.
+        // A number written as text, yes as text, a value not among the choices.
         let r = tool(
             &mut s,
             "select",
-            json!({"shape": "all", "image": "untitled-1"}),
+            json!({"shape": "rectangle", "x": "1", "y": 1, "width": 5, "height": 5}),
         );
-        assert!(!said(&r).contains("NOTE"), "{}", said(&r));
+        assert!(
+            said(&r).contains("`x` must be a whole number, not \"1\": write 1, not \"1\""),
+            "{}",
+            said(&r)
+        );
+        // 800.0 counts as a whole number, and `image` is known.
+        let r = tool(
+            &mut s,
+            "select",
+            json!({"shape": "rectangle", "x": 1.0, "y": 1, "width": 5, "height": 5, "image": "untitled-1"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        // A step of a macro is checked as a call is.
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "save", "name": "x", "steps": [{"tool": "select", "arguments": {"shape": "all", "fether": 3}}]}),
+        );
+        assert!(
+            said(&r).contains("step 1: select: `fether` is not an argument"),
+            "{}",
+            said(&r)
+        );
+    }
+
+    /// AS-78, AS-119: a folder asked for "no wider than 800 px" with a size
+    /// argument the tool does not have is refused with the one it has, and
+    /// a folder converted says what its copies were made as.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_folder_with_a_wrong_argument_writes_nothing_and_a_done_one_says_how() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::ui::settings::pin_for_test(dir.path().join("pixtorium.ini"));
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        crate::formats::save(
+            &src.join("a.png"),
+            &Image::new(1600, 800, [200, 40, 40]),
+            None,
+        )
+        .unwrap();
+        let mut s = Server::new();
+        for (args, says) in [
+            (json!({"max_width": 800}), "Did you mean `long_side`"),
+            (json!({"long_side": "800"}), "write 800, not \"800\""),
+            (
+                json!({"white_background": "yes"}),
+                "write true, not \"yes\"",
+            ),
+            (
+                json!({"fit_for": "small"}),
+                "fit_for `small` is not one of portrait_post",
+            ),
+        ] {
+            let mut a = json!({"action": "batch", "from": src, "to": dst, "format": "jpg"});
+            for (k, v) in args.as_object().unwrap() {
+                a[k] = v.clone();
+            }
+            let r = tool(&mut s, "macro", a);
+            assert_eq!(r["isError"], json!(true), "{}", said(&r));
+            assert!(said(&r).contains(says), "{says}: {}", said(&r));
+            assert!(!dst.exists(), "nothing written: {}", said(&r));
+        }
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": src, "to": dst, "format": "jpg", "long_side": 800,
+                   "operation": "black_and_white"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("Made as: JPG, long side 800 px, black and white."),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": src, "to": dir.path().join("shop"), "format": "jpg",
+                   "fit_for": "product_photo", "keep_whole": true, "white_background": true}),
+        );
+        assert!(
+            said(&r)
+                .contains("fitted to product_photo, 2000 x 2000 px, kept whole, white background"),
+            "{}",
+            said(&r)
+        );
     }
 
     /// A region that reaches past the picture is shown, and reported, as
