@@ -135,6 +135,10 @@ cargo fmt || fail=1
 # The repository is public: no names or recovery details (CLAUDE.md).
 python3 scripts/check_clean.py >"$log/clean" 2>&1 \
   || { echo "CLEAN CHECK FAILED"; head -20 "$log/clean"; fail=1; }
+# Requirements checked: in the documents the spec covers, no more uncited
+# requirements than before (scripts/req_coverage.py, spec-assurance phase 4).
+python3 scripts/req_coverage.py --check >"$log/coverage" 2>&1 \
+  || { echo "REQUIREMENT COVERAGE FELL"; cat "$log/coverage"; fail=1; }
 if [ $rust = 1 ]; then
   step clippy cargo clippy --all-targets -- -D warnings -A clippy::needless_range_loop >"$log/clippy" 2>&1 \
     || { echo "CLIPPY FAILED"; grep -E "^(warning|error)" -A8 "$log/clippy" | head -20; fail=1; }
@@ -224,7 +228,7 @@ elif [ $flag_quick = 1 ] && [ $rust = 1 ]; then
 else
   echo "skip cargo test (no Rust, assets or locales changed)"
 fi
-step python python3 -m unittest scripts/test_stats.py scripts/test_fit.py scripts/test_site.py scripts/test_single_file.py scripts/test_i18n.py scripts/test_fonts.py scripts/test_channels.py scripts/test_licenses.py scripts/test_trace_proxy.py scripts/test_slm_make_sft.py scripts/test_slm_make_tasks.py scripts/test_trace_runner.py scripts/test_slm_scripted.py scripts/test_slm_check_sft.py scripts/test_gate_spec.py scripts/test_sign.py >"$log/stats" 2>&1 \
+step python python3 -m unittest scripts/test_stats.py scripts/test_fit.py scripts/test_site.py scripts/test_single_file.py scripts/test_i18n.py scripts/test_fonts.py scripts/test_channels.py scripts/test_licenses.py scripts/test_trace_proxy.py scripts/test_slm_make_sft.py scripts/test_slm_make_tasks.py scripts/test_trace_runner.py scripts/test_slm_scripted.py scripts/test_slm_check_sft.py scripts/test_gate_spec.py scripts/test_req_coverage.py scripts/test_sign.py >"$log/stats" 2>&1 \
   || { echo "STATS TESTS FAILED"; tail -5 "$log/stats"; fail=1; }
 if [ $flag_web = 1 ] && [ $web = 1 ]; then
   step site scripts/build-site.sh >"$log/site" 2>&1 \
