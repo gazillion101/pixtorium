@@ -54,6 +54,8 @@ node scripts/pixel_check.mjs [--update NAME]  # web screens against tests/screen
 cargo run --release -- --driver 8790 [image]  # the app with the GUI driver
 python3 scripts/adhoc.py start [image]        # app with driver on a free port, scratch settings
 python3 scripts/i18n_extract.py               # after adding or changing tr() text: locales/*.pot, *.po
+python3 scripts/psd_corpus.py check           # PSD import vs Photoshop's own pictures (corpus in /mnt/large)
+python3 scripts/req_coverage.py --none        # which requirements no test or spec cites
 ```
 
 ## Testing the real window (GUI driver)

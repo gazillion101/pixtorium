@@ -820,12 +820,25 @@ fn place(dst: &mut [u8], w: usize, h: usize, r: (i32, i32, i32, i32), src: &[u8]
 
 /// Decodes a PSD or PSB file into layers, with notes on what was left out
 /// or changed.
-pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
+/// The picture Photoshop saved with the file, all layers flattened (the
+/// last section), in the file's own numbers: the reference the import is
+/// compared with (scripts/psd_corpus.py, spec-assurance phase 3).
+pub fn photoshop_composite(bytes: &[u8]) -> Result<Image> {
     let mut r = Reader {
         b: bytes,
         at: 0,
         big: false,
     };
+    let hd = read_header(&mut r)?;
+    let n = r.len(false)?;
+    r.take(n)?;
+    let n = r.len(true)?;
+    r.take(n)?;
+    merged(&mut r, &hd)
+}
+
+/// The file's header and color-mode data: what the rest is read with.
+fn read_header(r: &mut Reader) -> Result<Header> {
     r.take(4)?;
     r.big = r.u16()? == 2;
     r.take(6)?;
@@ -857,14 +870,24 @@ pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
     }
     let n = r.len(false)?;
     let palette = r.take(n)?.to_vec();
-    let hd = Header {
+    Ok(Header {
         w,
         h,
         channels,
         depth,
         mode,
         palette,
+    })
+}
+
+pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
+    let mut r = Reader {
+        b: bytes,
+        at: 0,
+        big: false,
     };
+    let hd = read_header(&mut r)?;
+    let depth = hd.depth;
     // Image resources: the active ("target") layer.
     let n = r.len(false)?;
     let mut res = r.sub(n)?;
@@ -982,7 +1005,7 @@ pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
             l.name = "Layer".into();
         }
     }
-    Ok((Stack::from_layers(w, h, layers, active), notes))
+    Ok((Stack::from_layers(hd.w, hd.h, layers, active), notes))
 }
 
 /// An artboard's rectangle (left, top, right, bottom) and background color
@@ -3065,6 +3088,29 @@ mod tests {
         assert!(notes.is_empty());
         assert_eq!(s.layers.len(), 1);
         assert_eq!(s.flattened().get(4, 2), [12, 34, 56]);
+    }
+
+    /// Spec-assurance phase 3: the picture Photoshop saved is read from a
+    /// file with layers too, as it is, whatever the layers draw.
+    #[test]
+    fn photoshops_own_picture_is_read_beside_the_layers() {
+        let bytes = psd(
+            8,
+            4,
+            &[TestLayer {
+                name: "Red",
+                rect: (0, 0, 4, 8),
+                rgba: [255, 0, 0, 255],
+                ..Default::default()
+            }],
+            [12, 34, 56],
+        );
+        let (s, _) = decode(&bytes).unwrap();
+        assert_eq!(s.flattened().get(3, 1), [255, 0, 0]);
+        let saved = photoshop_composite(&bytes).unwrap();
+        assert_eq!((saved.w, saved.h), (8, 4));
+        assert_eq!(saved.get(3, 1), [12, 34, 56]);
+        assert!(photoshop_composite(b"8BPS").is_err());
     }
 
     #[test]

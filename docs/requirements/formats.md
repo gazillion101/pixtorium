@@ -732,3 +732,26 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   works on the web too, from the menu). Tests:
   `the_monitor_space_converts_for_the_screen`,
   `the_monitor_profile_is_chosen_in_the_view_menu`, the settings round trip.
+
+- **F-36 The PSD import is measured against Photoshop's own pictures
+  (spec-assurance phase 3; owner, 2026-11-20: fetched and pinned,
+  psd-tools and ag-psd, "I don't see a problem here").** A Photoshop file
+  keeps beside its layers the picture Photoshop drew from them.
+  `scripts/psd_corpus.py` fetches the test files of psd-tools and ag-psd
+  (both MIT), pinned to a commit with each file's SHA-256
+  (`scripts/psd_corpus.json`, 495 files, 130 MB), into a folder outside
+  the repository (`/mnt/large/psd-corpus`, or `$PSD_CORPUS`); they are
+  never committed. `examples/psd_fidelity.rs` composites each file's
+  layers over white and compares them with that picture: the share of
+  pixels where a channel is off by more than 24 levels, the mean
+  difference, and the features the layers use. A file saved without the
+  picture (one blank color) is not compared. The gate runs `check` when
+  the PSD import, the blend modes, the layers or the layer styles change:
+  no file may be worse than `scripts/psd_corpus_baseline.tsv` (by more
+  than half a point of pixels or half a level of mean); a change that
+  makes files better writes a new baseline (`update`) in the same commit.
+  Files that use what is not planned (knockout groups #609, CMYK
+  adjustments #610) stay as they are. First run, 2026-11-20: 371 files
+  compared, 117 saved with no picture, 7 not read (Lab and multichannel,
+  one damaged file), 85 off on more than 1% of pixels, most of them with
+  layer masks (58), groups (24) or Pass Through (20).
