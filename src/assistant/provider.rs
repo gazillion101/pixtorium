@@ -417,12 +417,18 @@ impl Provider for OpenAiCompatible {
             .iter()
             .map(|k| ("Authorization", format!("Bearer {k}")))
             .collect();
-        openai_reply(&post_json_within(
+        let mut reply = openai_reply(&post_json_within(
             &url,
             &headers,
             &body,
             reply_secs(&self.base_url),
-        )?)
+        )?)?;
+        // AS-108: a local model's template writes a yes or no as True or
+        // False (the built-in model, Ollama's and the evaluation's alike).
+        for c in &mut reply.calls {
+            as_the_template_wrote(c);
+        }
+        Ok(reply)
     }
 
     fn describe(&self) -> String {
@@ -443,7 +449,7 @@ impl Provider for Builtin {
         let port = super::local::ensure_running()?;
         // AS-109: the fixed prompt is read once, not once a start.
         super::local::prepare_prefix(port, turns, tools);
-        let mut reply = OpenAiCompatible {
+        OpenAiCompatible {
             base_url: format!("http://127.0.0.1:{port}/v1"),
             // llama-server serves the one model it loaded.
             model: "local".into(),
@@ -451,11 +457,7 @@ impl Provider for Builtin {
             label: "built in".into(),
             no_thinking: false,
         }
-        .chat(turns, tools)?;
-        for c in &mut reply.calls {
-            as_the_template_wrote(c);
-        }
-        Ok(reply)
+        .chat(turns, tools)
     }
 
     fn describe(&self) -> String {
@@ -466,12 +468,12 @@ impl Provider for Builtin {
     }
 }
 
-/// AS-108: a built-in model's call read as its chat template writes it:
-/// the template writes a yes or no as `True` or `False`, and with the short
-/// tools (no kinds) the server passes it on as text; so does a number the
-/// model wrote with quotes. Each argument becomes the kind the editor's
-/// schema gives it; anything else stays as written (and the editor refuses
-/// it in words).
+/// AS-108: a model's call read as a local model's chat template writes
+/// it: the template writes a yes or no as `True` or `False`, and with the
+/// short tools (no kinds) the server passes it on as text. An argument the
+/// editor's schema says is true or false and was written so becomes one;
+/// anything else stays as written (a number in quotes is the model's slip,
+/// which the editor refuses in words).
 pub fn as_the_template_wrote(call: &mut ToolCall) {
     let Some(schemas) = crate::mcp::argument_schemas(&call.name) else {
         return;
@@ -480,25 +482,13 @@ pub fn as_the_template_wrote(call: &mut ToolCall) {
         return;
     };
     for (k, v) in args.iter_mut() {
-        let Some(text) = v.as_str().map(str::trim) else {
+        if schemas.get(k).and_then(|p| p["type"].as_str()) != Some("boolean") {
             continue;
-        };
-        let read = match schemas.get(k).and_then(|p| p["type"].as_str()) {
-            Some("boolean") => match text {
-                "True" | "true" => Some(Value::Bool(true)),
-                "False" | "false" => Some(Value::Bool(false)),
-                _ => None,
-            },
-            Some("integer") => text.parse::<i64>().ok().map(Value::from),
-            Some("number") => text
-                .parse::<f64>()
-                .ok()
-                .filter(|f| f.is_finite())
-                .and_then(|f| serde_json::Number::from_f64(f).map(Value::Number)),
-            _ => None,
-        };
-        if let Some(r) = read {
-            *v = r;
+        }
+        match v.as_str().map(str::trim) {
+            Some("True") | Some("true") => *v = Value::Bool(true),
+            Some("False") | Some("false") => *v = Value::Bool(false),
+            _ => {}
         }
     }
 }
@@ -760,8 +750,8 @@ pub fn make_generator(
 
 #[cfg(test)]
 mod tests {
-    /// AS-108: the built-in model's True, False and quoted numbers are read
-    /// as the editor's schema gives the argument; text stays text.
+    /// AS-108: a local model's True and False are read as the editor's
+    /// schema gives the argument; anything else stays as written.
     #[test]
     fn a_built_in_call_is_read_as_its_template_writes_it() {
         let mut c = ToolCall {
@@ -774,7 +764,8 @@ mod tests {
         let a = &c.arguments;
         assert_eq!(a["white_background"], serde_json::json!(true));
         assert_eq!(a["subfolders"], serde_json::json!(false));
-        assert_eq!(a["long_side"], serde_json::json!(800));
+        // A number in quotes is the model's slip, not the template's: kept.
+        assert_eq!(a["long_side"], serde_json::json!("800"));
         assert_eq!(a["format"], serde_json::json!("jpg"));
         // Not a yes or no the template writes: left for the editor to refuse.
         assert_eq!(a["keep_whole"], serde_json::json!("yes"));

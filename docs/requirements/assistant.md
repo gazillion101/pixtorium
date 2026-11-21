@@ -1223,10 +1223,12 @@ choice of model turns them off, and none needs them.
   The built-in model's calls are read as its chat template writes them:
   the template writes a yes or no as `True` or `False` and the short tools
   carry no kinds, so the server passed them on as text, which the tools
-  ignored before AS-78 and refuse since; the assistant turns `True`,
-  `False` (and a number written as text) into the kind the editor's schema
-  gives the argument before the call is made. Other callers are held to
-  the contract as they write.
+  ignored before AS-78 and refuse since; the assistant's OpenAI-style
+  client (the built-in model, Ollama, a local server) turns `True` and
+  `False` into true and false where the editor's schema says the argument
+  is one, before the call is made. A number in quotes stays the model's
+  slip, refused in words. Other callers are held to the contract as they
+  write.
 
 - **AS-119 A folder's reply says what was made (2026-11-21).** `macro
   batch` answers with the settings the copies were made with, not only
