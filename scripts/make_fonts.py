@@ -25,6 +25,8 @@ fonttools`):
                 Symbols 2). symbols-math.ttf also draws the non-breaking
                 hyphen as a hyphen and gives the variation selectors
                 (U+FE00 to U+FE0F) an empty glyph that takes no room.
+  noto-he.ttf   Hebrew: the Hebrew block and its presentation forms, for
+                text layers (#645).
   names-sc.otf, names-ar.ttf
                 The few glyphs of the names View › Language lists these
                 languages by (简体中文, 日本語, العربية), always loaded, so the
@@ -56,17 +58,20 @@ SOURCES = {
     "names-ar.ttf": (f"{NOTO}/unhinted/ttf/NotoSansArabic/NotoSansArabic-Regular.ttf", None),
     "symbols-math.ttf": (f"{NOTO}/unhinted/ttf/NotoSansMath/NotoSansMath-Regular.ttf", None),
     "symbols2.ttf": (f"{NOTO}/unhinted/ttf/NotoSansSymbols2/NotoSansSymbols2-Regular.ttf", None),
+    "noto-he.ttf": (f"{NOTO}/unhinted/ttf/NotoSansHebrew/NotoSansHebrew-Regular.ttf", None),
 }
 LICENSES = {
     "OFL-NotoSansCJK.txt": f"{CJK}/LICENSE",
     "OFL-NotoSansArabic.txt": AR_LIC,
     "OFL-NotoSansSymbols.txt": f"{NOTO}/LICENSE",
+    "OFL-NotoSansHebrew.txt": f"{NOTO}/LICENSE",
 }
 # The upstream files, pinned (`--print-hashes` shows the current ones).
 SHA256 = {
     "NotoSansSC-Regular.otf": "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9",
     "NotoSansJP-Regular.otf": "dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073",
     "NotoSansArabic-Regular.ttf": "95952171cbc85c19cbb7b22684c595b521e780134d45ea508c34ba872681731d",
+    "NotoSansHebrew-Regular.ttf": "1db5088791a4a50a579bcb0c71b30876b83b89ca33cee32ec866e4c28c5ac60d",
     "NotoSansMath-Regular.ttf": "ff5e5e7638e05bf7bc159d8801a28a40eddf76c155bec4fee53150babd795e1a",
     "NotoSansSymbols2-Regular.ttf": "882d142b9a1ef3fd7fa4225dbe95c10fab6664206eb4964c8ff705a4f6d02988",
 }
@@ -206,6 +211,10 @@ def wanted(name):
         return SYMBOLS2
     if name == "names-sc.otf":
         return set(NAMES_SC)
+    if name == "noto-he.ttf":
+        # Hebrew: the letters, points and punctuation, and the
+        # presentation forms (text layers, #645).
+        return COMMON | set(map(chr, range(0x0590, 0x0600))) | set(map(chr, range(0xFB1D, 0xFB50)))
     if name == "names-ar.ttf":
         return arabic_forms_of(set(NAMES_AR))
     if name == "noto-sc.otf":

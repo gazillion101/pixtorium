@@ -4441,3 +4441,15 @@ issues closed).
   joiner, the direction marks, the word joiner, the byte-order mark) draw
   nothing and are not reported as letters the font cannot draw. (Before,
   the non-joiner was listed among the missing letters.)
+
+- **UX-420 Hebrew in a text layer (#645, 2026-11-20).** Hebrew letters,
+  points and presentation forms are drawn from the program's Hebrew font
+  (Noto Sans Hebrew, cut down to the Hebrew block and its presentation
+  forms by `scripts/make_fonts.py`, about 10 KB, in the program on the
+  desktop and the web alike), taken when the layer's own font lacks them,
+  as the Chinese and Japanese ones are (#676). A line with Hebrew is put in
+  visual order by UX-418's rule: a Hebrew line runs right to left with a
+  Latin word inside it in its own order; a line that starts in Latin stays
+  left to right. The letters are not reported as ones the font cannot draw.
+  Colour emoji in text layers are not planned (owner, 2026-11-20: "drop
+  color emoji"); an emoji draws in one colour where a font has it.

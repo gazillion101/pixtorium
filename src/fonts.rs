@@ -120,6 +120,10 @@ const SYMBOLS: [(&str, &[u8]); 2] = [
     ("symbols2", include_bytes!("../assets/fonts/symbols2.ttf")),
 ];
 
+/// #645: Hebrew, for text layers (small enough to be in the program on the
+/// web too).
+pub const HEBREW: &[u8] = include_bytes!("../assets/fonts/noto-he.ttf");
+
 /// #676: the fonts a text layer takes a letter from when its own font has
 /// none, in order: the Chinese and Japanese ones (the interface language's
 /// first), then the symbols (LC-18). On the web a script's font is there
@@ -132,6 +136,7 @@ pub fn text_fallbacks(lang: Lang) -> Vec<&'static [u8]> {
     };
     cjk.into_iter()
         .filter_map(Script::bytes)
+        .chain(std::iter::once(HEBREW))
         .chain(SYMBOLS.iter().map(|(_, b)| *b))
         .collect()
 }

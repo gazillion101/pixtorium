@@ -125,6 +125,12 @@ fn joins_prev(c: char) -> bool {
 }
 
 /// Whether `s` has any Arabic letter (the only text that needs this).
+/// #645: whether a line has a right-to-left letter (Arabic or Hebrew), so
+/// it is put in visual order.
+pub fn needs_reordering(s: &str) -> bool {
+    s.chars().any(|c| class(c) == Class::R)
+}
+
 pub fn needs_shaping(s: &str) -> bool {
     s.chars().any(is_arabic)
 }
@@ -244,7 +250,7 @@ pub fn starts_right_to_left(s: &str) -> bool {
 /// the Arabic run right to left inside it; "مرحبا Hello" is a right-to-left
 /// line. (The interface's own texts are right-to-left paragraphs: `shape`.)
 pub fn shape_paragraph(line: &str) -> String {
-    if !needs_shaping(line) {
+    if !needs_reordering(line) {
         return line.to_string();
     }
     let rtl = starts_right_to_left(line);

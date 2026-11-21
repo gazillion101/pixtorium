@@ -527,7 +527,10 @@ fn arabic_font() -> Option<FontRef<'static>> {
 fn lay_out(faces: &Faces<'_>, px: f32, line: &str) -> (Vec<Placed>, f32) {
     let arabic = faces.arabic.is_some();
     let shaped;
-    let text = if arabic && crate::arabic::needs_shaping(line) {
+    // (#645: Hebrew is put in visual order too; it has no joined forms.)
+    let text = if (arabic && crate::arabic::needs_shaping(line))
+        || crate::arabic::needs_reordering(line) && !crate::arabic::needs_shaping(line)
+    {
         // UX-418: the line's direction is that of its first strong letter.
         shaped = crate::arabic::shape_paragraph(line);
         shaped.as_str()
@@ -912,8 +915,9 @@ mod tests {
     fn letters_a_font_lacks_are_found() {
         assert!(missing_letters("Hello, world!", "").is_empty());
         // (Japanese comes from the program's own font now, #676.)
-        let m = missing_letters("Hi שלום ש", "");
-        assert_eq!(m, vec!['ש', 'ל', 'ו', 'ם'], "each once, in order");
+        // (Thai: no font in the program has it.)
+        let m = missing_letters("Hi กขคก ข", "");
+        assert_eq!(m, vec!['ก', 'ข', 'ค'], "each once, in order");
         assert!(missing_letters("   \n", "").is_empty());
     }
 
@@ -946,7 +950,7 @@ mod tests {
         };
         let m = coverage(&spec, 120, 60);
         assert!(m.data.iter().filter(|&&v| v > 128).count() > 100, "inked");
-        assert_eq!(missing_letters("שלום", ""), vec!['ש', 'ל', 'ו', 'ם']);
+        assert_eq!(missing_letters("กขค", ""), vec!['ก', 'ข', 'ค']);
     }
 
     #[test]
@@ -1265,5 +1269,37 @@ mod tests {
         let with = bounds(&spec("می\u{200C}خواهم")).2;
         let halves = bounds(&spec("میخواهم")).2;
         assert!(with >= halves, "{with} vs {halves}");
+    }
+
+    /// #645: Hebrew in a text layer is drawn (from the program's Hebrew
+    /// font) and runs right to left; a Latin word in a Hebrew line stays at
+    /// its left end, and a line that starts in Latin keeps it at the left.
+    #[test]
+    fn hebrew_is_drawn_right_to_left() {
+        let spec = |text: &str| TextSpec {
+            text: text.into(),
+            size: 64.0,
+            x: 10,
+            y: 10,
+            ..TextSpec::default()
+        };
+        assert!(
+            missing_letters("שלום עולם", "").is_empty(),
+            "{:?}",
+            missing_letters("שלום עולם", "")
+        );
+        let ink = |t: &str| {
+            let m = coverage(&spec(t), 700, 140);
+            (0..700)
+                .map(|x| (0..140).any(|y| m.data[y * 700 + x] > 64))
+                .collect::<Vec<bool>>()
+        };
+        let abc = ink("abc");
+        let end = abc.iter().rposition(|&c| c).unwrap();
+        // Hebrew first: right to left, "abc" drawn at the left end.
+        assert_eq!(ink("שלום abc")[..=end], abc[..=end]);
+        assert_eq!(ink("abc שלום")[..=end], abc[..=end]);
+        // The word itself is drawn in reverse of its typed order.
+        assert_eq!(crate::arabic::shape_paragraph("שלום"), "םולש");
     }
 }

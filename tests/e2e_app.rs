@@ -1298,10 +1298,19 @@ fn letters_the_font_lacks_are_named() {
             .is_none(),
         "the program draws Japanese"
     );
+    // (Hebrew too, #645.)
     r.h.event(egui::Event::Text("שלום".into()));
     r.h.run_steps(3);
     assert!(
-        r.h.query_by_label_contains("This font has no letters for שלום")
+        r.h.query_by_label_contains("This font has no letters")
+            .is_none(),
+        "the program draws Hebrew"
+    );
+    // Thai: no font in the program has it.
+    r.h.event(egui::Event::Text("กขค".into()));
+    r.h.run_steps(3);
+    assert!(
+        r.h.query_by_label_contains("This font has no letters for กขค")
             .is_some(),
         "the warning names the letters"
     );
