@@ -237,7 +237,7 @@ elif [ -n "$only_tests" ]; then
     || { echo "TESTS FAILED"; grep -E "FAILED|panicked" -A4 "$log/test" | head -30; fail=1; }
   grep -E "^test result" "$log/test" | sort | uniq -c
 elif [ $flag_quick = 1 ] && [ $rust = 1 ]; then
-  echo "quick: cargo test not run (the full gate runs it before the merge)"
+  echo "quick: cargo test not run (the nightly full gate runs it: scripts/nightly_gate.sh)"
 else
   echo "skip cargo test (no Rust, assets or locales changed)"
 fi
