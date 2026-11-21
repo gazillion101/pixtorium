@@ -25,6 +25,11 @@ gazillion101/pixtorium.
 - Keep the build clean: `cargo fmt`, `cargo clippy --all-targets -- -D
   warnings -A clippy::needless_range_loop`, and the web build
   `cargo build --target wasm32-unknown-unknown --lib`.
+- Gating (owner, 2026-11-20): a change lands after `scripts/gate.sh --quick`
+  exits 0; the full gate (`--all --web`) runs once a night on main
+  (`scripts/nightly_gate.sh`, 06:45, result in
+  reports/nightly-gate-latest.txt), and main is pushed after a passing
+  night. One gate at a time.
 - Full translation is mandatory before a release: every message in
   `locales/*.po` has a translation in all eight languages, and the site's
   `site/i18n/*.json` are complete. New or changed `tr()` text is translated
