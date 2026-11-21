@@ -773,8 +773,8 @@ fn spec_word(cmd: &crate::engine::layers::LayerCmd, d: bool, sel: bool) -> Strin
     }
 }
 
-/// What the spec does not model, folded into a number: names, pixels,
-/// coverage, masks, text and adjustment parameters.
+/// What the spec does not model, folded into a number: names, pixels (at
+/// every depth), coverage, masks, text and adjustment parameters.
 fn content_of(st: &crate::engine::layers::Stack) -> u64 {
     use crate::engine::layers::Content;
     use std::hash::{Hash, Hasher};
@@ -792,6 +792,16 @@ fn content_of(st: &crate::engine::layers::Stack) -> u64 {
                 Value::Object(params.clone()).to_string().hash(&mut h);
             }
             Content::Group => "group".hash(&mut h),
+        }
+        // What a 16 or 32-bit layer holds beyond its 8-bit view: a change
+        // there (a turn of a picture that clamps to black) is a change.
+        if let Some(d) = l.fractions() {
+            d.lo.hash(&mut h);
+        }
+        if let Some(light) = l.light() {
+            for p in &light.px {
+                p.map(|c| c.to_bits()).hash(&mut h);
+            }
         }
         l.mask.as_ref().map(|m| &m.data).hash(&mut h);
         // The styles' settings (their number is modeled).

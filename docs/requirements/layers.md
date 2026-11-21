@@ -30,7 +30,9 @@ An image has a **stack** of layers, bottom to top, never empty, and one
 - **L-3** A command that changes nothing is not a history step (as
   `History.agda`'s failed command). A command that cannot apply (wrong kind
   of layer, missing mask, position out of range) changes nothing and tells
-  the user why.
+  the user why. What a layer holds counts at its own depth: a turn of a
+  16 or 32-bit picture whose 8-bit view stays the same (a picture that
+  clamps to black) still changes the samples, and is a step.
 - **L-4** Selecting a layer and showing/hiding one are never history steps
   (Photoshop's default); every other command that changes the stack is
   exactly one step.
