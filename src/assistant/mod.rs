@@ -13,6 +13,8 @@ pub mod generator;
 pub mod grammar;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod local;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod paths;
 pub mod picture;
 pub mod policy;
 #[cfg(not(target_arch = "wasm32"))]
@@ -1434,6 +1436,16 @@ fn run_turn(
                         ..Default::default()
                     },
                 };
+                // AS-121: a folder call that lost its folders gets the paths
+                // the person wrote.
+                #[cfg(not(target_arch = "wasm32"))]
+                if o.error
+                    && name == "macro"
+                    && o.text.contains("macro batch: give the `")
+                    && let Some(hint) = paths::hint(prompt)
+                {
+                    o.text.push_str(&hint);
+                }
                 if let Some(below) = reselect_below(&name, &args, &o)
                     && rpc(
                         mcp,
@@ -2609,7 +2621,70 @@ mod tests {
         assert!(picture_call_for_layer_turn("layer", &classic, "sharpen it").is_none());
     }
 
-    /// AS-45: a model that answers right after a failed call is sent back to
+    /// AS-121: a folder call refused for a missing folder is refused with
+    /// the paths the person wrote in the request.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_folder_call_that_lost_its_folders_is_refused_with_the_paths_written() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("Shop photos").join("in");
+        std::fs::create_dir_all(&src).unwrap();
+        crate::formats::save(&src.join("a.png"), &Image::new(40, 20, [9, 9, 9]), None).unwrap();
+        let out = dir.path().join("out-1");
+        let mut session = crate::engine::Session::default();
+        let mut model = scripted(vec![
+            call(
+                "macro",
+                json!({"action": "batch", "format": "jpg", "long_side": 800}),
+            ),
+            call(
+                "macro",
+                json!({"action": "batch", "format": "jpg", "long_side": 800,
+                       "from": src.to_str().unwrap(), "to": out.to_str().unwrap()}),
+            ),
+            Reply {
+                text: "Done.".into(),
+                calls: vec![],
+                ..Default::default()
+            },
+        ]);
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let request = format!(
+            "Copy every picture in {} as a JPEG no wider than 800 px into {}",
+            src.display(),
+            out.display()
+        );
+        run(
+            &mut model,
+            &mut history,
+            &request,
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        let refused = history
+            .iter()
+            .find_map(|t| match t {
+                Turn::ToolResult { text, .. } if text.contains("give the `from` folder") => {
+                    Some(text.clone())
+                }
+                _ => None,
+            })
+            .expect("the first call was refused");
+        assert!(
+            refused.contains(&format!("`{}` (an existing folder)", src.display())),
+            "{refused}"
+        );
+        assert!(
+            refused.contains(&format!("`{}` (not there yet)", out.display())),
+            "{refused}"
+        );
+        assert!(out.join("a.jpg").exists(), "the mended call ran");
+    }
+
+    /// AS-45: a model that answers right after a failed call is sent back to    /// AS-45: a model that answers right after a failed call is sent back to
     /// it once; a second answer is taken.
     #[test]
     fn a_failed_call_is_retried_once_before_the_answer() {

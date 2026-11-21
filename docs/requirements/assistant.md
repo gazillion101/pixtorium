@@ -1250,6 +1250,18 @@ choice of model turns them off, and none needs them.
   writes a call another way than the grammar does, the call goes the
   ordinary way, as before. `PIXTORIUM_NO_GRAMMAR=1` turns it off.
 
+- **AS-121 A refusal for a missing folder names the paths the person
+  wrote (2026-11-21, on AS-108).** When `macro batch` is refused because
+  `from` or `to` is missing (a small model drops them, or the start of a
+  long path), the assistant adds to the refusal the paths found in the
+  person's request, in the order written: a path that is a folder on this
+  computer ("an existing folder": a path may contain spaces, found as the
+  longest run of words that is one) and one that is not there yet (the
+  output folder, one word). It says the folder to convert is `from` and
+  where the copies go is `to`, and leaves the choice to the caller. It
+  finds nothing it cannot read from the request: no paths, no hint. Only
+  the assistant has the request, so the API itself (AS-108) does not.
+
 - **AS-119 A folder's reply says what was made (2026-11-21).** `macro
   batch` answers with the settings the copies were made with, not only
   their number: the format, the size (the long side in pixels, the target
