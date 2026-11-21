@@ -94,10 +94,20 @@ pub fn system(can_generate: bool, eyes: Eyes) -> String {
 /// (learned from the training; the editor still checks every call, AS-98).
 pub fn tools(defs: &[ToolDef]) -> Vec<ToolDef> {
     defs.iter()
-        .map(|d| ToolDef {
-            name: d.name.clone(),
-            description: first_sentence(&d.description),
-            schema: names(&d.schema),
+        .map(|d| {
+            let mut schema = names(&d.schema);
+            // AS-122: a folder is `convert_folder`; macro's folder arguments
+            // (still taken) are not shown, so there is one way to say it.
+            if d.name == "macro"
+                && let Some(p) = schema["properties"].as_object_mut()
+            {
+                p.retain(|k, _| matches!(k.as_str(), "image" | "action" | "name" | "steps"));
+            }
+            ToolDef {
+                name: d.name.clone(),
+                description: first_sentence(&d.description),
+                schema,
+            }
         })
         .collect()
 }
@@ -185,7 +195,10 @@ mod tests {
                     .map(|p| p.keys().cloned().collect())
                     .unwrap_or_default()
             };
-            assert_eq!(names(f), names(s), "{}", f.name);
+            // macro's folder arguments are left out (AS-122).
+            if f.name != "macro" {
+                assert_eq!(names(f), names(s), "{}", f.name);
+            }
             assert!(
                 !s.schema.to_string().contains("\"description\""),
                 "{}",
@@ -299,6 +312,42 @@ mod tests {
                 .is_some()
         );
         assert_eq!(short.tools.len(), full.tools.len());
+    }
+
+    /// AS-122: the small model sees one folder tool: macro shows none of the
+    /// folder arguments, convert_folder shows its folders as needed.
+    #[test]
+    fn a_folder_has_one_tool_in_the_short_list() {
+        let d: Value = serde_json::from_str(&dump()).unwrap();
+        let tool = |n: &str| {
+            d["tools"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|t| t["name"] == n)
+                .unwrap()
+                .clone()
+        };
+        let macro_args: Vec<String> = tool("macro")["parameters"]["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert!(
+            macro_args
+                .iter()
+                .all(|k| ["image", "action", "name", "steps"].contains(&k.as_str())),
+            "{macro_args:?}"
+        );
+        let folder = tool("convert_folder");
+        assert_eq!(folder["parameters"]["required"], json!(["from", "to"]));
+        assert!(
+            folder["parameters"]["properties"]
+                .as_object()
+                .unwrap()
+                .contains_key("preset")
+        );
     }
 
     #[test]
