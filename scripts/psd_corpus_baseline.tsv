@@ -73,7 +73,7 @@ psd-tools__tests__psd_files__blend-modes__difference.psd	ok	64	64	0.00	0.32	blen
 psd-tools__tests__psd_files__blend-modes__dissolve.psd	ok	64	64	78.12	74.35	mask,opacity
 psd-tools__tests__psd_files__blend-modes__divide.psd	ok	64	64	0.00	0.33	blend:Divide,mask,opacity
 psd-tools__tests__psd_files__blend-modes__exclusion.psd	ok	64	64	0.00	0.32	blend:Exclusion,mask,opacity
-psd-tools__tests__psd_files__blend-modes__gray-blend-modes.psd	ok	530	512	0.02	0.75	blend:Add,blend:ColorBurn,blend:ColorDodge,blend:Darken,blend:Difference,blend:Divide,blend:Exclusion,blend:HardLight,blend:HardMix,blend:Lighten,blend:LinearBurn,blend:LinearLight,blend:Multiply,blend:Overlay,blend:PassThrough,blend:PinLight,blend:Screen,blend:SoftLight,blend:Subtract,blend:VividLight,group,mask
+psd-tools__tests__psd_files__blend-modes__gray-blend-modes.psd	ok	530	512	0.02	0.44	blend:Add,blend:ColorBurn,blend:ColorDodge,blend:Darken,blend:Difference,blend:Divide,blend:Exclusion,blend:HardLight,blend:HardMix,blend:Lighten,blend:LinearBurn,blend:LinearLight,blend:Multiply,blend:Overlay,blend:PassThrough,blend:PinLight,blend:Screen,blend:SoftLight,blend:Subtract,blend:VividLight,group,mask
 psd-tools__tests__psd_files__blend-modes__group-divider-blend-mode.psd	error	0	0			Error in image file structure: PSD: the file ends early
 psd-tools__tests__psd_files__blend-modes__hard-light.psd	ok	64	64	0.00	0.38	blend:HardLight,mask,opacity
 psd-tools__tests__psd_files__blend-modes__hard-mix.psd	ok	64	64	0.00	0.28	blend:HardMix,mask,opacity
@@ -123,7 +123,7 @@ psd-tools__tests__psd_files__cmyk-spot.psd	nopreview	640	637
 psd-tools__tests__psd_files__colormodes__100x20_1bit_bitmap_rle.psd	ok	100	20	0.00	0.00	
 psd-tools__tests__psd_files__colormodes__20x5_1bit_bitmap.psd	ok	20	5	0.00	0.00	
 psd-tools__tests__psd_files__colormodes__4x4_16bit_cmyk.psd	ok	4	4	100.00	95.08	mask
-psd-tools__tests__psd_files__colormodes__4x4_16bit_grayscale.psd	ok	4	4	75.00	41.25	mask
+psd-tools__tests__psd_files__colormodes__4x4_16bit_grayscale.psd	ok	4	4	25.00	18.25	mask
 psd-tools__tests__psd_files__colormodes__4x4_16bit_lab.psd	error	0	0			Unsupported sub format: PSD in Lab color
 psd-tools__tests__psd_files__colormodes__4x4_16bit_multichannel.psd	error	0	0			Unsupported sub format: PSD in multichannel
 psd-tools__tests__psd_files__colormodes__4x4_16bit_rgb.psd	ok	4	4	75.00	22.83	mask
@@ -132,15 +132,15 @@ psd-tools__tests__psd_files__colormodes__4x4_32bit_grayscale.psd	ok	4	4	25.00	19
 psd-tools__tests__psd_files__colormodes__4x4_32bit_rgb.psd	ok	4	4	75.00	27.04	mask
 psd-tools__tests__psd_files__colormodes__4x4_8bit_cmyk.psd	ok	4	4	0.00	0.17	mask
 psd-tools__tests__psd_files__colormodes__4x4_8bit_duotone.psd	ok	4	4	0.00	0.31	mask
-psd-tools__tests__psd_files__colormodes__4x4_8bit_grayscale.psd	ok	4	4	68.75	29.62	mask
+psd-tools__tests__psd_files__colormodes__4x4_8bit_grayscale.psd	ok	4	4	0.00	0.56	mask
 psd-tools__tests__psd_files__colormodes__4x4_8bit_index_color.psd	ok	4	4	0.00	0.00	
 psd-tools__tests__psd_files__colormodes__4x4_8bit_lab.psd	error	0	0			Unsupported sub format: PSD in Lab color
 psd-tools__tests__psd_files__colormodes__4x4_8bit_rgb.psd	ok	4	4	0.00	0.00	mask
 psd-tools__tests__psd_files__colormodes__4x4_8bit_rgba.psd	ok	4	4	0.00	0.15	mask
-psd-tools__tests__psd_files__colorprofiles__north_america_newspaper.psd	ok	4	4	25.00	7.77	mask
+psd-tools__tests__psd_files__colorprofiles__north_america_newspaper.psd	ok	4	4	0.00	0.15	mask
 psd-tools__tests__psd_files__descriptors__hsb-color-swatches.psd	ok	256	16	0.00	0.00	mask
 psd-tools__tests__psd_files__descriptors__lab-color-swatches.psd	error	0	0			Unsupported sub format: PSD in Lab color
-psd-tools__tests__psd_files__descriptors__stroke-color-descriptors-gray.psd	ok	32	32	3.52	2.12	
+psd-tools__tests__psd_files__descriptors__stroke-color-descriptors-gray.psd	ok	32	32	0.00	0.69	
 psd-tools__tests__psd_files__descriptors__stroke-color-descriptors-hsb-with-rgb-mode.psd	nopreview	1800	1350			mask
 psd-tools__tests__psd_files__descriptors__stroke-color-descriptors-lab.psd	error	0	0			Unsupported sub format: PSD in Lab color
 psd-tools__tests__psd_files__descriptors__stroke-color-descriptors-rgb.psd	ok	32	32	0.00	0.00	
@@ -196,10 +196,10 @@ psd-tools__tests__psd_files__gradients__noise-gradient-cmyk.psd	ok	8	24	0.00	0.0
 psd-tools__tests__psd_files__gradients__noise-gradient-grayscale.psd	ok	8	24	0.00	0.00	mask
 psd-tools__tests__psd_files__gradients__noise-gradient-lab.psd	error	0	0			Unsupported sub format: PSD in Lab color
 psd-tools__tests__psd_files__gradients__noise-gradient-rgb.psd	ok	8	24	0.00	0.00	mask
-psd-tools__tests__psd_files__gray0.psb	ok	400	359	0.00	0.08	
-psd-tools__tests__psd_files__gray0.psd	ok	400	359	0.00	0.08	
-psd-tools__tests__psd_files__gray1.psb	ok	1800	1200	0.17	0.29	mask
-psd-tools__tests__psd_files__gray1.psd	ok	1800	1200	0.15	0.29	mask
+psd-tools__tests__psd_files__gray0.psb	ok	400	359	0.00	0.10	
+psd-tools__tests__psd_files__gray0.psd	ok	400	359	0.00	0.10	
+psd-tools__tests__psd_files__gray1.psb	ok	1800	1200	0.16	0.09	mask
+psd-tools__tests__psd_files__gray1.psd	ok	1800	1200	0.15	0.09	mask
 psd-tools__tests__psd_files__group-clipping__group-clipping.psd	ok	627	510	0.00	0.00	group,mask
 psd-tools__tests__psd_files__group.psb	ok	100	200	0.00	0.02	blend:PassThrough,group,mask
 psd-tools__tests__psd_files__group.psd	ok	100	200	0.00	0.02	blend:PassThrough,group,mask
@@ -211,13 +211,13 @@ psd-tools__tests__psd_files__history.psb	ok	100	150	0.00	0.00
 psd-tools__tests__psd_files__history.psd	ok	100	150	0.00	0.00	
 psd-tools__tests__psd_files__issues__issue397.psd	nopreview	240	186			group
 psd-tools__tests__psd_files__layer-name-emoji.psd	nopreview	4	4			blend:Add,opacity
-psd-tools__tests__psd_files__layer_comps.psb	ok	200	200	26.74	8.28	blend:Add,blend:LinearBurn,blend:Multiply,blend:PassThrough,group,mask,opacity,style:Stroke
-psd-tools__tests__psd_files__layer_comps.psd	ok	200	200	26.70	8.31	blend:Add,blend:LinearBurn,blend:Multiply,blend:PassThrough,group,mask,opacity,style:Stroke
+psd-tools__tests__psd_files__layer_comps.psb	ok	200	200	2.54	3.76	blend:Add,blend:LinearBurn,blend:Multiply,blend:PassThrough,group,mask,opacity,style:Stroke
+psd-tools__tests__psd_files__layer_comps.psd	ok	200	200	2.31	3.78	blend:Add,blend:LinearBurn,blend:Multiply,blend:PassThrough,group,mask,opacity,style:Stroke
 psd-tools__tests__psd_files__layer_effects.psd	ok	800	640	9.64	4.45	blend:Screen,opacity,style:Bevel,style:ColorOverlay,style:DropShadow,style:InnerShadow,style:OuterGlow,style:Satin,style:Stroke
 psd-tools__tests__psd_files__layer_mask_data.psb	ok	200	200	0.01	0.70	mask
 psd-tools__tests__psd_files__layer_mask_data.psd	ok	200	200	0.02	0.73	mask
-psd-tools__tests__psd_files__layer_params.psb	ok	600	600	21.07	10.32	blend:HardLight,blend:Multiply,blend:Screen,opacity
-psd-tools__tests__psd_files__layer_params.psd	ok	600	600	21.07	10.32	blend:HardLight,blend:Multiply,blend:Screen,opacity
+psd-tools__tests__psd_files__layer_params.psb	ok	600	600	6.27	3.92	blend:HardLight,blend:Multiply,blend:Screen,opacity
+psd-tools__tests__psd_files__layer_params.psd	ok	600	600	6.27	3.92	blend:HardLight,blend:Multiply,blend:Screen,opacity
 psd-tools__tests__psd_files__layers-minimal__gradient-fill.psd	nopreview	32	32			mask
 psd-tools__tests__psd_files__layers-minimal__pattern-fill.psd	nopreview	32	32			mask
 psd-tools__tests__psd_files__layers-minimal__pixel-layer.psd	nopreview	32	32			
@@ -439,8 +439,8 @@ ag-psd__test__read__fill-opacity__src.psd	nopreview	1	1			blend:LinearLight,opac
 ag-psd__test__read__gradient-overlay-2__src.psd	nopreview	1200	1200			adjust:gradient_map,mask
 ag-psd__test__read__gradient-overlay__src.psd	ok	3508	4960	0.00	1.96	mask
 ag-psd__test__read__gradient__src.psd	ok	200	200	0.00	0.12	mask
-ag-psd__test__read__grayscale-alpha__src.psd	ok	300	200	0.00	11.10	
-ag-psd__test__read__grayscale__src.psd	ok	300	200	0.00	15.96	
+ag-psd__test__read__grayscale-alpha__src.psd	ok	300	200	0.00	0.48	
+ag-psd__test__read__grayscale__src.psd	ok	300	200	0.00	0.00	
 ag-psd__test__read__group-drop-shadows__src.psd	ok	1000	1000	0.05	0.19	blend:PassThrough,group,mask,style:DropShadow
 ag-psd__test__read__groups__src.psd	ok	300	200	0.00	0.00	blend:PassThrough,group
 ag-psd__test__read__guides__src.psd	nopreview	1024	768			

@@ -818,23 +818,53 @@ fn place(dst: &mut [u8], w: usize, h: usize, r: (i32, i32, i32, i32), src: &[u8]
     }
 }
 
-/// Decodes a PSD or PSB file into layers, with notes on what was left out
-/// or changed.
 /// The picture Photoshop saved with the file, all layers flattened (the
-/// last section), in the file's own numbers: the reference the import is
-/// compared with (scripts/psd_corpus.py, spec-assurance phase 3).
-pub fn photoshop_composite(bytes: &[u8]) -> Result<Image> {
+/// last section), in sRGB by the file's profile as the imported layers
+/// are (F-34; `convert` false: in the file's own numbers, as the layers
+/// of a file with adjustment layers stay): the reference the import is
+/// compared with
+/// (scripts/psd_corpus.py, spec-assurance phase 3).
+pub fn photoshop_composite(bytes: &[u8], convert: bool) -> Result<Image> {
     let mut r = Reader {
         b: bytes,
         at: 0,
         big: false,
     };
     let hd = read_header(&mut r)?;
+    // The document's ICC profile, so the picture is in sRGB as the
+    // imported layers are (F-34).
     let n = r.len(false)?;
-    r.take(n)?;
+    let mut res = r.sub(n)?;
+    let mut profile = None;
+    while res.left() >= 12 {
+        if res.take(4)? != b"8BIM" {
+            break;
+        }
+        let id = res.u16()?;
+        let k = res.u8()? as usize;
+        res.take(k + (k + 1) % 2)?;
+        let size = res.u32()? as usize;
+        let d = res.sub(size.min(res.left()))?;
+        if id == 0x040F {
+            profile = Some(d.b[d.at..].to_vec());
+        }
+        if size % 2 == 1 && res.left() > 0 {
+            res.take(1)?;
+        }
+    }
     let n = r.len(true)?;
     r.take(n)?;
-    merged(&mut r, &hd)
+    let img = merged(&mut r, &hd)?;
+    let to_srgb = match hd.mode {
+        Mode::Rgb | Mode::Gray if hd.depth != 32 && convert => profile
+            .as_deref()
+            .and_then(super::icc::ToSrgb::from_profile),
+        _ => None,
+    };
+    Ok(match to_srgb {
+        Some(t) => t.image(&img),
+        None => img,
+    })
 }
 
 /// The file's header and color-mode data: what the rest is read with.
@@ -880,6 +910,8 @@ fn read_header(r: &mut Reader) -> Result<Header> {
     })
 }
 
+/// Decodes a PSD or PSB file into layers, with notes on what was left out
+/// or changed.
 pub fn decode(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
     let mut r = Reader {
         b: bytes,
@@ -3107,10 +3139,10 @@ mod tests {
         );
         let (s, _) = decode(&bytes).unwrap();
         assert_eq!(s.flattened().get(3, 1), [255, 0, 0]);
-        let saved = photoshop_composite(&bytes).unwrap();
+        let saved = photoshop_composite(&bytes, true).unwrap();
         assert_eq!((saved.w, saved.h), (8, 4));
         assert_eq!(saved.get(3, 1), [12, 34, 56]);
-        assert!(photoshop_composite(b"8BPS").is_err());
+        assert!(photoshop_composite(b"8BPS", true).is_err());
     }
 
     #[test]

@@ -753,5 +753,10 @@ Status: **in progress** (from the quality review of 2026-10-13, issues
   Files that use what is not planned (knockout groups #609, CMYK
   adjustments #610) stay as they are. First run, 2026-11-20: 371 files
   compared, 117 saved with no picture, 7 not read (Lab and multichannel,
-  one damaged file), 85 off on more than 1% of pixels, most of them with
-  layer masks (58), groups (24) or Pass Through (20).
+  one damaged file). Photoshop's picture is converted by the file's color
+  profile as the layers are, and kept in the file's numbers where the
+  layers are (adjustment layers, F-34); compared so, 82 files are off on
+  more than 1% of pixels. Masks are not the cause (a quarter of the files
+  with one are off, as of all files); layer styles are: drop shadow 11 of
+  14 files, color overlay 8 of 11, stroke 12 of 18. With
+  `PSD_FIDELITY_PNG=DIR` the comparer writes both pictures of each file.

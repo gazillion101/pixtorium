@@ -11,6 +11,9 @@
 //! styles, text, opacity, bit depth).
 //!
 //!   cargo run --release --example psd_fidelity -- FILE.psd...
+//!
+//! With `PSD_FIDELITY_PNG=DIR`, each file's two pictures are written there
+//! too (NAME.ours.png, NAME.photoshop.png), to look at what differs.
 
 use pixtorium::engine::layers::{Content, Stack};
 use std::collections::BTreeSet;
@@ -68,8 +71,18 @@ fn main() {
                 continue;
             }
         };
-        let fmt = pixtorium::formats::psd::decode(&bytes)
-            .and_then(|(s, _)| Ok((s, pixtorium::formats::psd::photoshop_composite(&bytes)?)));
+        // As the import does (F-34): a file with adjustment layers keeps
+        // its own color numbers, any other is converted by its profile.
+        let fmt = pixtorium::formats::psd::decode(&bytes).and_then(|(s, _)| {
+            let convert = !s
+                .layers
+                .iter()
+                .any(|l| matches!(l.content, Content::Adjustment { .. }));
+            Ok((
+                s,
+                pixtorium::formats::psd::photoshop_composite(&bytes, convert)?,
+            ))
+        });
         let (stack, saved) = match fmt {
             Ok(v) => v,
             Err(e) => {
@@ -109,6 +122,21 @@ fn main() {
             }
             if worst > 24 {
                 off += 1;
+            }
+        }
+        if let Some(dir) = std::env::var_os("PSD_FIDELITY_PNG") {
+            let dir = std::path::Path::new(&dir);
+            let mut ours = img.clone();
+            for i in 0..ours.w * ours.h {
+                let a = alpha.data[i] as u32;
+                for c in 0..3 {
+                    ours.px[i][c] = ((img.px[i][c] as u32 * a + 255 * (255 - a) + 127) / 255) as u8;
+                }
+            }
+            for (pic, kind) in [(&ours, "ours"), (&saved, "photoshop")] {
+                if let Ok(b) = pixtorium::formats::encode(pic, pixtorium::formats::Format::Png) {
+                    let _ = std::fs::write(dir.join(format!("{name}.{kind}.png")), b);
+                }
             }
         }
         let n = (img.w * img.h).max(1);
