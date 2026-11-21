@@ -1189,6 +1189,45 @@ choice of model turns them off, and none needs them.
   model answered "undo the warmth but keep the sharpening" from memory of
   the conversation and undid the wrong step.)
 
+- **AS-108 The editor's tools hold every caller to their contract, and a
+  refused call says how to mend it (owner, 2026-11-15: "can we fail early
+  and use this in a righteous self healing loop?"; 2026-11-21: "the
+  Pixtorium API itself should behave like this").** For every caller of the
+  tools (MCP agents, hosted models, the built-in assistant, scripts) alike:
+  1. *The contract is complete and published.* Every tool's schema types
+     every argument (with its choices, its range and whether it is needed)
+     and allows no others (`additionalProperties: false`), so a caller that
+     holds its own output to a schema writes only calls the editor takes.
+  2. *All of it is enforced before anything runs.* Besides AS-78 (a name the
+     tool does not have, a value of the wrong kind), a value outside an
+     argument's choices or range refuses the call; nothing is done.
+  3. *A refusal says what to do instead,* in words and as data: the result
+     carries `structuredContent.refused` with the `argument`, the value
+     `given`, what is `allowed`, and, where a mistake is known, `instead`:
+     a size or a made-up target in `fit_for` says "to give the copies a
+     size, use `long_side`; to keep each picture's shape, leave `fit_for`
+     out"; `grayscale` (or a similar name) for a folder says
+     `operation: black_and_white`; an unknown operation names the closest
+     ones (a retired one, its successor).
+  4. *The second refusal of one argument ends the guessing.* When a session
+     has had one argument of one tool refused before (another value), the
+     refusal adds that it was refused twice, not to try a third value, and
+     to tell the person what could not be done; the session goes on.
+  Seen in the tuned small models (design doc, section 18) and the benchmark
+  (2026-11-21): a folder batch with a made-up `fit_for` (`resize_to`,
+  `aspect_ratio_800`, 1000), sent again with other made-up values until the
+  steps ran out, never the one fix. The built-in model writing only calls
+  the contract allows (a grammar made from these schemas) is the client's
+  part, built on this one. The training corpus teaches the mend (refused
+  calls as context, never learned).
+  The built-in model's calls are read as its chat template writes them:
+  the template writes a yes or no as `True` or `False` and the short tools
+  carry no kinds, so the server passed them on as text, which the tools
+  ignored before AS-78 and refuse since; the assistant turns `True`,
+  `False` (and a number written as text) into the kind the editor's schema
+  gives the argument before the call is made. Other callers are held to
+  the contract as they write.
+
 - **AS-119 A folder's reply says what was made (2026-11-21).** `macro
   batch` answers with the settings the copies were made with, not only
   their number: the format, the size (the long side in pixels, the target

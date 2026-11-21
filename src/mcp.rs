@@ -187,7 +187,10 @@ fn call(ws: &mut dyn Workspace, params: &Value) -> Value {
     // anything is done.
     let checked = match check_args(name, args) {
         Ok(c) => c,
-        Err(e) => return json!({"content": [text(&e)], "isError": true}),
+        Err(r) => {
+            return json!({"content": [text(&r.text)], "isError": true,
+                          "structuredContent": {"refused": r.data}});
+        }
     };
     let args = checked.as_ref().unwrap_or(args);
     // The History and the selection before, so the result can say which
@@ -200,6 +203,8 @@ fn call(ws: &mut dyn Workspace, params: &Value) -> Value {
     });
     match tool(ws, name, args) {
         Ok(content) => {
+            // AS-108: a call that goes through ends the count of its refusals.
+            REFUSED.with(|m| m.borrow_mut().retain(|(t, _), _| t != name));
             let mut r = json!({"content": content, "isError": false});
             if let Some((id, history, region)) = before {
                 let (after, selected) = ws
@@ -232,14 +237,48 @@ fn call(ws: &mut dyn Workspace, params: &Value) -> Value {
     }
 }
 
-/// AS-78: the arguments of a call to `name` checked against what the tool
-/// lists, before it runs: a name it does not have or a value of the wrong
-/// kind is an error saying so, the nearest argument it has, and what it
-/// takes (null and a value outside the choices are left to the tool, which
-/// refuses them in its own words). The arguments come back changed (`Some`)
-/// when a whole number was written as 800.0 (as 800). A tool that lists
-/// nothing is not checked.
-fn check_args(name: &str, args: &Map<String, Value>) -> Result<Option<Map<String, Value>>, String> {
+/// AS-108: a tool's arguments and their schemas (its full contract, as
+/// `tools/list` gives it), for a client that reads a model's calls.
+pub fn argument_schemas(tool: &str) -> Option<Map<String, Value>> {
+    tools()
+        .into_iter()
+        .find(|t| t["name"] == tool)
+        .and_then(|t| t["inputSchema"]["properties"].as_object().cloned())
+}
+
+/// AS-78, AS-108: a call refused for its arguments: the words, and the
+/// same as data (`argument`, `given`, `allowed`, `instead`).
+struct Refusal {
+    text: String,
+    data: Value,
+}
+
+impl From<Refusal> for String {
+    fn from(r: Refusal) -> String {
+        r.text
+    }
+}
+
+thread_local! {
+    /// AS-108: the values of each (tool, argument) refused in this thread of
+    /// calls (an assistant run, an MCP connection) since that tool last
+    /// went through.
+    static REFUSED: std::cell::RefCell<std::collections::HashMap<(String, String), Vec<String>>> =
+        Default::default();
+}
+
+/// AS-78, AS-108: the arguments of a call to `name` checked against the
+/// tool's contract before it runs: a name it does not have, a value of the
+/// wrong kind, outside its choices or its range refuses the call, saying
+/// so, what it takes and, for a known mistake, what to do instead; a second
+/// refusal of one argument says to stop guessing. null is left to the tool
+/// (it refuses it in its own words). The arguments come back changed
+/// (`Some`) when a whole number was written as 800.0 (as 800). A tool that
+/// lists nothing is not checked.
+fn check_args(
+    name: &str,
+    args: &Map<String, Value>,
+) -> Result<Option<Map<String, Value>>, Refusal> {
     let all = tools();
     let Some(props) = all
         .iter()
@@ -255,43 +294,282 @@ fn check_args(name: &str, args: &Map<String, Value>) -> Result<Option<Map<String
             .collect::<Vec<_>>()
             .join(", ")
     };
+    let refuse = |arg: &str,
+                  given: &Value,
+                  what: String,
+                  allowed: Value,
+                  instead: Option<String>| {
+        let shown = match given {
+            Value::String(t) => t.clone(),
+            other => other.to_string(),
+        };
+        let twice = REFUSED.with(|m| {
+            let mut m = m.borrow_mut();
+            let seen = m.entry((name.to_string(), arg.to_string())).or_default();
+            let again = seen.iter().any(|v| *v != shown);
+            if !seen.contains(&shown) {
+                seen.push(shown.clone());
+            }
+            again
+        });
+        let mut text = format!("{name}: {what}, so nothing was done.");
+        if let Some(i) = &instead {
+            text.push_str(&format!(" {i}"));
+        }
+        text.push_str(&format!(" It takes: {}.", takes()));
+        if twice {
+            text.push_str(&format!(
+                " `{arg}` was refused twice now: do not try another value; tell the person what could not be done (and do the rest of the request)."
+            ));
+        }
+        let mut data = json!({"argument": arg, "given": given, "allowed": allowed});
+        if let Some(i) = instead {
+            data["instead"] = json!(i);
+        }
+        if twice {
+            data["again"] = json!(true);
+        }
+        Refusal { text, data }
+    };
     let mut changed: Option<Map<String, Value>> = None;
     for (k, v) in args {
         let Some(p) = props.get(k) else {
-            let near = nearest_arg(k, props)
-                .map(|n| format!(" Did you mean `{n}` ({})?", kind_of(&props[n])))
-                .unwrap_or_default();
-            return Err(format!(
-                "{name}: `{k}` is not an argument of {name}, so nothing was done.{near} It takes: {}.",
-                takes()
+            let near = nearest_arg(k, props);
+            let instead = instead_of(name, k, None, props)
+                .or_else(|| near.map(|n| format!("Did you mean `{n}` ({})?", kind_of(&props[n]))));
+            // Counted under the argument it most likely meant.
+            return Err(refuse(
+                near.unwrap_or(k),
+                &json!(k),
+                format!("`{k}` is not an argument of {name}"),
+                json!(props.keys().collect::<Vec<_>>()),
+                instead,
             ));
         };
-        // null and a value outside the choices: the tool's own words.
         if v.is_null() {
             continue;
         }
-        match wrong_kind(v, p) {
-            Some(why) => {
-                return Err(format!(
-                    "{name}: `{k}` {why}, so nothing was done. It takes: {}.",
-                    takes()
-                ));
-            }
-            None => {
-                // 800.0 where a whole number goes: as 800, which the tools read.
-                if p["type"] == "integer"
-                    && let Some(f) = v.as_f64()
-                    && !v.is_i64()
-                    && !v.is_u64()
-                {
-                    changed
-                        .get_or_insert_with(|| args.clone())
-                        .insert(k.clone(), json!(f as i64));
-                }
-            }
+        if let Some(why) = wrong_kind(v, p) {
+            return Err(refuse(
+                k,
+                v,
+                format!("`{k}` {why}"),
+                json!(kind_of(p)),
+                instead_of(name, k, Some(v), props),
+            ));
+        }
+        // An operation's old name still runs as its successor (the
+        // catalog's): not outside the choices.
+        let known_op = k == "operation"
+            && v.as_str().is_some_and(|o| {
+                catalog::find(o).is_some() || catalog::resolve(o, &Map::new()).is_ok()
+            });
+        let unknown_op = k == "operation" && name == "apply" && v.is_string() && !known_op;
+        if unknown_op {
+            return Err(refuse(
+                k,
+                v,
+                format!("`{}` is not an operation", v.as_str().unwrap_or_default()),
+                json!("an operation's name (list_operations)"),
+                instead_of(name, k, Some(v), props),
+            ));
+        }
+        if let Some(why) = outside(v, p).filter(|_| !known_op) {
+            return Err(refuse(
+                k,
+                v,
+                format!("`{k}` {why}"),
+                p.get("enum").cloned().unwrap_or_else(|| json!(kind_of(p))),
+                instead_of(name, k, Some(v), props),
+            ));
+        }
+        // 800.0 where a whole number goes: as 800, which the tools read.
+        if p["type"] == "integer"
+            && let Some(f) = v.as_f64()
+            && !v.is_i64()
+            && !v.is_u64()
+        {
+            changed
+                .get_or_insert_with(|| args.clone())
+                .insert(k.clone(), json!(f as i64));
         }
     }
     Ok(changed)
+}
+
+/// AS-108: why `v` is outside the choices or the range of `p`, or `None`.
+fn outside(v: &Value, p: &Value) -> Option<String> {
+    let shown = match v {
+        Value::String(t) => format!("`{t}`"),
+        other => other.to_string(),
+    };
+    if let Some(e) = p["enum"].as_array()
+        && !e
+            .iter()
+            .any(|c| c == v || (c.as_f64().is_some() && c.as_f64() == v.as_f64()))
+    {
+        let names: Vec<String> = e
+            .iter()
+            .map(|c| c.as_str().map_or_else(|| c.to_string(), str::to_string))
+            .collect();
+        if names.len() <= 16 {
+            return Some(format!("is one of {}, not {shown}", or_list(&names)));
+        }
+        let given = v.as_str().unwrap_or_default();
+        let close = closest(given, &names, 3);
+        return Some(if close.is_empty() {
+            format!("is one of its {} choices, not {shown}", names.len())
+        } else {
+            format!(
+                "is one of its {} choices, not {shown}; the closest are {}",
+                names.len(),
+                or_list(&close)
+            )
+        });
+    }
+    let n = v.as_f64()?;
+    let (lo, hi) = (p["minimum"].as_f64(), p["maximum"].as_f64());
+    let num = |x: f64| {
+        if x.fract() == 0.0 {
+            format!("{}", x as i64)
+        } else {
+            format!("{x}")
+        }
+    };
+    match (lo, hi) {
+        (Some(lo), Some(hi)) if n < lo || n > hi => Some(format!(
+            "is from {} to {}, not {}",
+            num(lo),
+            num(hi),
+            num(n)
+        )),
+        (Some(lo), None) if n < lo => Some(format!("is at least {}, not {}", num(lo), num(n))),
+        (None, Some(hi)) if n > hi => Some(format!("is at most {}, not {}", num(hi), num(n))),
+        _ => None,
+    }
+}
+
+/// "a, b or c".
+fn or_list(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} or {last}", rest.join(", ")),
+    }
+}
+
+/// Up to `n` of `names` nearest to `given`: the same letters written
+/// differently, one inside the other, or a near spelling.
+fn closest(given: &str, names: &[String], n: usize) -> Vec<String> {
+    let plain = |s: &str| s.to_lowercase().replace(['_', '-', ' '], "");
+    let g = plain(given);
+    if g.is_empty() {
+        return Vec::new();
+    }
+    let mut scored: Vec<(usize, &String)> = names
+        .iter()
+        .map(|c| {
+            let p = plain(c);
+            let d = if p == g || (g.len() >= 4 && (p.contains(&g) || g.contains(&p))) {
+                0
+            } else {
+                levenshtein(&p, &g)
+            };
+            (d, c)
+        })
+        .filter(|(d, c)| *d <= 2.max(c.len() / 3))
+        .collect();
+    scored.sort();
+    scored.into_iter().take(n).map(|(_, c)| c.clone()).collect()
+}
+
+fn levenshtein(a: &str, b: &str) -> usize {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut prev = row[0];
+        row[0] = i;
+        for j in 1..=b.len() {
+            let cur = row[j];
+            row[j] = (row[j] + 1)
+                .min(row[j - 1] + 1)
+                .min(prev + usize::from(a[i - 1] != b[j - 1]));
+            prev = cur;
+        }
+    }
+    row[b.len()]
+}
+
+/// AS-108: operation names callers made up (written plain: lower case, no
+/// `_`), and the operation each meant.
+const MADE_UP_OPERATIONS: &[(&str, &str)] = &[
+    ("grayscale", "black_and_white"),
+    ("greyscale", "black_and_white"),
+    ("monochrome", "black_and_white"),
+    ("brightness", "light"),
+    ("exposure", "light"),
+    ("warm", "white_balance"),
+    ("warmer", "white_balance"),
+    ("temperature", "white_balance"),
+    ("saturation", "vibrance"),
+    ("bokeh", "lens_blur"),
+    ("addframe", "border"),
+    ("frame", "border"),
+    ("blurfaces", "redact"),
+    ("enhance", "auto_enhance"),
+    ("tint", "color_balance"),
+    ("sharpen", "unsharp_mask"),
+];
+
+/// AS-108: what to do instead, for the mistakes callers were seen to make:
+/// `arg` given as `v` (None: `arg` is a name the tool does not have).
+fn instead_of(
+    tool: &str,
+    arg: &str,
+    v: Option<&Value>,
+    props: &Map<String, Value>,
+) -> Option<String> {
+    let plain = arg.to_lowercase().replace(['_', '-', ' '], "");
+    match (arg, v) {
+        ("fit_for", Some(_)) if props.contains_key("long_side") => Some(
+            "`fit_for` is a target (a post, a story, a store photo); to give the copies a size, use `long_side` (the longest side in pixels); to keep each picture's shape, leave `fit_for` out."
+                .into(),
+        ),
+        ("operation", Some(v)) if tool == "apply" || tool == "macro" => {
+            let given = v.as_str()?;
+            match catalog::resolve(given, &Map::new()) {
+                Err(e) if e.contains("retired") => Some(format!("{e}.")),
+                _ => {
+                    let names: Vec<String> = catalog::all().map(|o| o.name.to_string()).collect();
+                    let mut close = closest(given, &names, 3);
+                    // Names callers were seen to make up for an operation.
+                    let plain = given.to_lowercase().replace(['_', '-', ' '], "");
+                    if let Some((_, op)) = MADE_UP_OPERATIONS.iter().find(|(w, _)| *w == plain)
+                        && catalog::find(op).is_some()
+                    {
+                        close.retain(|c| c != op);
+                        close.insert(0, op.to_string());
+                    }
+                    (!close.is_empty())
+                        .then(|| format!("The closest operations are {}; see list_operations.", or_list(&close)))
+                }
+            }
+        }
+        (_, None)
+            if tool == "macro"
+                && ["grayscale", "greyscale", "blackandwhite", "bw", "monochrome", "gray", "grey"].contains(&plain.as_str()) =>
+        {
+            Some("To make every picture black and white, give `operation: black_and_white`.".into())
+        }
+        (_, None)
+            if props.contains_key("long_side")
+                && ["width", "height", "maxwidth", "maxheight", "size", "maxsize", "maxside", "resize", "dimension", "dimensions", "longedge", "longestside", "maxdimension", "pixels"]
+                    .contains(&plain.as_str()) =>
+        {
+            Some("Did you mean `long_side` (the longest side in pixels; a width or height limit is the same for a picture wider or taller than it is)?".into())
+        }
+        _ => None,
+    }
 }
 
 /// What an argument takes, in words, from its schema.
@@ -379,22 +657,6 @@ fn nearest_arg<'a>(k: &str, props: &'a Map<String, Value>) -> Option<&'a str> {
             }
         }
     }
-    let lev = |a: &str, b: &str| {
-        let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
-        let mut row: Vec<usize> = (0..=b.len()).collect();
-        for i in 1..=a.len() {
-            let mut prev = row[0];
-            row[0] = i;
-            for j in 1..=b.len() {
-                let cur = row[j];
-                row[j] = (row[j] + 1)
-                    .min(row[j - 1] + 1)
-                    .min(prev + usize::from(a[i - 1] != b[j - 1]));
-                prev = cur;
-            }
-        }
-        row[b.len()]
-    };
     props
         .keys()
         .map(|n| {
@@ -402,7 +664,7 @@ fn nearest_arg<'a>(k: &str, props: &'a Map<String, Value>) -> Option<&'a str> {
             let d = if p == key || (key.len() >= 4 && (p.contains(&key) || key.contains(&p))) {
                 0
             } else {
-                lev(&p, &key)
+                levenshtein(&p, &key)
             };
             (d, n.as_str())
         })
@@ -2934,7 +3196,7 @@ fn steps_of(
             // AS-78: a step's arguments as a call's.
             let given = s["arguments"].as_object().cloned().unwrap_or_default();
             let args = check_args(t, &given)
-                .map_err(|e| format!("{what}: step {}: {e}", i + 1))?
+                .map_err(|e| format!("{what}: step {}: {}", i + 1, e.text))?
                 .unwrap_or(given);
             Ok(crate::engine::macros::Step::tool(t, Value::Object(args)))
         })
@@ -2997,10 +3259,11 @@ pub fn play_macro(
         let mut args = check_args(t, &args)
             .map_err(|e| {
                 format!(
-                    "macro {}: step {} ({}): {e}",
+                    "macro {}: step {} ({}): {}",
                     m.name,
                     k + 1,
-                    step.describe()
+                    step.describe(),
+                    e.text
                 )
             })?
             .unwrap_or(args);
@@ -3553,6 +3816,12 @@ fn tools() -> Vec<Value> {
     let mut all = all_tools();
     if cfg!(target_arch = "wasm32") {
         for_the_web(&mut all);
+    }
+    // AS-108: a tool takes the arguments it lists and no others.
+    for t in &mut all {
+        if let Some(schema) = t["inputSchema"].as_object_mut() {
+            schema.entry("additionalProperties").or_insert(json!(false));
+        }
     }
     all
 }
@@ -5677,7 +5946,11 @@ mod tests {
         );
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
         let r = tool(&mut s, "layer", json!({"action": "bogus"}));
-        assert!(said(&r).contains("unknown action"), "{}", said(&r));
+        assert!(
+            said(&r).contains("`action` is one of its") && said(&r).contains("not `bogus`"),
+            "{}",
+            said(&r)
+        );
     }
 
     /// AS-40: the unknown-tool error lists the real tools.
@@ -6682,7 +6955,176 @@ mod tests {
         );
     }
 
-    /// AS-78, AS-119: a folder asked for "no wider than 800 px" with a size
+    /// AS-108 (1): every tool's contract types every argument and takes no
+    /// others.
+    #[test]
+    fn every_tool_types_every_argument_and_takes_no_others() {
+        let mut untyped = Vec::new();
+        for t in tools() {
+            let schema = &t["inputSchema"];
+            assert_eq!(
+                schema["additionalProperties"],
+                json!(false),
+                "{}",
+                t["name"]
+            );
+            for (k, p) in schema["properties"].as_object().unwrap() {
+                let typed = p.get("type").is_some()
+                    || p.get("enum").is_some()
+                    || p.get("anyOf").is_some()
+                    || p.get("oneOf").is_some();
+                if !typed {
+                    untyped.push(format!("{}.{k}", t["name"].as_str().unwrap()));
+                }
+            }
+        }
+        assert!(untyped.is_empty(), "untyped arguments: {untyped:?}");
+    }
+
+    /// AS-108 (2): a value outside an argument's choices or range refuses
+    /// the call of every tool, before anything is done, saying which.
+    #[test]
+    fn every_tool_refuses_a_value_outside_its_choices_or_range() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        let mut checked = 0;
+        for t in tools() {
+            let name = t["name"].as_str().unwrap().to_string();
+            for (k, p) in t["inputSchema"]["properties"].as_object().unwrap() {
+                let bad = if let Some(e) = p["enum"].as_array() {
+                    if e.iter().all(Value::is_string) {
+                        json!("no_such_choice")
+                    } else {
+                        json!(-987654)
+                    }
+                } else if let Some(hi) = p["maximum"].as_f64() {
+                    json!(hi + 1.0)
+                } else if let Some(lo) = p["minimum"].as_f64() {
+                    json!(lo - 1.0)
+                } else {
+                    continue;
+                };
+                let r = tool(&mut s, &name, json!({k: bad}));
+                assert_eq!(
+                    r["isError"],
+                    json!(true),
+                    "{name}.{k} = {bad}: {}",
+                    said(&r)
+                );
+                assert_eq!(
+                    r["structuredContent"]["refused"]["argument"],
+                    json!(k),
+                    "{name}.{k}: {r}"
+                );
+                assert!(
+                    said(&r).contains("nothing was done"),
+                    "{name}.{k}: {}",
+                    said(&r)
+                );
+                checked += 1;
+            }
+        }
+        assert!(checked > 30, "{checked}");
+        // Nothing was done: the picture has no steps.
+        let r = tool(&mut s, "image_info", json!({}));
+        assert!(
+            said(&r).contains("\"history\":[]") || !said(&r).contains("Select"),
+            "{}",
+            said(&r)
+        );
+    }
+
+    /// AS-108 (3): a refusal says what to do instead, in words and as data.
+    #[test]
+    fn a_refusal_says_what_to_do_instead() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": "/a", "to": "/b", "fit_for": "aspect_ratio_800"}),
+        );
+        let instead = r["structuredContent"]["refused"]["instead"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        assert!(
+            instead.contains("use `long_side`") && instead.contains("leave `fit_for` out"),
+            "{r}"
+        );
+        assert!(said(&r).contains(&instead), "{}", said(&r));
+        assert_eq!(
+            r["structuredContent"]["refused"]["given"],
+            json!("aspect_ratio_800")
+        );
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": "/a", "to": "/b", "grayscale": true}),
+        );
+        assert!(
+            said(&r).contains("operation: black_and_white"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(&mut s, "apply", json!({"operation": "grayscale"}));
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("The closest operations are black_and_white"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(&mut s, "apply", json!({"operation": "layer"}));
+        assert!(said(&r).contains("retired"), "{}", said(&r));
+        // An old name still runs as its successor.
+        let r = tool(&mut s, "apply", json!({"operation": "local_decontrast"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// AS-108 (4): the second refusal of one argument says to stop
+    /// guessing; a call that goes through starts the count again.
+    #[test]
+    fn the_second_refusal_of_one_argument_ends_the_guessing() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        let batch =
+            |fit: &str| json!({"action": "batch", "from": "/a", "to": "/b", "fit_for": fit});
+        let r = tool(&mut s, "macro", batch("resize_to"));
+        assert!(!said(&r).contains("refused twice"), "{}", said(&r));
+        let r = tool(&mut s, "macro", batch("resize_to"));
+        assert!(
+            !said(&r).contains("refused twice"),
+            "the same value again is not a guess: {}",
+            said(&r)
+        );
+        let r = tool(&mut s, "macro", batch("small"));
+        assert!(
+            said(&r).contains("`fit_for` was refused twice now: do not try another value"),
+            "{}",
+            said(&r)
+        );
+        assert_eq!(r["structuredContent"]["refused"]["again"], json!(true));
+        // Another tool's refusals are its own; a call that goes through ends the count.
+        let r = tool(&mut s, "macro", json!({"action": "list"}));
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        let r = tool(&mut s, "macro", batch("tiny"));
+        assert!(!said(&r).contains("refused twice"), "{}", said(&r));
+        // A made-up name counts under the argument it most likely meant.
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": "/a", "to": "/b", "max_width": 800}),
+        );
+        assert!(said(&r).contains("`long_side`"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": "/a", "to": "/b", "width": 800}),
+        );
+        assert!(said(&r).contains("refused twice"), "{}", said(&r));
+    }
+
+    /// AS-78, AS-119: a folder asked for "no wider than 800 px" with a size    /// AS-78, AS-119: a folder asked for "no wider than 800 px" with a size
     /// argument the tool does not have is refused with the one it has, and
     /// a folder converted says what its copies were made as.
     #[cfg(not(target_arch = "wasm32"))]
@@ -6706,10 +7148,7 @@ mod tests {
                 json!({"white_background": "yes"}),
                 "write true, not \"yes\"",
             ),
-            (
-                json!({"fit_for": "small"}),
-                "fit_for `small` is not one of portrait_post",
-            ),
+            (json!({"fit_for": "small"}), "use `long_side`"),
         ] {
             let mut a = json!({"action": "batch", "from": src, "to": dst, "format": "jpg"});
             for (k, v) in args.as_object().unwrap() {
@@ -7465,7 +7904,7 @@ mod tests {
         let img = formats::load_bytes(&std::fs::read(&out).unwrap(), None).unwrap();
         assert_eq!((img.w, img.h), (1080, 1920));
         for (bad, why) in [
-            (json!({"fit_for": "poster"}), "is not one of"),
+            (json!({"fit_for": "poster"}), "is one of portrait_post"),
             (
                 json!({"fit_for": "pin", "long_side": 500}),
                 "leave long_side out",
