@@ -34,12 +34,24 @@ CITED = re.compile(r'(?<![A-Za-z0-9-])([A-Z]{1,4}-\d+[a-z]?)(?![0-9A-Za-z])')
 ORDER = ['spec+oracle', 'spec', 'e2e', 'unit', 'code', 'none']
 
 
+def proposed(item):
+    """Whether a requirement's own text marks it PROPOSED (written for the
+    owner to read before it is built: nothing can test it yet) or withdrawn
+    (kept so its number is not used again: nothing to test)."""
+    return re.search(r'\bPROPOSED\b|\(withdrawn\b', item) is not None
+
+
 def defined():
-    """ID -> the document that defines it (the first, if several)."""
+    """ID -> the document that defines it (the first, if several); a
+    PROPOSED requirement is not one yet."""
     out = {}
     for doc in sorted(REQ.glob('*.md')):
-        for m in DEFINED.finditer(doc.read_text(encoding='utf-8')):
-            out.setdefault(m.group(1), doc.name)
+        text = doc.read_text(encoding='utf-8')
+        found = list(DEFINED.finditer(text))
+        for i, m in enumerate(found):
+            item = text[m.start():found[i + 1].start() if i + 1 < len(found) else len(text)]
+            if not proposed(item.split('\n\n')[0]):
+                out.setdefault(m.group(1), doc.name)
     return out
 
 

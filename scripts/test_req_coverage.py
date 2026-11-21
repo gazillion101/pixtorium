@@ -16,6 +16,11 @@ class ReqCoverage(unittest.TestCase):
         self.assertEqual(m.CITED.findall('L-1, L-12; (AS-118) aL-3 L-12b L-123xy'),
                          ['L-1', 'L-12', 'AS-118', 'L-12b'])
 
+    def test_a_proposed_requirement_is_not_one_yet(self):
+        self.assertTrue(m.proposed('- **AS-9 Something.** PROPOSED, for the owner to read.'))
+        self.assertFalse(m.proposed('- **AS-9 Something.** It was proposed by the owner.'))
+        self.assertTrue(m.proposed('- **AS-9 (withdrawn 2026-11-22).** It lost points.'))
+
     def test_the_spec_documents_hold_their_baseline(self):
         self.assertEqual(m.main(['--check']), 0)
 
