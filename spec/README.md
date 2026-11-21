@@ -35,6 +35,15 @@ nix develop --command make typecheck    # Agda only
 `cargo test` alone skips the conformance tests (with a note) when the
 oracle has not been built; `make spec-check` refuses to skip.
 
+The check is not left to memory: `scripts/gate.sh` runs it by itself with
+`--all` and whenever a change touches the spec, its build, or code the
+oracle checks (`scripts/gate_spec.py` lists those files), and
+`scripts/release.sh` refuses to release a commit whose spec check fails.
+From a clean checkout the oracle builds in about two minutes and under
+1 GB (measured 2026-11-20: type check 26 s, compile 78 s, peak 686 MiB;
+GHC at `-O0` saved memory but no time); the gate runs it under a 10 GB
+memory cap.
+
 ## Relationship to the code
 
 - **Spec wins.** When spec and code disagree, fix the code; changing a

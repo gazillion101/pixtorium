@@ -28,7 +28,9 @@
 # break (see `plan_tests` below), the chosen binaries run side by side, and
 # anything the map does not know runs them all. `GATE_PLAN=1` prints the
 # plan and stops (`GATE_CHANGED="path path"` pretends those files changed).
-#   scripts/gate.sh --spec   also the Agda spec check (needs nix)
+#   scripts/gate.sh --spec   also the Agda spec check (needs nix); it runs by
+#                            itself with --all and when the spec or code it
+#                            checks changed (scripts/gate_spec.py)
 #   scripts/gate.sh --web    also build the web app and smoke-test it in headless
 #                            Chrome (scripts/web_smoke.mjs; a few minutes more),
 #                            and compare its screens with their baselines
@@ -115,7 +117,11 @@ if [ $flag_quick = 1 ]; then
   # message or the changed test files hold, are run: only the changed files.
   if [ -z "$only_tests" ]; then only_tests=""; fi
 fi
-echo "gate: $(echo "$changed" | grep -c .) changed files; rust=$rust wasm=$wasm tests=$([ $all_tests = 1 ] && echo all || echo "${only_tests:-none}") web=$([ $flag_web = 1 ] && echo $web || echo off)"
+# The spec check runs by itself for --all and when the spec, its build or
+# code the oracle checks changed (scripts/gate_spec.py); --spec asks for it
+# whatever changed.
+if [ $flag_all = 1 ] || echo "$changed" | python3 scripts/gate_spec.py; then flag_spec=1; fi
+echo "gate: $(echo "$changed" | grep -c .) changed files; spec=$flag_spec rust=$rust wasm=$wasm tests=$([ $all_tests = 1 ] && echo all || echo "${only_tests:-none}") web=$([ $flag_web = 1 ] && echo $web || echo off)"
 
 step() { # step NAME COMMAND...: run, time, and report
   local name=$1; shift
@@ -143,8 +149,12 @@ else
 fi
 # --spec: the oracle is rebuilt (and checked) first, so the plain test run
 # below never compares the code with an oracle of an older spec.
-if [ $flag_spec = 1 ]; then
-  env -u LD_LIBRARY_PATH nix develop --command make spec-check >"$log/spec" 2>&1 \
+# Under a memory cap where systemd can set one (a spec rule once written as
+# a clause per character took 30 GB to check).
+if [ $flag_spec = 1 ] && [ -z "$GATE_PLAN" ]; then
+  cap=()
+  systemd-run --user --scope -q true 2>/dev/null && cap=(systemd-run --user --scope -q -p MemoryMax=10G)
+  step spec "${cap[@]}" env -u LD_LIBRARY_PATH nix develop --command make spec-check >"$log/spec" 2>&1 \
     || { echo "SPEC CHECK FAILED"; tail -15 "$log/spec"; fail=1; }
 fi
 # The test binaries a change can break, by area ("full" when unsure). The
@@ -214,7 +224,7 @@ elif [ $flag_quick = 1 ] && [ $rust = 1 ]; then
 else
   echo "skip cargo test (no Rust, assets or locales changed)"
 fi
-step python python3 -m unittest scripts/test_stats.py scripts/test_fit.py scripts/test_site.py scripts/test_single_file.py scripts/test_i18n.py scripts/test_fonts.py scripts/test_channels.py scripts/test_licenses.py scripts/test_trace_proxy.py scripts/test_slm_make_sft.py scripts/test_slm_make_tasks.py scripts/test_trace_runner.py scripts/test_slm_scripted.py scripts/test_slm_check_sft.py scripts/test_sign.py >"$log/stats" 2>&1 \
+step python python3 -m unittest scripts/test_stats.py scripts/test_fit.py scripts/test_site.py scripts/test_single_file.py scripts/test_i18n.py scripts/test_fonts.py scripts/test_channels.py scripts/test_licenses.py scripts/test_trace_proxy.py scripts/test_slm_make_sft.py scripts/test_slm_make_tasks.py scripts/test_trace_runner.py scripts/test_slm_scripted.py scripts/test_slm_check_sft.py scripts/test_gate_spec.py scripts/test_sign.py >"$log/stats" 2>&1 \
   || { echo "STATS TESTS FAILED"; tail -5 "$log/stats"; fail=1; }
 if [ $flag_web = 1 ] && [ $web = 1 ]; then
   step site scripts/build-site.sh >"$log/site" 2>&1 \

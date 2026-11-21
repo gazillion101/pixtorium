@@ -33,6 +33,11 @@ PY
 ! git rev-parse -q --verify "v$new" >/dev/null || { echo "v$new exists" >&2; exit 1; }
 # Every message translated in every language (CLAUDE.md rule).
 python3 scripts/check_translated.py
+# The Agda spec check passes on what is released: the oracle built from
+# this commit's spec, and the code held to it (about two minutes).
+mkdir -p target
+env -u LD_LIBRARY_PATH nix develop --command make spec-check >target/release-spec.log 2>&1 \
+  || { tail -15 target/release-spec.log; echo "the spec check fails: not released (target/release-spec.log)" >&2; exit 1; }
 # The entry for people: there, with something in it, and naming no old
 # engine or predecessor (W-5).
 python3 - "$new" <<'PY'
