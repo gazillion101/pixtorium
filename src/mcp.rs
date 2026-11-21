@@ -280,11 +280,8 @@ fn check_args(
     args: &Map<String, Value>,
 ) -> Result<Option<Map<String, Value>>, Refusal> {
     let all = tools();
-    let Some(props) = all
-        .iter()
-        .find(|t| t["name"] == name)
-        .and_then(|t| t["inputSchema"]["properties"].as_object())
-    else {
+    let def = all.iter().find(|t| t["name"] == name);
+    let Some(props) = def.and_then(|t| t["inputSchema"]["properties"].as_object()) else {
         return Ok(None);
     };
     let takes = || {
@@ -323,6 +320,9 @@ fn check_args(
             ));
         }
         let mut data = json!({"argument": arg, "given": given, "allowed": allowed});
+        if given.is_null() {
+            data["missing"] = json!(true);
+        }
         if let Some(i) = instead {
             data["instead"] = json!(i);
         }
@@ -394,7 +394,38 @@ fn check_args(
                 .insert(k.clone(), json!(f as i64));
         }
     }
+    // AS-122: what the schema lists as needed is needed.
+    for r in def
+        .and_then(|t| t["inputSchema"]["required"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        if args.get(r).is_none_or(Value::is_null) {
+            let kind = props.get(r).map_or_else(|| "a value".into(), kind_of);
+            return Err(refuse(
+                r,
+                &Value::Null,
+                format!("`{r}` is needed"),
+                json!(kind),
+                needed_hint(name, r),
+            ));
+        }
+    }
     Ok(changed)
+}
+
+/// AS-122: what a needed argument is, for the ones callers lose.
+fn needed_hint(tool: &str, arg: &str) -> Option<String> {
+    match (tool, arg) {
+        ("convert_folder", "from") => {
+            Some("`from` is the folder whose pictures are converted.".into())
+        }
+        ("convert_folder", "to") => {
+            Some("`to` is the folder the copies are written to (made if it is not there).".into())
+        }
+        _ => None,
+    }
 }
 
 /// AS-108: why `v` is outside the choices or the range of `p`, or `None`.
@@ -531,10 +562,9 @@ fn instead_of(
 ) -> Option<String> {
     let plain = arg.to_lowercase().replace(['_', '-', ' '], "");
     match (arg, v) {
-        ("fit_for", Some(_)) if props.contains_key("long_side") => Some(
-            "`fit_for` is a target (a post, a story, a store photo); to give the copies a size, use `long_side` (the longest side in pixels); to keep each picture's shape, leave `fit_for` out."
-                .into(),
-        ),
+        ("fit_for" | "preset", Some(_)) if props.contains_key("long_side") => Some(format!(
+            "`{arg}` is a target (a post, a story, a store photo); to give the copies a size, use `long_side` (the longest side in pixels); to keep each picture's shape, leave `{arg}` out."
+        )),
         ("operation", Some(v)) if tool == "apply" || tool == "macro" => {
             let given = v.as_str()?;
             match catalog::resolve(given, &Map::new()) {
@@ -556,7 +586,7 @@ fn instead_of(
             }
         }
         (_, None)
-            if tool == "macro"
+            if (tool == "macro" || tool == "convert_folder")
                 && ["grayscale", "greyscale", "blackandwhite", "bw", "monochrome", "gray", "grey"].contains(&plain.as_str()) =>
         {
             Some("To make every picture black and white, give `operation: black_and_white`.".into())
@@ -731,6 +761,22 @@ pub fn steps_made(before: &[String], after: &[String]) -> Vec<String> {
 }
 
 fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Vec<Value>, String> {
+    // AS-122: a folder is `macro batch` with its own name and arguments.
+    if name == "convert_folder" {
+        let mut m = a.clone();
+        if let Some(v) = m.remove("preset") {
+            m.insert("fit_for".into(), v);
+        }
+        if let Some(v) = m.remove("macro") {
+            m.insert("name".into(), v);
+        }
+        m.insert("action".into(), json!("batch"));
+        return tool(ws, "macro", &m).map_err(|e| {
+            e.replace("macro batch:", "convert_folder:")
+                .replace("fit_for", "preset")
+                .replace("`name`", "`macro`")
+        });
+    }
     // AS-113: a person's part written where the shape goes.
     if name == "select"
         && let Some((fixed, note)) = part_as_shape(a)
@@ -3871,7 +3917,7 @@ fn all_tools() -> Vec<Value> {
         p
     };
     let op_names: Vec<&str> = catalog::all().map(|o| o.name).collect();
-    vec![
+    let mut all = vec![
         json!({"name": "list_operations", "description": "All image operations with their parameters, ranges and defaults.",
                "inputSchema": {"type": "object", "properties": {}}}),
         json!({"name": "open_image", "description": "Opens an image file (PNG, JPEG, TIFF, BMP, GIF, TGA, PCX, and more) or draws an SVG drawing or a PDF page as a picture. Returns its id.",
@@ -4074,7 +4120,54 @@ fn all_tools() -> Vec<Value> {
                    "max_kb": {"type": "integer", "minimum": 5, "maximum": 50000, "description": "Make the copy at most this many KB: the highest quality that fits, and the picture scaled down only if the lowest quality is still too big (export; not with long_side; for forms and portals that ask for a size)"},
                    "strip_metadata": {"type": "boolean", "description": "Leave the photo's details (camera, copyright, location) out of the file; by default JPEG, PNG, WebP, AVIF and .ora keep them"},
                    "strip_location": {"type": "boolean", "description": "Keep the photo's details (camera, copyright) but leave out where it was taken (GPS); no effect with strip_metadata"}}}}),
-    ]
+    ];
+    let folder = convert_folder_tool(&all);
+    all.push(folder);
+    all
+}
+
+/// AS-122: `convert_folder`, made from `macro`'s folder arguments (one
+/// source for both): the folders needed, `fit_for` called `preset`, the
+/// saved macro's `name` called `macro`.
+fn convert_folder_tool(all: &[Value]) -> Value {
+    let macro_def = all.iter().find(|t| t["name"] == "macro").expect("macro");
+    let mut props = Map::new();
+    for (k, p) in macro_def["inputSchema"]["properties"]
+        .as_object()
+        .expect("macro's arguments")
+    {
+        let (key, kept) = match k.as_str() {
+            "fit_for" => ("preset", true),
+            "name" => ("macro", true),
+            "image" | "action" | "to" | "from" => (k.as_str(), k != "image" && k != "action"),
+            "format" | "quality" | "long_side" | "max_kb" | "sharpen" | "strip_metadata"
+            | "strip_location" | "subfolders" | "suffix" | "white_background" | "match_to"
+            | "match_strength" | "keep_whole" | "margin_percent" | "operation" | "parameters"
+            | "steps" => (k.as_str(), true),
+            _ => (k.as_str(), false),
+        };
+        if !kept {
+            continue;
+        }
+        let mut p = p.clone();
+        if let Some(d) = p["description"].as_str() {
+            // "batch: the folder of pictures" -> "the folder of pictures".
+            let d = d
+                .strip_prefix("batch: ")
+                .or_else(|| d.strip_prefix("batch, "))
+                .unwrap_or(d);
+            let d = match k.as_str() {
+                "name" => "A saved macro to do to each picture (see macro list)".to_string(),
+                "fit_for" => d.replace("fit_for", "preset"),
+                _ => d.to_string(),
+            };
+            p["description"] = json!(d);
+        }
+        props.insert(key.to_string(), p);
+    }
+    json!({"name": "convert_folder",
+           "description": "Converts every picture in a folder: writes a converted copy of each picture in the folder `from` to the folder `to` (desktop; both are needed; nothing is overwritten and the originals stay). `format` such as jpg or png, `quality`, `long_side` (a size in pixels), `max_kb`, `sharpen`, `strip_metadata`, `subfolders`, `suffix`; or `preset` (a target: a post, a story, a store photo, a passport photo; it gives the copies' size, so not with `long_side`; with `keep_whole` and `white_background` for store photos); and optionally something to do to each picture first: a saved `macro`, an `operation` (with `parameters`) or several `steps`. The reply says what the copies were made as.",
+           "inputSchema": {"type": "object", "properties": props, "required": ["from", "to"]}})
 }
 
 /// AC-11: the `watermark` of `save_image`.
@@ -7124,7 +7217,120 @@ mod tests {
         assert!(said(&r).contains("refused twice"), "{}", said(&r));
     }
 
-    /// AS-78, AS-119: a folder asked for "no wider than 800 px" with a size    /// AS-78, AS-119: a folder asked for "no wider than 800 px" with a size
+    /// AS-122: a call without an argument its schema lists as needed is
+    /// refused before anything runs, for every tool, saying which.
+    #[test]
+    fn every_tool_refuses_a_call_without_what_it_needs() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 40, "height": 30}));
+        let mut checked = 0;
+        for t in tools() {
+            let name = t["name"].as_str().unwrap().to_string();
+            let Some(needed) = t["inputSchema"]["required"].as_array() else {
+                continue;
+            };
+            let r = tool(&mut s, &name, json!({}));
+            assert_eq!(r["isError"], json!(true), "{name}: {}", said(&r));
+            let refused = &r["structuredContent"]["refused"];
+            assert_eq!(refused["missing"], json!(true), "{name}: {r}");
+            assert!(
+                needed.iter().any(|n| *n == refused["argument"]),
+                "{name}: {r}"
+            );
+            assert!(
+                said(&r).contains("is needed, so nothing was done"),
+                "{name}: {}",
+                said(&r)
+            );
+            checked += 1;
+        }
+        assert!(checked >= 8, "{checked}");
+    }
+
+    /// AS-122: `convert_folder` is the folder tool: both folders needed, a
+    /// `preset` for the target, the reply AS-119's, and `macro batch` as before.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn convert_folder_is_the_folder_tool() {
+        let all = tools();
+        let def = all.iter().find(|t| t["name"] == "convert_folder").unwrap();
+        assert_eq!(def["inputSchema"]["required"], json!(["from", "to"]));
+        let props = def["inputSchema"]["properties"].as_object().unwrap();
+        assert!(props.contains_key("preset") && !props.contains_key("fit_for"));
+        assert!(props.contains_key("long_side") && props.contains_key("macro"));
+        assert!(!props.contains_key("action") && !props.contains_key("image"));
+        assert!(
+            props["from"]["description"]
+                .as_str()
+                .unwrap()
+                .starts_with("the folder")
+        );
+        let dir = tempfile::tempdir().unwrap();
+        crate::ui::settings::pin_for_test(dir.path().join("pixtorium.ini"));
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        crate::formats::save(
+            &src.join("a.png"),
+            &Image::new(1600, 800, [200, 40, 40]),
+            None,
+        )
+        .unwrap();
+        let mut s = Server::new();
+        // The folders are needed, and said so.
+        let r = tool(
+            &mut s,
+            "convert_folder",
+            json!({"to": dst, "format": "jpg"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("`from` is needed")
+                && said(&r).contains("the folder whose pictures are converted"),
+            "{}",
+            said(&r)
+        );
+        // A size in the preset is refused with the way out, in its own name.
+        let r = tool(
+            &mut s,
+            "convert_folder",
+            json!({"from": src, "to": dst, "preset": "small"}),
+        );
+        assert!(
+            said(&r).contains("use `long_side`") && said(&r).contains("leave `preset` out"),
+            "{}",
+            said(&r)
+        );
+        assert!(!dst.exists());
+        // Done: a size, a format, and the reply says what the copies are.
+        let r = tool(
+            &mut s,
+            "convert_folder",
+            json!({"from": src, "to": dst, "format": "jpg", "long_side": 800, "operation": "black_and_white"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("Made as: JPG, long side 800 px, black and white."),
+            "{}",
+            said(&r)
+        );
+        let out = crate::formats::load(&dst.join("a.jpg")).unwrap();
+        assert_eq!((out.w, out.h), (800, 400));
+        // A target by its preset; the old form still works.
+        let r = tool(
+            &mut s,
+            "convert_folder",
+            json!({"from": src, "to": dir.path().join("shop"), "preset": "product_photo", "keep_whole": true, "white_background": true, "format": "jpg"}),
+        );
+        assert!(said(&r).contains("fitted to product_photo"), "{}", said(&r));
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": src, "to": dir.path().join("old"), "format": "jpg"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// AS-78, AS-119: a folder asked for "no wider than 800 px" with a size
     /// argument the tool does not have is refused with the one it has, and
     /// a folder converted says what its copies were made as.
     #[cfg(not(target_arch = "wasm32"))]

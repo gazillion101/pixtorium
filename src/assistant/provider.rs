@@ -1057,7 +1057,7 @@ mod tests {
         assert!(!p.wants_grammar(&[]));
     }
 
-    /// AS-84: a provider that never answers is given up after the bound,    /// AS-84: a provider that never answers is given up after the bound,
+    /// AS-84: a provider that never answers is given up after the bound,
     /// in words; a model on this computer is given longer.
     #[test]
     fn a_silent_provider_is_given_up_in_words() {

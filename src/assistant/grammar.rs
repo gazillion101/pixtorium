@@ -96,9 +96,16 @@ pub fn build(names: &[&str]) -> Option<String> {
     for t in &all {
         let n = t["name"].as_str()?;
         if names.contains(&n) {
+            let needed: Vec<String> = t["inputSchema"]["required"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|r| r.as_str().map(String::from))
+                .collect();
             tools.push((
                 n.to_string(),
                 t["inputSchema"]["properties"].as_object()?.clone(),
+                needed,
             ));
         }
     }
@@ -107,9 +114,10 @@ pub fn build(names: &[&str]) -> Option<String> {
     }
     let mut rules = String::new();
     let mut calls = Vec::new();
-    for (tool, props) in &tools {
+    for (tool, props, needed) in &tools {
         let t = name(tool);
         let mut params = Vec::new();
+        let mut must = Vec::new();
         for (arg, p) in props {
             let v = format!("v-{t}-{}", name(arg));
             let a = format!("a-{t}-{}", name(arg));
@@ -119,14 +127,25 @@ pub fn build(names: &[&str]) -> Option<String> {
                 literal(&format!("<parameter={arg}>\n")),
                 literal("\n</parameter>\n")
             ));
-            params.push(a);
+            if needed.contains(arg) {
+                must.push((arg.clone(), a));
+            } else {
+                params.push(a);
+            }
         }
         rules.push_str(&format!("t-{t} ::= {}\n", literal(&format!("{tool}>\n"))));
-        let args = if params.is_empty() {
+        // The needed arguments, each once, in the order the tuned models
+        // write them (by name); the others, any number of times, between.
+        let between = if params.is_empty() {
             String::new()
         } else {
             format!(" ({})*", params.join(" | "))
         };
+        must.sort();
+        let mut args = between.clone();
+        for (_, a) in &must {
+            args.push_str(&format!(" {a}{between}"));
+        }
         rules.push_str(&format!("c-{t} ::= t-{t}{args}\n"));
         calls.push(format!("c-{t}"));
     }
@@ -252,6 +271,24 @@ mod tests {
             "{op}"
         );
         assert_eq!(build(&["nothing"]), None);
+        // What a tool needs is in every call to it, once, in the order by name.
+        let folder = build(&["convert_folder"]).unwrap();
+        let c = folder
+            .lines()
+            .find(|l| l.starts_with("c-convert-folder ::="))
+            .unwrap();
+        assert_eq!(c.matches("a-convert-folder-from").count(), 1, "{c}");
+        assert_eq!(c.matches("a-convert-folder-to").count(), 1, "{c}");
+        let from_at = c.find("a-convert-folder-from").unwrap();
+        let to_at = c.find("a-convert-folder-to").unwrap();
+        assert!(from_at < to_at, "{c}");
+        assert!(
+            c.contains("a-convert-folder-format"),
+            "an optional one is allowed: {c}"
+        );
+        // macro needs its action.
+        let m = g.lines().find(|l| l.starts_with("c-macro ::=")).unwrap();
+        assert_eq!(m.matches("a-macro-action").count(), 1, "{m}");
     }
 
     /// Every rule it uses is defined, and its names are plain.

@@ -1262,6 +1262,31 @@ choice of model turns them off, and none needs them.
   finds nothing it cannot read from the request: no paths, no hint. Only
   the assistant has the request, so the API itself (AS-108) does not.
 
+- **AS-122 A folder has a tool of its own, and what a tool needs is
+  enforced (2026-11-21, on AS-108).** Two changes to the contract:
+  1. *`required` is enforced for every tool.* A call without an argument
+     its schema lists as required is refused before anything runs, with
+     `structuredContent.refused` (`argument`, `missing: true`) and "`from`
+     is needed, so nothing was done", what the argument is, and what the
+     tool takes. (The schemas already listed what is needed; only names,
+     kinds, choices and ranges were held.)
+  2. *`convert_folder`* writes a converted copy of each picture in the
+     folder `from` to the folder `to` (both needed; desktop), with
+     `format`, `quality`, `long_side`, `max_kb`, `sharpen`,
+     `strip_metadata`, `strip_location`, `subfolders`, `suffix`,
+     `white_background`, `match_to`, `match_strength`, `keep_whole`,
+     `margin_percent`, one of a saved `macro`'s name, an `operation` with
+     its `parameters` or several `steps` to do to each picture, and
+     `preset` (a target: a post, a story, a store photo, a passport
+     photo; it gives the copies' size, so not with `long_side`). It is
+     `macro {action: batch}` with the folder arguments needed and its own
+     name: a small model that wrote one tool for five jobs left out the
+     folders, and wrote a size into `fit_for` (the name suggests "fit to a
+     size"; `preset` does not). Its reply is AS-119's; its refusals are
+     AS-108's and, for a lost folder, AS-121's. `macro {action: batch}`
+     still works, as before; the prompts name `convert_folder` for a
+     folder.
+
 - **AS-119 A folder's reply says what was made (2026-11-21).** `macro
   batch` answers with the settings the copies were made with, not only
   their number: the format, the size (the long side in pixels, the target

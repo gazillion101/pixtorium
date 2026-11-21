@@ -280,7 +280,7 @@ const STORE_LINE: &str = "- A photo for a store listing ('will Amazon accept thi
 
 /// AS-106: a whole folder is one call, not a loop over images.
 #[cfg(not(target_arch = "wasm32"))]
-const BATCH_LINE: &str = "- Every picture in a folder ('resize all photos in X', 'make copies of the pictures in X black and white', 'a small JPEG of each'): ONE call, macro {action: batch, from: the folder, to: the folder for the copies, format, long_side, subfolders: true when the folders inside it are wanted too, fit_for: a target such as product_photo, passport_2x2, passport_35x45, passport_50x70, passport_33x48 or story, white_background: true for store and passport photos, match_to: a picture's path so every copy takes on its color (match_strength), keep_whole: true (with margin_percent) to keep a product whole in the middle with room around it instead of cropping, ...}; the edit, if any, is `operation` (and `parameters`) as for apply, for example operation: black_and_white (several edits: `steps`, the same calls you would make for one picture). No picture needs to be open, and none is opened: the call does it all, and nothing is done until you make it, so make it before you answer. The originals stay; a copy never replaces a file. If the person named no destination, ask for one. Say how many copies the reply counts and where they are; if the call failed, say so.\n";
+const BATCH_LINE: &str = "- Every picture in a folder ('resize all photos in X', 'make copies of the pictures in X black and white', 'a small JPEG of each'): ONE call, convert_folder {from: the folder, to: the folder for the copies (both are needed), format, long_side: a size in pixels (the longest side), subfolders: true when the folders inside it are wanted too, preset: a target such as product_photo, passport_2x2, passport_35x45, passport_50x70, passport_33x48 or story (it gives the size: not with long_side), white_background: true for store and passport photos, match_to: a picture's path so every copy takes on its color (match_strength), keep_whole: true (with margin_percent) to keep a product whole in the middle with room around it instead of cropping, ...}; the edit, if any, is `operation` (and `parameters`) as for apply, for example operation: black_and_white (several edits: `steps`, the same calls you would make for one picture). No picture needs to be open, and none is opened: the call does it all, and nothing is done until you make it, so make it before you answer. The originals stay; a copy never replaces a file. If the person named no destination, ask for one. Say how many copies the reply counts and where they are; if the call failed, say so.\n";
 
 /// Added when generating is not available (AS-31).
 pub const NO_GENERATE: &str = "\n- Generating pictures is not set up: for a request to add, replace or change content, answer exactly: ";
@@ -1440,8 +1440,10 @@ fn run_turn(
                 // the person wrote.
                 #[cfg(not(target_arch = "wasm32"))]
                 if o.error
-                    && name == "macro"
-                    && o.text.contains("macro batch: give the `")
+                    && matches!(name.as_str(), "macro" | "convert_folder")
+                    && (o.text.contains("macro batch: give the `")
+                        || o.text.contains("`from` is needed")
+                        || o.text.contains("`to` is needed"))
                     && let Some(hint) = paths::hint(prompt)
                 {
                     o.text.push_str(&hint);
@@ -1803,7 +1805,9 @@ pub(crate) fn scope_nudge(record: &[String], targets: &[String], said: &str) -> 
 /// AS-59, AS-106: whether a call that went through wrote files (a saved
 /// copy, a folder batch): a change made, though not to the open picture.
 pub(crate) fn writes_files(tool: &str, args: &Value) -> bool {
-    tool == "save_image" || (tool == "macro" && args["action"] == "batch")
+    tool == "save_image"
+        || tool == "convert_folder"
+        || (tool == "macro" && args["action"] == "batch")
 }
 
 /// AS-74: whether a line of the answer is a tool or operation with its
@@ -2684,7 +2688,7 @@ mod tests {
         assert!(out.join("a.jpg").exists(), "the mended call ran");
     }
 
-    /// AS-45: a model that answers right after a failed call is sent back to    /// AS-45: a model that answers right after a failed call is sent back to
+    /// AS-45: a model that answers right after a failed call is sent back to
     /// it once; a second answer is taken.
     #[test]
     fn a_failed_call_is_retried_once_before_the_answer() {
