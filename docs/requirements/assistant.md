@@ -1230,6 +1230,26 @@ choice of model turns them off, and none needs them.
   slip, refused in words. Other callers are held to the contract as they
   write.
 
+- **AS-120 The built-in model writes only calls the contract allows
+  (2026-11-21, on AS-108).** A local model reached through llama-server (the
+  built-in model; any local server when `PIXTORIUM_GRAMMAR=1`, which is how
+  a tuned model is evaluated) is asked for its answer with a grammar made
+  from the tools' contract (AS-108): plain text, or tool calls as its chat
+  template writes them (`<tool_call><function=NAME><parameter=ARG>VALUE`),
+  each call naming one of the tools and only arguments that tool takes, each
+  value of the kind and among the choices its schema gives (a whole number,
+  true or false, one of a list of names, JSON for an object or a list). The
+  grammar starts at `<tool_call>`, so plain answers stay free. The prompt is
+  the server's own rendering of the turns and the tools (`/apply-template`),
+  the text the model was tuned on; the reply is read back into calls, with
+  numbers, yes and no, and JSON as the kinds the schema gives. What the
+  grammar cannot do is choose the right argument: a made-up `fit_for` becomes
+  a real one and the call is refused or wrong in a different way (AS-108's
+  refusals and the training corpus deal with that). If the server does not
+  take the request (an older build, no grammar), or its chat template
+  writes a call another way than the grammar does, the call goes the
+  ordinary way, as before. `PIXTORIUM_NO_GRAMMAR=1` turns it off.
+
 - **AS-119 A folder's reply says what was made (2026-11-21).** `macro
   batch` answers with the settings the copies were made with, not only
   their number: the format, the size (the long side in pixels, the target

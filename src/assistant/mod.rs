@@ -10,6 +10,8 @@ pub mod generative;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod generator;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod grammar;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod local;
 pub mod picture;
 pub mod policy;

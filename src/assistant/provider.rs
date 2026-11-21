@@ -400,9 +400,81 @@ pub fn call_json_within(
     Ok(v)
 }
 
+impl OpenAiCompatible {
+    /// AS-120: whether the answer is asked for with a grammar: a model on
+    /// this computer behind llama-server (the built-in one, or any local
+    /// server when `PIXTORIUM_GRAMMAR=1`), with tools.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn wants_grammar(&self, tools: &[ToolDef]) -> bool {
+        !tools.is_empty()
+            && std::env::var_os("PIXTORIUM_NO_GRAMMAR").is_none()
+            && (self.label == "built in"
+                || std::env::var("PIXTORIUM_GRAMMAR").is_ok_and(|v| v == "1"))
+    }
+
+    /// AS-120: the server's own rendering of the turns and the tools, then
+    /// the answer to it under a grammar made from the tools' contract
+    /// (lazy: it starts at the first tool call), read back into words and
+    /// calls. An error when the server does not take it.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn chat_with_grammar(&self, turns: &[Turn], tools: &[ToolDef]) -> Result<Reply, String> {
+        let root = self.base_url.trim_end_matches('/');
+        let root = root.strip_suffix("/v1").unwrap_or(root);
+        // Only a model whose template writes a call as the grammar does.
+        let props = call_json_within(&format!("{root}/props"), &[], None, 20)?;
+        if !props["chat_template"]
+            .as_str()
+            .is_some_and(|t| t.contains("<function=") && t.contains(super::grammar::TRIGGER))
+        {
+            return Err("the server's chat template writes calls another way".into());
+        }
+        let names: Vec<&str> = tools.iter().map(|t| t.name.as_str()).collect();
+        let grammar = super::grammar::build(&names).ok_or("no grammar for these tools")?;
+        let ask = |path: &str, body: Value, secs: u64| -> Result<Value, String> {
+            let r = call_json_within(&format!("{root}{path}"), &[], Some(&body), secs)?;
+            match r.get("error") {
+                Some(e) => Err(e["message"]
+                    .as_str()
+                    .map_or_else(|| e.to_string(), String::from)),
+                None => Ok(r),
+            }
+        };
+        let rendered = ask(
+            "/apply-template",
+            json!({"messages": openai_messages(turns), "tools": openai_tools(tools)}),
+            20,
+        )?;
+        let prompt = rendered["prompt"]
+            .as_str()
+            .ok_or("the server wrote no prompt")?;
+        let answer = ask(
+            "/completion",
+            json!({"prompt": prompt, "grammar": grammar, "grammar_lazy": true,
+                   "grammar_triggers": [{"type": 2, "value": super::grammar::TRIGGER}],
+                   "n_predict": 2048, "cache_prompt": true, "stream": false}),
+            reply_secs(&self.base_url),
+        )?;
+        let said = answer["content"]
+            .as_str()
+            .ok_or("the server gave no answer")?;
+        let (text, calls) = super::grammar::parse(said);
+        Ok(Reply {
+            text,
+            calls,
+            seen: None,
+        })
+    }
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 impl Provider for OpenAiCompatible {
     fn chat(&mut self, turns: &[Turn], tools: &[ToolDef]) -> Result<Reply, String> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.wants_grammar(tools)
+            && let Ok(reply) = self.chat_with_grammar(turns, tools)
+        {
+            return Ok(reply);
+        }
         let url = format!("{}/chat/completions", self.base_url.trim_end_matches('/'));
         let mut body =
             json!({"model": self.model, "messages": openai_messages(turns), "stream": false});
@@ -915,7 +987,77 @@ mod tests {
         assert!(!seen[1].contains("\"tools\""), "no tools, none sent");
     }
 
-    /// AS-84: a provider that never answers is given up after the bound,
+    /// AS-120: a local model's answer is asked for under a grammar from the
+    /// server's own rendering, and read back into words and calls; a server
+    /// that does not take that is asked the ordinary way.
+    #[test]
+    fn a_local_model_is_asked_under_a_grammar_and_falls_back() {
+        let tools = [ToolDef {
+            name: "macro".into(),
+            description: "d".into(),
+            schema: json!({"type": "object"}),
+        }];
+        let mut p = OpenAiCompatible {
+            base_url: String::new(),
+            model: "local".into(),
+            api_key: None,
+            label: "built in".into(),
+            no_thinking: false,
+        };
+        let (url, seen) = mock_server(vec![
+            (200, r#"{"chat_template":"<tool_call>\n<function=x>"}"#),
+            (200, r#"{"prompt":"<|im_start|>user\nhi<|im_end|>\n"}"#),
+            (
+                200,
+                r#"{"content":"Copying.\n\n<tool_call>\n<function=macro>\n<parameter=action>\nbatch\n</parameter>\n<parameter=long_side>\n800\n</parameter>\n</function>\n</tool_call>"}"#,
+            ),
+        ]);
+        p.base_url = format!("{url}/v1");
+        let r = p.chat(&[Turn::User("hi".into())], &tools).unwrap();
+        assert_eq!(r.text, "Copying.");
+        assert_eq!(r.calls[0].name, "macro");
+        assert_eq!(
+            r.calls[0].arguments,
+            json!({"action": "batch", "long_side": 800})
+        );
+        let seen = seen.join().unwrap();
+        assert!(seen[0].starts_with("GET /props"), "{}", seen[0]);
+        assert!(seen[1].starts_with("POST /apply-template"), "{}", seen[1]);
+        assert!(seen[2].starts_with("POST /completion"), "{}", seen[2]);
+        let body: Value = serde_json::from_str(seen[2].split("\r\n\r\n").nth(1).unwrap()).unwrap();
+        assert_eq!(body["grammar_lazy"], json!(true));
+        assert_eq!(body["grammar_triggers"][0]["value"], json!("<tool_call>"));
+        assert!(
+            body["grammar"]
+                .as_str()
+                .unwrap()
+                .contains("<parameter=long_side>")
+        );
+        // A template that writes calls another way, or a server that does not
+        // take it: the ordinary request answers.
+        let (url, seen) = mock_server(vec![
+            (200, r#"{"chat_template":"<start_function_call>"}"#),
+            (
+                200,
+                r#"{"choices":[{"message":{"role":"assistant","content":"Done."}}]}"#,
+            ),
+        ]);
+        p.base_url = format!("{url}/v1");
+        let r = p.chat(&[Turn::User("hi".into())], &tools).unwrap();
+        assert_eq!(r.text, "Done.");
+        let seen = seen.join().unwrap();
+        assert!(
+            seen[1].starts_with("POST /v1/chat/completions"),
+            "{}",
+            seen[1]
+        );
+        // Another provider is not asked this way.
+        p.label = "Ollama".into();
+        assert!(!p.wants_grammar(&tools));
+        assert!(!p.wants_grammar(&[]));
+    }
+
+    /// AS-84: a provider that never answers is given up after the bound,    /// AS-84: a provider that never answers is given up after the bound,
     /// in words; a model on this computer is given longer.
     #[test]
     fn a_silent_provider_is_given_up_in_words() {
