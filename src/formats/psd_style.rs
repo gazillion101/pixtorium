@@ -180,10 +180,16 @@ fn distance(inside: &[bool], w: usize, h: usize) -> Vec<f32> {
 
 /// The shape grown by `r` pixels (anti-aliased).
 fn grow(a: &[f32], w: usize, h: usize, r: f32) -> Vec<f32> {
+    grow_from(a, w, h, r, 0.5)
+}
+
+/// The shape grown by `r` pixels from where it covers `from` or more (and
+/// anything).
+fn grow_from(a: &[f32], w: usize, h: usize, r: f32, from: f32) -> Vec<f32> {
     if r <= 0.0 {
         return a.to_vec();
     }
-    let inside: Vec<bool> = a.iter().map(|&v| v >= 0.5).collect();
+    let inside: Vec<bool> = a.iter().map(|&v| v >= from && v > 0.0).collect();
     let d = distance(&inside, w, h);
     d.iter()
         .zip(a)
@@ -216,10 +222,14 @@ fn shifted(a: &[f32], w: usize, h: usize, dx: f32, dy: f32) -> Vec<f32> {
     out
 }
 
-/// Spread (or choke) `s` of `size`: that part grows solid, the rest blurs.
+/// Spread (or choke) `s` of `size`: that part grows solid, the rest blurs
+/// (L-141). What grows is the shape's part covered more than (1 - s)^20:
+/// half and more with no spread, nearly all of a soft shape's fringe with
+/// a quarter (fitted on Photoshop's shadows of soft shapes).
 fn spread_blur(a: &[f32], w: usize, h: usize, size: f32, s: f32) -> Vec<f32> {
     let s = s.clamp(0.0, 1.0);
-    let grown = grow(a, w, h, size * s);
+    let from = if s > 0.0 { (1.0 - s).powi(20) } else { 0.5 };
+    let grown = grow_from(a, w, h, size * s, from);
     blur(&grown, w, h, size * (1.0 - s) / 2.0)
 }
 
@@ -879,6 +889,31 @@ mod tests {
     use super::*;
     use crate::formats::descriptor::read;
     use crate::formats::descriptor::tests::{boolean, desc, doub, enumerated, obj, rgb, unit};
+
+    /// L-141: a soft shape's shadow spreads from its fringe: with a quarter
+    /// spread a point the shape covers 1% of is solid, with 2% it is not.
+    #[test]
+    fn spread_grows_a_soft_shape_from_its_fringe() {
+        let (w, h) = (80, 80);
+        let a: Vec<f32> = (0..w * h)
+            .map(|i| {
+                let (x, y) = ((i % w) as f32 - 40.0, (i / w) as f32 - 40.0);
+                (-(x * x + y * y) / 200.0).exp()
+            })
+            .collect();
+        // Covered about 1% 30 pixels from the middle.
+        let at = 40 * w + 70;
+        assert!((0.005..0.02).contains(&a[at]), "{}", a[at]);
+        let quarter = spread_blur(&a, w, h, 12.0, 0.25);
+        assert!(quarter[at] > 0.9, "a quarter: {}", quarter[at]);
+        let little = spread_blur(&a, w, h, 12.0, 0.02);
+        assert!(little[at] < 0.2, "2%: {}", little[at]);
+        // A hard shape grows as before: by the spread's part of the size.
+        let (sq, sw, sh) = square();
+        let g = spread_blur(&sq, sw, sh, 8.0, 0.5);
+        assert_eq!(g, blur(&grow(&sq, sw, sh, 4.0), sw, sh, 2.0));
+        assert!(g[20 * sw + 52] < 0.05);
+    }
 
     fn square() -> (Vec<f32>, usize, usize) {
         let (w, h) = (60, 40);

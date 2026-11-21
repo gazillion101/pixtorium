@@ -96,7 +96,12 @@ opacity does not.
   box blurs of radius S/2), as Photoshop's does: fitted on its shadows,
   glows and inner shadows, within one level on average (#594). A glow is
   drawn with Photoshop's default Range of 50 %: its blurred coverage
-  doubled, at most full.
+  doubled, at most full. A shadow's or glow's Spread makes solid what
+  the shape covers more than (1 − spread)^20 before it grows: half and more
+  with a small spread, nearly all of a soft shape's fringe with a quarter,
+  so a soft shape's shadow spreads as far as its fringe reaches (fitted on
+  Photoshop's shadows of hard and soft shapes, psd-tools'
+  drop-shadow-spread file: 0.9% of pixels off instead of 12%).
 - **L-142** A style can be switched off without losing its settings (an eye
   in the Layer style panel); a switched-off style still counts in L-131.
 - **L-143** The Layers panel marks a layer that has styles (**fx**), and
