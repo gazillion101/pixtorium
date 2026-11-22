@@ -11,6 +11,7 @@ pub mod generative;
 pub mod generator;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod grammar;
+pub mod language;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod local;
 #[cfg(not(target_arch = "wasm32"))]
@@ -1238,6 +1239,24 @@ fn left_by_last_reply(history: &[Turn]) -> Option<&Seen> {
     })?
 }
 
+/// AS-126: a `help` call without `lang` answers in the language the request
+/// was written in, when that can be told; a given `lang` is kept.
+pub fn help_in_their_language(
+    name: &str,
+    mut args: Value,
+    written_in: Option<crate::i18n::Lang>,
+) -> Value {
+    if name == "help"
+        && let (Some(lang), Some(a)) = (written_in, args.as_object_mut())
+        && a.get("lang")
+            .and_then(Value::as_str)
+            .is_none_or(str::is_empty)
+    {
+        a.insert("lang".into(), Value::String(lang.tag().into()));
+    }
+    args
+}
+
 /// `run_with` for one request, before the History it leaves is kept.
 #[allow(clippy::too_many_arguments)]
 fn run_turn(
@@ -1250,6 +1269,8 @@ fn run_turn(
     guided: bool,
     generator: Option<&dyn Generator>,
 ) -> Result<String, String> {
+    // AS-126: the language the person wrote in, for a help call without one.
+    let written_in = language::of(prompt);
     let prompt = if guided {
         format!("{GUIDED}\n{prompt}")
     } else {
@@ -1429,6 +1450,7 @@ fn run_turn(
                 } else {
                     (call.name.clone(), call.arguments.clone())
                 };
+                let args = help_in_their_language(&name, args, written_in);
                 report(Step::Calling(name.clone(), summary(&args)));
                 let mut o = match rpc(
                     mcp,
@@ -1958,6 +1980,22 @@ fn generate(
 mod tests {
     use super::provider::ToolCall;
     use super::*;
+
+    /// AS-126: help without `lang` answers in the request's language; a
+    /// given one is kept, other tools are left alone.
+    #[test]
+    fn help_answers_in_the_language_of_the_request() {
+        use crate::i18n::Lang;
+        let fr = language::of("Comment dissocier des calques ?");
+        let got = help_in_their_language("help", json!({"question": "ungroup"}), fr);
+        assert_eq!(got["lang"], "fr");
+        let kept = help_in_their_language("help", json!({"question": "ungroup", "lang": "de"}), fr);
+        assert_eq!(kept["lang"], "de");
+        let unknown = help_in_their_language("help", json!({"question": "ungroup"}), None);
+        assert!(unknown.get("lang").is_none());
+        let other = help_in_their_language("apply", json!({"operation": "blur"}), Some(Lang::Ja));
+        assert!(other.get("lang").is_none());
+    }
     use crate::core::Image;
 
     /// A scripted model: answers with the replies given, in order, and

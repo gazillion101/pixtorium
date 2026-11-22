@@ -1310,6 +1310,19 @@ choice of model turns them off, and none needs them.
   knowledge stays in the app and the prompt can be short (the next
   training round tunes the model on a short prompt, context distillation).
 
+- **AS-126 Help answers in the language the person wrote in (2026-11-22).**
+  When the assistant calls `help` without `lang`, the app gives it the
+  language of the person's request, found from the request's own words:
+  its script (Arabic; Cyrillic for Russian; kana for Japanese; Chinese
+  characters without kana for Chinese) and, in Latin script, the common
+  short words and accents of English, Spanish, French, German and
+  Italian. When the request's language cannot be told, the interface's
+  language is used, as before. A small model often leaves `lang` out
+  (2026-11-22: about half of the how-to answers to questions in other
+  languages gave the English menu path); the answer is then in the
+  wrong language although the person's language is in the request.
+  A `lang` the caller gives is kept.
+
 - **AS-125 A tuned model can run on a tiny prompt (2026-11-22, context
   distillation).** The short prompt (AS-107) is mostly a glossary of every
   operation ("curves: Remaps tones through a curve…", about 180 of its 205
