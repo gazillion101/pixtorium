@@ -1276,13 +1276,18 @@ fn run_turn(
     let prompt = prompt.as_str();
     let can_generate = generator.is_some() && !guided;
     let sight = Eyes::here();
-    let tools = model_tools(&tool_defs(mcp)?, can_generate, sight);
-    // AS-107: the short prompt and tools.
+    // AS-107: the short prompt and tools; AS-127: the same on every
+    // computer, so their reading can come with the model.
     let short = short::on();
-    let tools = if short { short::tools(&tools) } else { tools };
+    let defs = tool_defs(mcp)?;
+    let tools = if short {
+        short::fixed_tools(&defs)
+    } else {
+        model_tools(&defs, can_generate, sight)
+    };
     if history.is_empty() {
         history.push(Turn::System(if short {
-            short::system(can_generate, sight)
+            short::system()
         } else {
             system_prompt(can_generate, sight)
         }));
@@ -1424,7 +1429,15 @@ fn run_turn(
                 o
             } else if call.name == "generate" {
                 match generator {
-                    Some(g) => generate(mcp, next_id, g, &call.arguments, report),
+                    // AS-127: listed in the short prompt in a lesson too,
+                    // where it is not offered.
+                    Some(g) if !guided => generate(mcp, next_id, g, &call.arguments, report),
+                    Some(_) => Outcome {
+                        text: "A lesson does not generate pictures; go on with the lesson's steps."
+                            .into(),
+                        error: true,
+                        ..Default::default()
+                    },
                     None => Outcome {
                         text: picture::NO_KEY.into(),
                         error: true,
@@ -3656,10 +3669,7 @@ mod tests {
     /// AS-110: both prompts say what the line means.
     #[test]
     fn the_prompts_say_a_correction_is_about_the_newest_change() {
-        for p in [
-            system_prompt(false, Eyes::default()),
-            short::system(false, Eyes::default()),
-        ] {
+        for p in [system_prompt(false, Eyes::default()), short::system()] {
             assert!(
                 p.contains("[Since your last reply the person did: ...]"),
                 "{p}"

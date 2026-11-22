@@ -54,9 +54,6 @@ pub const RECIPES: &str = "Recipes:\n\
 pub const WORDS: &str =
     "- To select a thing the person names, call select {shape: words, words: '...'} in English.\n";
 
-/// Without a picture model, what to say to a request to add or change content.
-pub const NO_GENERATING: &str = "- Generating pictures is not set up: to a request to add or change content, say that a picture model can be set up under Pictures in the Assistant panel.\n";
-
 /// Words of an operation's description its index line keeps.
 const GLOSS_WORDS: usize = 7;
 
@@ -76,15 +73,18 @@ pub fn index() -> String {
     s
 }
 
-/// The short system prompt.
-pub fn system(can_generate: bool, eyes: Eyes) -> String {
+/// AS-127: every finding model, as the short prompt is written for.
+pub const EVERY: Eyes = Eyes {
+    words: true,
+    parts: true,
+    text: true,
+};
+
+/// The short system prompt, the same on every computer (AS-127): what is
+/// not installed is refused by its tool, not left out of the prompt.
+pub fn system() -> String {
     let mut s = SYSTEM.to_string();
-    if eyes.words {
-        s.push_str(WORDS);
-    }
-    if !can_generate {
-        s.push_str(NO_GENERATING);
-    }
+    s.push_str(WORDS);
     s.push_str(RECIPES);
     s.push_str(&index());
     s
@@ -148,19 +148,22 @@ fn names(v: &Value) -> Value {
     out
 }
 
+/// AS-127: the short prompt's tools from the editor's, the same on every
+/// computer: the finding tools and `generate` are always there.
+pub fn fixed_tools(defs: &[ToolDef]) -> Vec<ToolDef> {
+    tools(&super::model_tools(defs, true, EVERY))
+}
+
 /// `pixtorium --assistant-prompt`: the short system prompt and tools as
-/// JSON, for this computer's finding models and no picture model (as the
-/// training runs have it): `{"system": ..., "tools": [{name, description,
-/// parameters}]}`.
+/// JSON, as every computer sends them (AS-127): `{"system": ..., "tools":
+/// [{name, description, parameters}]}`.
 pub fn dump() -> String {
     let defs = super::parse_tools(&json!({"tools": crate::mcp::tool_list()}));
-    let eyes = Eyes::here();
-    let tools: Vec<Value> = tools(&super::model_tools(&defs, false, eyes))
+    let tools: Vec<Value> = fixed_tools(&defs)
         .into_iter()
         .map(|t| json!({"name": t.name, "description": t.description, "parameters": t.schema}))
         .collect();
-    serde_json::to_string_pretty(&json!({"system": system(false, eyes), "tools": tools}))
-        .unwrap_or_default()
+    serde_json::to_string_pretty(&json!({"system": system(), "tools": tools})).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -212,7 +215,7 @@ mod tests {
         assert!(!small.iter().any(|d| d.schema.to_string().contains("enum")));
         // The prompt and tools together are well under half the full ones,
         // and the index names every operation.
-        let s = system(false, Eyes::default());
+        let s = system();
         let full_system = super::super::system_prompt(false, Eyes::default());
         assert!(
             (s.len() + size(&small)) * 2 < full_system.len() + size(&full),
@@ -224,13 +227,27 @@ mod tests {
             assert!(s.contains(&format!("\n{}: ", o.name)), "{}", o.name);
         }
         assert!(s.contains("select {shape: sky, feather: 20}"));
-        assert!(s.contains("Generating pictures is not set up"));
-        assert!(!system(true, Eyes::default()).contains("not set up"));
-        let words = Eyes {
-            words: true,
-            ..Eyes::default()
-        };
-        assert!(system(true, words).contains("shape: words"));
+        assert!(!s.contains("not set up") && s.contains("shape: words"));
+    }
+
+    /// AS-127: the short prompt's tools do not depend on what is installed:
+    /// the finding tools and `generate` are there (they refuse when their
+    /// model is not), so its reading fits every computer.
+    #[test]
+    fn the_short_prompt_is_the_same_on_every_computer() {
+        let defs = super::super::parse_tools(&json!({"tools": crate::mcp::tool_list()}));
+        let names: Vec<String> = fixed_tools(&defs).into_iter().map(|t| t.name).collect();
+        for n in [
+            "find",
+            "describe",
+            "read_text",
+            "generate",
+            "select",
+            "help",
+        ] {
+            assert!(names.contains(&n.to_string()), "{n} in {names:?}");
+        }
+        assert_eq!(dump(), dump());
     }
 
     #[test]
@@ -312,7 +329,21 @@ mod tests {
                 .get("enum")
                 .is_some()
         );
-        assert_eq!(short.tools.len(), full.tools.len());
+        // AS-127: every tool the full run has, and only those that need a
+        // model besides (always listed in the short prompt).
+        let names = |s: &Seen| s.tools.iter().map(|t| t.name.clone()).collect::<Vec<_>>();
+        let (short, full) = (names(&short), names(&full));
+        assert!(
+            full.iter().all(|n| short.contains(n)),
+            "{full:?} in {short:?}"
+        );
+        let extra: Vec<&String> = short.iter().filter(|n| !full.contains(n)).collect();
+        assert!(
+            extra
+                .iter()
+                .all(|n| ["find", "describe", "read_text", "generate"].contains(&n.as_str())),
+            "{extra:?}"
+        );
     }
 
     /// AS-122: the small model sees one folder tool: macro shows none of the

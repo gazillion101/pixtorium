@@ -1310,6 +1310,33 @@ choice of model turns them off, and none needs them.
   knowledge stays in the app and the prompt can be short (the next
   training round tunes the model on a short prompt, context distillation).
 
+- **AS-127 One prompt for the built-in model (2026-11-22).** The built-in
+  model's prompt (the short prompt, AS-107) and its tools are the same on
+  every computer in a release, whatever else is installed, so one reading
+  of it (AS-109) fits every computer (owner: "we can initiate the first
+  prompt on startup before user interaction"; "this works for me"):
+  `find`, `describe` and `read_text`, the line on selecting a thing by
+  words, and `generate` are always there; the line that generating is not
+  set up is not. A tool whose model is not here refuses as before ("… is
+  not downloaded yet …", and the window offers the download; `generate`
+  says to set up a picture model, and in a lesson that a lesson does not
+  generate pictures), and the assistant says so. The full prompt for
+  hosted models is unchanged.
+
+- **AS-128 The reading is ready before the first request (2026-11-22).**
+  PROPOSED, for the owner to choose: the one remaining full read of the
+  prompt (AS-109: once a release, about two minutes for the 4B on four
+  processor threads, a second on a graphics card) happens before the
+  person asks, either (a) in the background when Pixtorium starts after an
+  update and the built-in model is the assistant, or (b) by shipping the
+  reading made at release with the model's files (about 340 MB for the 4B,
+  new with each release whose prompt changes). A reading made on the
+  graphics card loads on a computer without one (2026-11-22, Qwen3.5-2B,
+  llama.cpp build 11515: saved with Vulkan, loaded by the processor alone
+  in 69 ms; the next request read 69 tokens, not 5,903, and took 3.7 s
+  instead of 51.7 s), though its numbers are not the processor's own, so
+  an answer can differ (a vignette of 30 instead of -30).
+
 - **AS-126 Help answers in the language the person wrote in (2026-11-22).**
   When the assistant calls `help` without `lang`, the app gives it the
   language of the person's request, found from the request's own words:
