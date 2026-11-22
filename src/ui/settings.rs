@@ -183,9 +183,7 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     }
     // AS-107: the short prompt.
     if let Some(v) = get("ASSISTANT", "PROMPT") {
-        tools.model.short_prompt = v == "short" || v == "tiny";
-        // AS-125: the tiny prompt is a short one without the glossary.
-        tools.model.tiny_prompt = v == "tiny";
+        tools.model.short_prompt = v == "short";
     }
     // The picture model (docs/requirements/assistant.md, AS-31).
     if let Some(v) = get("PICTURES", "PROVIDER").filter(|v| !v.is_empty()) {
@@ -651,9 +649,7 @@ pub fn serialize(
         "\n[ASSISTANT]\nPROVIDER={}\nURL={}\nMODEL={}\nKEY={}",
         m.provider, m.url, m.model, m.key
     );
-    if m.tiny_prompt {
-        s.push_str("PROMPT=tiny\n");
-    } else if m.short_prompt {
+    if m.short_prompt {
         s.push_str("PROMPT=short\n");
     }
     s.push_str("\n[KEYS]\n");
@@ -844,24 +840,6 @@ mod tests {
     }
 
     /// AS-107: the short prompt setting is kept, and only when it is on.
-    /// AS-125: PROMPT=tiny comes back, and it is a short prompt too.
-    #[test]
-    fn the_tiny_prompt_setting_comes_back() {
-        let p = OpParams::default();
-        let mut t = Tools::default();
-        t.model.short_prompt = true;
-        t.model.tiny_prompt = true;
-        let text = serialize(&t, &p, false, &[]);
-        assert_eq!(parse(&text)["ASSISTANT"]["PROMPT"], "tiny");
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("pixtorium.ini");
-        std::fs::write(&path, text).unwrap();
-        pin_for_test(path);
-        let mut back = Tools::default();
-        load(&mut back, &mut OpParams::default());
-        assert!(back.model.short_prompt && back.model.tiny_prompt);
-    }
-
     #[test]
     fn the_short_prompt_setting_comes_back() {
         let p = OpParams::default();

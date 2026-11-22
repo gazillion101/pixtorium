@@ -1323,18 +1323,11 @@ choice of model turns them off, and none needs them.
   wrong language although the person's language is in the request.
   A `lang` the caller gives is kept.
 
-- **AS-125 A tuned model can run on a tiny prompt (2026-11-22, context
-  distillation).** The short prompt (AS-107) is mostly a glossary of every
-  operation ("curves: Remaps tones through a curve…", about 180 of its 205
-  lines). A model tuned on Pixtorium's dialogs has learned the operations,
-  and their descriptions come from `list_operations` and `help` (AS-124)
-  when needed; so `PROMPT=tiny` is the short prompt without the glossary
-  (its rules and recipes kept, the tools as short), and a model tuned on
-  rows written with it is asked with it. On a computer without a graphics
-  card the prompt is read before the first word of an answer (about 119
-  tokens a second for the small model on four threads): the tiny prompt is
-  for that wait. `pixtorium --assistant-prompt tiny` prints it, as
-  `--assistant-prompt` prints the short one, for the training rows.
+- **AS-125 (withdrawn 2026-11-22).** A shorter prompt without the
+  operations' descriptions, for a tuned model, lost 14 points on the
+  held-out requests (73.5 % against 87.8 %); its one gain, a shorter wait
+  before the first answer on a computer without a graphics card, is had
+  by reading the prompt ahead of time instead (AS-127).
 
 - **AS-119 A folder's reply says what was made (2026-11-21).** `macro
   batch` answers with the settings the copies were made with, not only

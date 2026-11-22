@@ -17,18 +17,6 @@ thread_local! {
     /// Whether this thread's requests carry the short prompt (the
     /// `PROMPT=short` setting); each run is on a thread of its own.
     static ON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    /// AS-125: and whether it is the tiny one (`PROMPT=tiny`).
-    static TINY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-/// AS-125: sets whether this thread's short prompt is the tiny one.
-pub fn set_tiny(on: bool) {
-    TINY.with(|c| c.set(on));
-}
-
-/// AS-125: whether this thread's short prompt is the tiny one.
-pub fn tiny() -> bool {
-    TINY.with(|c| c.get())
 }
 
 /// Sets whether this thread's requests carry the short prompt.
@@ -98,11 +86,7 @@ pub fn system(can_generate: bool, eyes: Eyes) -> String {
         s.push_str(NO_GENERATING);
     }
     s.push_str(RECIPES);
-    // AS-125: a tuned model has learned the operations (list_operations and
-    // help give their descriptions).
-    if !tiny() {
-        s.push_str(&index());
-    }
+    s.push_str(&index());
     s
 }
 
@@ -168,15 +152,6 @@ fn names(v: &Value) -> Value {
 /// JSON, for this computer's finding models and no picture model (as the
 /// training runs have it): `{"system": ..., "tools": [{name, description,
 /// parameters}]}`.
-/// AS-125: [`dump`] of the tiny prompt.
-pub fn dump_tiny() -> String {
-    let was = tiny();
-    set_tiny(true);
-    let out = dump();
-    set_tiny(was);
-    out
-}
-
 pub fn dump() -> String {
     let defs = super::parse_tools(&json!({"tools": crate::mcp::tool_list()}));
     let eyes = Eyes::here();
@@ -374,26 +349,6 @@ mod tests {
                 .unwrap()
                 .contains_key("preset")
         );
-    }
-
-    /// AS-125: the tiny prompt is the short one without the operations'
-    /// glossary: the rules and recipes kept, the tools the same.
-    #[test]
-    fn the_tiny_prompt_leaves_out_the_glossary() {
-        let short: Value = serde_json::from_str(&dump()).unwrap();
-        let small: Value = serde_json::from_str(&dump_tiny()).unwrap();
-        let (s, t) = (
-            short["system"].as_str().unwrap(),
-            small["system"].as_str().unwrap(),
-        );
-        assert!(t.starts_with(SYSTEM) && t.contains(RECIPES.trim_end()));
-        assert!(
-            s.contains("curves: ") && !t.contains("curves: "),
-            "the glossary is out"
-        );
-        assert!(t.len() * 3 < s.len(), "{} of {}", t.len(), s.len());
-        assert_eq!(short["tools"], small["tools"]);
-        assert!(!tiny(), "dump_tiny leaves the thread as it was");
     }
 
     #[test]
