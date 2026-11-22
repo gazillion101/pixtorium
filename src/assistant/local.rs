@@ -977,10 +977,13 @@ pub fn prepare_prefix(
     port: u16,
     turns: &[super::provider::Turn],
     tools: &[super::provider::ToolDef],
-) {
+) -> bool {
     use std::hash::{Hash, Hasher};
+    // AS-128: one reading at a time (the start's and a request's).
+    static PREPARING: Mutex<()> = Mutex::new(());
+    let _one = PREPARING.lock();
     let Some(super::provider::Turn::System(system)) = turns.first() else {
-        return;
+        return false;
     };
     let mut h = std::collections::hash_map::DefaultHasher::new();
     system.hash(&mut h);
@@ -993,10 +996,10 @@ pub fn prepare_prefix(
             .is_some_and(|s| s.port == port && s.prepared == Some(wanted))
     };
     if shared().lock().map_or(true, |g| done(&g)) {
-        return;
+        return true;
     }
     let Some(dir) = super::prefix::dir() else {
-        return;
+        return false;
     };
     let root = format!("http://127.0.0.1:{port}");
     let mut call = |path: &str, body: Option<&serde_json::Value>| {
@@ -1017,6 +1020,62 @@ pub fn prepare_prefix(
         && s.port == port
     {
         s.prepared = Some(wanted);
+    }
+    matches!(
+        outcome,
+        super::prefix::Outcome::Loaded | super::prefix::Outcome::Saved
+    )
+}
+
+/// AS-128: the fingerprint of what the built-in model reads first on the
+/// short prompt: the prompt, its tools and the model's file.
+pub fn prompt_stamp() -> String {
+    use sha2::{Digest, Sha256};
+    let mut h = Sha256::new();
+    h.update(running_model().1[0].name.as_bytes());
+    h.update([0]);
+    h.update(super::short::dump().as_bytes());
+    h.finalize()[..16]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// AS-128: where the fingerprint of the last reading made is kept.
+fn stamp_file(dir: &Path) -> PathBuf {
+    dir.join("prepared.txt")
+}
+
+/// AS-128: whether the reading in `dir` was made for `stamp` (and is still
+/// there: removing the model removes the readings, not the fingerprint).
+pub fn prepared_for(dir: &Path, stamp: &str) -> bool {
+    let kept = std::fs::read_dir(dir).is_ok_and(|mut d| {
+        d.any(|e| e.is_ok_and(|e| e.file_name().to_string_lossy().ends_with(".bin")))
+    });
+    kept && std::fs::read_to_string(stamp_file(dir)).is_ok_and(|s| s.trim() == stamp)
+}
+
+/// AS-128: at the start, with the built-in model on the short prompt: when
+/// the prompt or the model is new, the model is started and reads and saves
+/// the prompt now, before the person asks. Nothing starts otherwise.
+pub fn warm_up() {
+    if !model_ready() || find_server().is_none() {
+        return;
+    }
+    let Some(dir) = super::prefix::dir() else {
+        return;
+    };
+    let stamp = prompt_stamp();
+    if prepared_for(&dir, &stamp) {
+        return;
+    }
+    let Ok(port) = ensure_running() else {
+        return;
+    };
+    let defs = super::parse_tools(&serde_json::json!({"tools": crate::mcp::tool_list()}));
+    let turns = [super::provider::Turn::System(super::short::system())];
+    if prepare_prefix(port, &turns, &super::short::fixed_tools(&defs)) {
+        let _ = std::fs::write(stamp_file(&dir), &stamp);
     }
 }
 
@@ -1206,6 +1265,22 @@ mod manager_tests {
 #[cfg(test)]
 mod removal_tests {
     use super::*;
+
+    /// AS-128: the start reads the prompt only when the last reading was
+    /// made for another prompt or model, or is gone.
+    #[test]
+    fn the_start_reads_a_new_prompt_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let stamp = prompt_stamp();
+        assert_eq!(stamp, prompt_stamp(), "the same on every start");
+        assert!(!prepared_for(dir.path(), &stamp), "nothing read yet");
+        std::fs::write(dir.path().join("abc.bin"), b"reading").unwrap();
+        std::fs::write(stamp_file(dir.path()), &stamp).unwrap();
+        assert!(prepared_for(dir.path(), &stamp));
+        assert!(!prepared_for(dir.path(), "another prompt"));
+        super::super::prefix::remove_all(dir.path(), None);
+        assert!(!prepared_for(dir.path(), &stamp), "the reading was removed");
+    }
 
     /// OM-30: removing deletes the files of a model only, and says how many
     /// bytes were freed.

@@ -1323,19 +1323,21 @@ choice of model turns them off, and none needs them.
   generate pictures), and the assistant says so. The full prompt for
   hosted models is unchanged.
 
-- **AS-128 The reading is ready before the first request (2026-11-22).**
-  PROPOSED, for the owner to choose: the one remaining full read of the
-  prompt (AS-109: once a release, about two minutes for the 4B on four
-  processor threads, a second on a graphics card) happens before the
-  person asks, either (a) in the background when Pixtorium starts after an
-  update and the built-in model is the assistant, or (b) by shipping the
-  reading made at release with the model's files (about 340 MB for the 4B,
-  new with each release whose prompt changes). A reading made on the
-  graphics card loads on a computer without one (2026-11-22, Qwen3.5-2B,
-  llama.cpp build 11515: saved with Vulkan, loaded by the processor alone
-  in 69 ms; the next request read 69 tokens, not 5,903, and took 3.7 s
-  instead of 51.7 s), though its numbers are not the processor's own, so
-  an answer can differ (a vignette of 30 instead of -30).
+- **AS-128 The reading is ready before the first request (2026-11-22,
+  owner: "a").** When Pixtorium starts with the built-in model as the
+  assistant on the short prompt, and the prompt or the model is not the
+  one last read (a new release, a new model: told by a fingerprint of the
+  prompt, its tools and the model's file, no server needed), the model is
+  started in the background and reads and saves the prompt (AS-109) before
+  the person asks: about two minutes for the 4B on four processor threads,
+  a second on a graphics card, once a release. Otherwise nothing starts:
+  the first request loads the saved reading in a fraction of a second, as
+  before. A request sent while the reading is made waits for it rather
+  than reading the prompt a second time. A reading is not shipped with the
+  model: it would be a download of about 340 MB at each release whose
+  prompt changes, to save that one read. (Measured 2026-11-22, Qwen3.5-2B,
+  llama.cpp build 11515: a reading made on the graphics card loads on the
+  processor alone in 69 ms, the next request then 3.7 s instead of 51.7 s.)
 
 - **AS-126 Help answers in the language the person wrote in (2026-11-22).**
   When the assistant calls `help` without `lang`, the app gives it the

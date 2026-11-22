@@ -1581,6 +1581,13 @@ impl App {
         let loaded = settings::load(&mut tools, &mut params);
         #[cfg(not(target_arch = "wasm32"))]
         crate::ai::device::set_wanted(tools.ai_gpu);
+        // AS-128: the built-in model reads a new prompt before it is asked.
+        #[cfg(not(target_arch = "wasm32"))]
+        if tools.model.provider == "local" && tools.model.short_prompt && !cfg!(test) {
+            let _ = std::thread::Builder::new()
+                .name("prompt reading".into())
+                .spawn(crate::assistant::local::warm_up);
+        }
         cc.egui_ctx.set_theme(tools.theme);
         // F-35: a monitor profile that cannot be read any more is dropped.
         if crate::formats::icc::set_monitor(&tools.monitor).is_err() {

@@ -520,7 +520,7 @@ impl Provider for Builtin {
     fn chat(&mut self, turns: &[Turn], tools: &[ToolDef]) -> Result<Reply, String> {
         let port = super::local::ensure_running()?;
         // AS-109: the fixed prompt is read once, not once a start.
-        super::local::prepare_prefix(port, turns, tools);
+        let _ = super::local::prepare_prefix(port, turns, tools);
         OpenAiCompatible {
             base_url: format!("http://127.0.0.1:{port}/v1"),
             // llama-server serves the one model it loaded.
