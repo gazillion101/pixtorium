@@ -329,6 +329,34 @@ fn raw(l: Lang, ctx: Option<&str>, s: &str) -> Option<&'static str> {
         .map(String::as_str)
 }
 
+/// AS-124: the text for the English `s` in `lang` (not the interface's
+/// language), as written in its language file, not shaped for drawing; the
+/// English when there is none.
+pub fn text_in(lang: Lang, s: &str) -> String {
+    match lang {
+        Lang::En | Lang::Pseudo => s.to_string(),
+        l => raw(l, None, s)
+            .or_else(|| raw(l, Some("operation"), s))
+            .map_or_else(|| s.to_string(), str::to_string),
+    }
+}
+
+/// [`text_in`] for an English text with a context (`msgctxt`).
+pub fn text_in_ctx(lang: Lang, ctx: &str, s: &str) -> String {
+    match lang {
+        Lang::En | Lang::Pseudo => s.to_string(),
+        l => raw(l, Some(ctx), s).map_or_else(|| s.to_string(), str::to_string),
+    }
+}
+
+/// [`text_in`] for a menu path ("Image › Adjust"), each part on its own.
+pub fn path_in(lang: Lang, s: &str) -> String {
+    s.split(" › ")
+        .map(|p| text_in(lang, p))
+        .collect::<Vec<_>>()
+        .join(" › ")
+}
+
 /// A line made of translated and filled-in parts, ready to draw: in
 /// Arabic, joined and in reading order (LC-13, LC-14); otherwise as it is.
 fn finish(text: String) -> String {

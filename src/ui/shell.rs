@@ -799,6 +799,40 @@ fn container(o: &Operation) -> String {
     .to_string()
 }
 
+/// AS-124: one thing the help knows about, from the command search: its
+/// English menu path (its title last), shortcut, the catalog operation it
+/// runs, what it does, and people's words for it (English; translated under
+/// "search words").
+pub struct HelpItem {
+    pub path: String,
+    pub shortcut: Option<&'static str>,
+    pub operation: Option<&'static str>,
+    pub description: &'static str,
+    pub words: &'static str,
+}
+
+/// AS-124: everything the command search finds, for the help.
+pub fn help_items() -> Vec<HelpItem> {
+    entries()
+        .iter()
+        .map(|e| {
+            let (shortcut, operation, description) = match e {
+                Entry::Cmd(_, cmd, key) => (*key, crate::ui::commands::op_of(*cmd), ""),
+                Entry::Op(o) | Entry::Variant(o, _) => (None, Some(o.name), o.description),
+                Entry::Layer(_, _, key, _) => (*key, None, ""),
+                _ => (None, None, ""),
+            };
+            HelpItem {
+                path: e.label_in(false),
+                shortcut,
+                operation,
+                description,
+                words: e.words(),
+            }
+        })
+        .collect()
+}
+
 fn entries() -> Vec<Entry> {
     let mut v = vec![
         Entry::Cmd(p_("File › New › New…").into(), Cmd::New, Some("Ctrl+N")),

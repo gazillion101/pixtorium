@@ -1287,6 +1287,29 @@ choice of model turns them off, and none needs them.
      still works, as before; the prompts name `convert_folder` for a
      folder.
 
+- **AS-124 Help comes from the app, not from memory (2026-11-22).** The
+  assistant answers two kinds of help (the owner: "I also wanted it to
+  provide help"; both):
+  1. *How to use Pixtorium* (where a command or effect is, its keyboard
+     shortcut, what it does and what its settings do): the tool `help
+     {question, lang}` looks the question up in the app's own words (every
+     menu with its commands and shortcuts, every operation with its menu
+     path, description and the help of its settings) in all nine
+     languages, and gives back up to five matches in the language asked
+     (`lang`; the interface's language when none): the title, the menu
+     path as the menus show it, the shortcut, what it does, and the
+     operation's name (to offer the edit or open its panel). Nothing
+     matching is said so, never guessed. The assistant answers from these
+     matches, never from memory, in the person's language, and offers to
+     do it or to open the panel.
+  2. *Photo advice* ("my photo looks flat, what should I do?"): answered
+     from the model's own knowledge in a few sentences, naming the
+     operations to use, and offering to do it; AS-55 holds (a question
+     changes nothing until the person asks).
+  A small model invents menu paths and shortcuts; with the lookup, the
+  knowledge stays in the app and the prompt can be short (the next
+  training round tunes the model on a short prompt, context distillation).
+
 - **AS-119 A folder's reply says what was made (2026-11-21).** `macro
   batch` answers with the settings the copies were made with, not only
   their number: the format, the size (the long side in pixels, the target

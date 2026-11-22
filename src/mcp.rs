@@ -1358,6 +1358,19 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
             Ok(vec![text(&Value::Array(rows).to_string())])
         }
         // AS-87: lessons the assistant teaches.
+        // AS-124: help from the app's own menus and operations.
+        "help" => {
+            let question = a
+                .get("question")
+                .and_then(Value::as_str)
+                .ok_or("help: give the `question`")?;
+            let lang = a
+                .get("lang")
+                .and_then(Value::as_str)
+                .and_then(crate::i18n::Lang::from_tag)
+                .unwrap_or_else(crate::i18n::current);
+            Ok(vec![text(&crate::help::answer(question, lang))])
+        }
         "lesson" => {
             use crate::engine::lessons;
             let which = || {
@@ -4068,6 +4081,11 @@ fn all_tools() -> Vec<Value> {
                    "tool": {"type": "string"},
                    "operation": {"type": "string"},
                    "parameters": {"type": "object"}}}}),
+        json!({"name": "help", "description": "How to use Pixtorium: where a command or an effect is (its menu path as the menus show it), its keyboard shortcut, what it does and what its settings do, looked up in the app itself, in the person's language. Answer such questions from what this gives back, never from memory, then offer to do it or to open its panel.",
+               "inputSchema": {"type": "object", "properties": {
+                   "question": {"type": "string", "description": "What to look up: the name of the thing, in a few words (crop, undo, layers, curves, red eye), in any language; English finds it in every language"},
+                   "lang": {"type": "string", "enum": ["en", "es", "ru", "fr", "de", "it", "ar", "zh-Hans", "ja"], "description": "The language to answer in (the person's); the interface's when left out"}},
+                   "required": ["question"]}}),
         json!({"name": "lesson", "description": "Lessons: the person wants to learn to fix a photo. list them; start one (opens a practice picture with that problem and says what to teach); check the person's result (whether the problem is fixed, and the measure).",
                "inputSchema": {"type": "object", "properties": {
                    "action": {"type": "string", "enum": ["list", "start", "check"]},

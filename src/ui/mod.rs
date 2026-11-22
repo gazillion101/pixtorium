@@ -57,7 +57,7 @@ pub mod pressure;
 mod provider_ui;
 mod session_ui;
 pub(crate) mod settings;
-mod shell;
+pub mod shell;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod spec_conformance;
 mod styles_ui;

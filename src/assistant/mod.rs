@@ -266,6 +266,10 @@ Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30
 - The person wants to learn ('teach me', 'a lesson', 'how do I fix ...' as a lesson): lesson {action: list}, then lesson {action: start, lesson} for the closest one, and teach as its reply says. A 'how do I' about their own picture is Guide me's way, without a lesson.\n\
 - Do only what was asked. When done, answer in one short sentence saying what you changed.";
 
+/// AS-124: help from the app, photo advice from what the model knows.
+#[cfg(not(target_arch = "wasm32"))]
+const HELP_LINE: &str = "- A question about using Pixtorium (where is X, how do I, what is the shortcut, what does this setting do): call help {question: the thing's name in a few words, lang: the person's language} and answer from what it gives back (the menu path, the shortcut), never from memory; then offer to do it or open its panel. Advice about a photo ('it looks flat, what should I do?'): answer from what you know in a few sentences, name the operations, and offer to do it.\n";
+
 /// AS-106: where the system prompt says what it cannot do.
 #[cfg(not(target_arch = "wasm32"))]
 const NOTHING_LINE: &str = "- What you cannot do,";
@@ -385,7 +389,7 @@ pub fn system_prompt(can_generate: bool, eyes: Eyes) -> String {
     {
         policy = policy.replace(
             NOTHING_LINE,
-            &format!("{PASSPORT_LINE}{STORE_LINE}{BATCH_LINE}{NOTHING_LINE}"),
+            &format!("{PASSPORT_LINE}{STORE_LINE}{BATCH_LINE}{HELP_LINE}{NOTHING_LINE}"),
         );
     }
     if eyes.words {
@@ -2686,6 +2690,50 @@ mod tests {
             "{refused}"
         );
         assert!(out.join("a.jpg").exists(), "the mended call ran");
+    }
+
+    /// AS-124: a question about using Pixtorium is looked up, not refused
+    /// (AS-55 refuses edits, not looking), and the lookup answers in the
+    /// person's language with the menu path and the shortcut.
+    #[test]
+    fn a_how_to_question_is_answered_from_the_help() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(40, 30, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![
+            call("help", json!({"question": "undo", "lang": "ja"})),
+            Reply {
+                text: "編集メニューから取り消せます（Ctrl+Z）。".into(),
+                calls: vec![],
+                ..Default::default()
+            },
+        ]);
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        run(
+            &mut model,
+            &mut history,
+            "元に戻すにはどうすればいいですか？",
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        let looked = history
+            .iter()
+            .find_map(|t| match t {
+                Turn::ToolResult { name, text, .. } if name == "help" => Some(text.clone()),
+                _ => None,
+            })
+            .expect("help was called");
+        assert!(looked.contains("Ctrl+Z"), "{looked}");
+        assert!(
+            looked.contains(&crate::i18n::path_in(crate::i18n::Lang::Ja, "Edit › Undo")),
+            "{looked}"
+        );
+        assert!(!looked.contains("Not done"), "{looked}");
     }
 
     /// AS-45: a model that answers right after a failed call is sent back to

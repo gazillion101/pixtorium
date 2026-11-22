@@ -47,7 +47,8 @@ pub const RECIPES: &str = "Recipes:\n\
 - Warmer or cooler: white_balance {method: manual, temperature: 30 or -30}. Brighter or darker: light {exposure: 0.5 or -0.5}. A color: color_balance. More colorful: vibrance. Tilted: straighten {auto: true}. Upside down: flip {axis: vertical}.\n\
 - Every request ends with [State of ...]: the picture's History numbered, oldest first, and the selection in force. Read 'undo X' and 'keep Y' from it; undo {to: \"<step>\"} goes back to before a step by its name.\n\
 - 'More', 'less' and 'undo that' are about the newest change; when the request has a line [Since your last reply the person did: ...], that change is the newest of those steps, made by the person themselves.\n\
-- A passport photo: passport_photo. Will a store accept it: marketplace_check. A style: looks {action: apply, name}. Every picture in a folder: one convert_folder {from, to, ...} call.\n";
+- A passport photo: passport_photo. Will a store accept it: marketplace_check. A style: looks {action: apply, name}. Every picture in a folder: one convert_folder {from, to, ...} call.\n\
+- How to use Pixtorium (where is X, how do I, a shortcut): help {question: the thing's name, lang}, answer from it, never from memory. Photo advice: answer from what you know and offer the edit.\n";
 
 /// AS-99: with the finding models, things are selected by their words.
 pub const WORDS: &str =

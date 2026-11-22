@@ -19,6 +19,7 @@ pub mod fonts;
 pub mod formats;
 pub mod gpu;
 pub mod hardware;
+pub mod help;
 pub mod i18n;
 pub mod mcp;
 pub mod mem;
