@@ -798,6 +798,7 @@ impl Assist {
         let mut history = std::mem::take(&mut self.history);
         let mut provider = make_provider(settings);
         let short = settings.short_prompt;
+        let tiny = settings.tiny_prompt;
         let generator = crate::assistant::provider::make_generator(settings);
         let guided = self.guided;
         let to_editor = self.tx.clone();
@@ -827,6 +828,7 @@ impl Assist {
                 };
                 // AS-107: on this thread, the run's prompt.
                 crate::assistant::short::set(short);
+                crate::assistant::short::set_tiny(tiny);
                 if let Some(note) = provider.prepare() {
                     report(Step::Said(note));
                 }

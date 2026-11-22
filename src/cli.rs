@@ -11,9 +11,9 @@ Opens the pictures given, each in its own tab.
 Options:
       --agents         let AI agents edit the open pictures (MCP on 127.0.0.1)
       --driver PORT    serve the GUI driver for automated testing (default 8738)
-      --assistant-prompt
-                       print the short prompt and tools (PROMPT=short) as
-                       JSON, and exit
+      --assistant-prompt [tiny]
+                       print the short prompt and tools (PROMPT=short), or
+                       the tiny one (PROMPT=tiny), as JSON, and exit
   -V, --version        print the version and exit
   -h, --help           print this help and exit";
 
@@ -62,7 +62,13 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
             "-V" | "--version" => return Ok(Command::Print(version())),
             // AS-107: what a tuned model is sent, for its training data.
             "--assistant-prompt" => {
-                return Ok(Command::Print(crate::assistant::short::dump()));
+                // AS-125: `--assistant-prompt tiny` prints the tiny one.
+                let tiny = args.next().is_some_and(|a| a == "tiny");
+                return Ok(Command::Print(if tiny {
+                    crate::assistant::short::dump_tiny()
+                } else {
+                    crate::assistant::short::dump()
+                }));
             }
             _ => {
                 return Err(format!("pixtorium: unknown option `{text}`\n\n{USAGE}"));
@@ -120,6 +126,17 @@ mod tests {
         }
         match p(&["--assistant-prompt"]) {
             Ok(Command::Print(t)) => assert!(t.contains("\"system\"") && t.contains("\"apply\"")),
+            other => panic!("{other:?}"),
+        }
+        // AS-125: the tiny prompt, without the operations' glossary.
+        match (
+            p(&["--assistant-prompt"]),
+            p(&["--assistant-prompt", "tiny"]),
+        ) {
+            (Ok(Command::Print(short)), Ok(Command::Print(tiny))) => {
+                assert!(short.contains("curves: ") && !tiny.contains("curves: "));
+                assert!(tiny.contains("\"apply\"") && tiny.len() < short.len());
+            }
             other => panic!("{other:?}"),
         }
         for flag in ["-V", "--version"] {

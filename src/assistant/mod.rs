@@ -60,6 +60,8 @@ pub struct ModelSettings {
     pub picture_saved: std::collections::BTreeMap<String, String>,
     /// AS-107: requests carry the short prompt.
     pub short_prompt: bool,
+    /// AS-125: the short prompt without the operations' glossary.
+    pub tiny_prompt: bool,
 }
 
 impl ModelSettings {
@@ -160,6 +162,7 @@ impl Default for ModelSettings {
             picture_model: picture::DEFAULT_MODEL.into(),
             picture_saved: Default::default(),
             short_prompt: false,
+            tiny_prompt: false,
         }
     }
 }
