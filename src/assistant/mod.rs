@@ -1375,6 +1375,7 @@ fn run_turn(
                     &reply.text,
                 )
                 .or_else(|| scope_nudge(&policy.record, &targets, &reply.text))
+                .or_else(|| polite_nudge(polite, &policy.record))
             {
                 nudged = true;
                 history.push(Turn::User(words));
@@ -1831,6 +1832,14 @@ const PARTS: [(&str, &[&str]); 7] = [
         ],
     ),
 ];
+
+/// AS-130: what to say, once, to an answer to a polite request for a change
+/// when nothing was changed ("yes, that is possible: raise the warmth").
+pub(crate) fn polite_nudge(polite: bool, record: &[String]) -> Option<String> {
+    (polite && record.is_empty()).then(|| {
+        "The person asked you to make this change (a polite request, not a question about how): nothing in the picture has changed yet. Make it now, then say in a sentence what you did.".to_string()
+    })
+}
 
 /// AS-114: what to say, once, to an answer that claims a change to a part
 /// of the picture no step of this run touched ("I brightened the clothes"
@@ -3687,6 +3696,19 @@ mod tests {
                 "{p}"
             );
         }
+    }
+
+    /// AS-130: an answer to a polite request that changed nothing is sent
+    /// back once; one after a change, or to anything else, is not.
+    #[test]
+    fn an_answer_to_a_polite_request_that_changed_nothing_is_sent_back() {
+        let asked =
+            polite::is_polite_request("Подскажите, можно ли сделать фото теплее, пожалуйста?");
+        assert!(asked);
+        let n = polite_nudge(asked, &[]).unwrap();
+        assert!(n.contains("Make it now"), "{n}");
+        assert!(polite_nudge(asked, &["White balance".to_string()]).is_none());
+        assert!(polite_nudge(polite::is_polite_request("How do I make it warmer?"), &[]).is_none());
     }
 
     /// AS-114: an answer that claims a change to a part no step of the run
