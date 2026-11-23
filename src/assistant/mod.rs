@@ -18,6 +18,7 @@ pub mod local;
 pub mod paths;
 pub mod picture;
 pub mod policy;
+pub mod polite;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod prefix;
 pub mod presets;
@@ -606,6 +607,10 @@ pub const NEEDS_FOCUS: &str = "Not done: Lens blur needs `focus: [[x, y]]`, the 
 /// AS-55: a request that asks for information, by how it begins. "Can you
 /// make it brighter?" is a request and is not one of these.
 pub fn is_question(prompt: &str) -> bool {
+    // AS-130: "is it possible to make it warmer?" asks for the change.
+    if polite::is_polite_request(prompt) {
+        return false;
+    }
     let p = prompt.trim().to_lowercase();
     // The same, in the languages people write to it in (the prompt asks the
     // model to answer in them): Russian, German, French, Spanish.
@@ -1268,6 +1273,8 @@ fn run_turn(
 ) -> Result<String, String> {
     // AS-126: the language the person wrote in, for a help call without one.
     let written_in = language::of(prompt);
+    // AS-130: a polite request for a change, not a question about how.
+    let polite = polite::is_polite_request(prompt);
     let prompt = if guided {
         format!("{GUIDED}\n{prompt}")
     } else {
@@ -1475,6 +1482,11 @@ fn run_turn(
                         ..Default::default()
                     },
                 };
+                // AS-130: help called for a polite request: the change is
+                // what was asked for.
+                if name == "help" && !o.error && polite {
+                    o.text.push_str(polite::DO_IT);
+                }
                 // AS-121: a folder call that lost its folders gets the paths
                 // the person wrote.
                 #[cfg(not(target_arch = "wasm32"))]

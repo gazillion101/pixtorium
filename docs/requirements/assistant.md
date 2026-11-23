@@ -1339,6 +1339,23 @@ choice of model turns them off, and none needs them.
   llama.cpp build 11515: a reading made on the graphics card loads on the
   processor alone in 69 ms, the next request then 3.7 s instead of 51.7 s.)
 
+- **AS-130 The editor tells a polite request from a how-to question
+  (2026-11-22).** The prompt's rule (AS-129) did not change what a tuned
+  model does, nor did 520 training dialogs of polite requests made (c4p:
+  it still looked up 17 of 191 held-out requests, c4h 11, c4d 6). So the
+  editor says it, as it does for an unknown argument (AS-108): a request
+  with a polite form in any of the nine languages ("could you", "is it
+  possible", "would you mind", "please"; "podría", "pourriez-vous",
+  "könnten Sie", "potrebbe", "можно ли", "هل يمكنك", "能否", "していただけ"…)
+  and no word asking how ("how", "where", "what does"; "cómo", "comment",
+  "wie", "как", "كيف", "怎么", "どうやって"…) is a polite request. Then:
+  1. A `help` call for it is answered as usual, with a line added: the
+     person asked for the change; make it now with that operation and say
+     what was done.
+  2. It is not a question (AS-55): an edit for it is not refused. ("Is it
+     possible to make it warmer?" began like a question, "is it", and its
+     edit was refused.)
+
 - **AS-129 A polite request is a request (2026-11-22).** "Could you
   straighten the horizon?", "is it possible to make it warmer?", "can you
   add a white border?", in any language, ask for the change: the assistant
