@@ -269,7 +269,7 @@ Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30
 
 /// AS-124: help from the app, photo advice from what the model knows.
 #[cfg(not(target_arch = "wasm32"))]
-const HELP_LINE: &str = "- A question about using Pixtorium (where is X, how do I, what is the shortcut, what does this setting do): call help {question: the thing's name in a few words, lang: the person's language} and answer from what it gives back (the menu path, the shortcut), never from memory; then offer to do it or open its panel. Advice about a photo ('it looks flat, what should I do?'): answer from what you know in a few sentences, name the operations, and offer to do it.\n";
+const HELP_LINE: &str = "- A question about using Pixtorium (where is X, how do I, what is the shortcut, what does this setting do): call help {question: the thing's name in a few words, lang: the person's language} and answer from what it gives back (the menu path, the shortcut), never from memory; then offer to do it or open its panel. Advice about a photo ('it looks flat, what should I do?'): answer from what you know in a few sentences, name the operations, and offer to do it. A request for a change put politely as a question ('could you straighten the horizon?', 'is it possible to make it warmer?', 'can you add a white border?', in any language) is a request: make the change; it is not a question about using Pixtorium.\n";
 
 /// AS-106: where the system prompt says what it cannot do.
 #[cfg(not(target_arch = "wasm32"))]

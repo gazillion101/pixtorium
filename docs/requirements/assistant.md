@@ -1339,6 +1339,16 @@ choice of model turns them off, and none needs them.
   llama.cpp build 11515: a reading made on the graphics card loads on the
   processor alone in 69 ms, the next request then 3.7 s instead of 51.7 s.)
 
+- **AS-129 A polite request is a request (2026-11-22).** "Could you
+  straighten the horizon?", "is it possible to make it warmer?", "can you
+  add a white border?", in any language, ask for the change: the assistant
+  makes it, as AS-55 already lets it ("can you make it brighter?" is a
+  request). Only a question about using Pixtorium ("how do I…", "where
+  is…", "what does … do") goes to `help` (AS-124). Both prompts say so. A
+  model tuned with the help dialogs answered such polite requests with
+  the menu path instead (2026-11-22, c4h: 32 of its 90 failures on the
+  held-out requests, nearly all the polite variant).
+
 - **AS-126 Help answers in the language the person wrote in (2026-11-22).**
   When the assistant calls `help` without `lang`, the app gives it the
   language of the person's request, found from the request's own words:
