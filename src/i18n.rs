@@ -337,6 +337,8 @@ pub fn text_in(lang: Lang, s: &str) -> String {
         Lang::En | Lang::Pseudo => s.to_string(),
         l => raw(l, None, s)
             .or_else(|| raw(l, Some("operation"), s))
+            // AS-131: a choice shown as a menu command (Smart tune's kinds).
+            .or_else(|| raw(l, Some("choice"), s))
             .map_or_else(|| s.to_string(), str::to_string),
     }
 }

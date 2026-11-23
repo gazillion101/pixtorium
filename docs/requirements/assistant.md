@@ -1339,6 +1339,19 @@ choice of model turns them off, and none needs them.
   llama.cpp build 11515: a reading made on the graphics card loads on the
   processor alone in 69 ms, the next request then 3.7 s instead of 51.7 s.)
 
+- **AS-131 Help looks up the person's words too (2026-11-23).** A small
+  model often looks up a vague word ("mask", "light", "paste") for what
+  the person named ("a clipping mask", "dodge and burn", "a new image from
+  the clipboard"), and the help finds that word, not the thing (c4p: 36
+  of its 261 how-to answers missed the thing, every one after a `help`
+  call; deepseek-flash looked up the exact name and missed 11). So `help`
+  takes the person's own words as `request`, which the assistant fills
+  in (the model is not shown it), and gives the matches of both in turn:
+  the first of the model's, the first of the person's, the second of
+  each, every entry once, up to five. A menu command that is a choice of
+  an operation (Smart tune's "Inside flash") is shown in the person's
+  language as the choice is ("Flash en intérieur"), not in English.
+
 - **AS-130 The editor tells a polite request from a how-to question
   (2026-11-22).** The prompt's rule (AS-129) did not change what a tuned
   model does, nor did 520 training dialogs of polite requests made (c4p:

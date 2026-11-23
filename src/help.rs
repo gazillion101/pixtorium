@@ -216,7 +216,28 @@ pub fn search(question: &str, n: usize) -> Vec<Entry> {
 
 /// The answer the `help` tool gives: the matches in `lang`, as lines.
 pub fn answer(question: &str, lang: Lang) -> String {
-    let found = search(question, 5);
+    answer_with(question, None, lang)
+}
+
+/// AS-131: the matches of the model's `question` and of the person's own
+/// `request`, taken in turn (the first of each, then the second...), each
+/// once, up to five: a small model often looks up a vague word ("mask" for
+/// a clipping mask), and the person's words find what they asked about.
+pub fn answer_with(question: &str, request: Option<&str>, lang: Lang) -> String {
+    let mut found = search(question, 5);
+    if let Some(r) = request.filter(|r| !r.trim().is_empty()) {
+        let theirs = search(r, 3);
+        let mut merged: Vec<Entry> = Vec::new();
+        for k in 0..found.len().max(theirs.len()) {
+            for e in [found.get(k), theirs.get(k)].into_iter().flatten() {
+                if !merged.iter().any(|m| m.path == e.path) {
+                    merged.push(e.clone());
+                }
+            }
+        }
+        merged.truncate(5);
+        found = merged;
+    }
     if found.is_empty() {
         return "help: nothing in Pixtorium's menus or operations matches that. Say so; do not guess a menu or a shortcut. (A question about photography is answered from what you know.)".into();
     }
@@ -259,6 +280,38 @@ pub fn answer(question: &str, lang: Lang) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// AS-131: a vague word from the model and the person's own words:
+    /// the thing they asked about is among the matches.
+    #[test]
+    fn help_looks_up_the_persons_words_too() {
+        let alone = answer("mask", Lang::De);
+        let both = answer_with(
+            "mask",
+            Some("Wie erstelle oder hebe ich eine Schnittmaske auf?"),
+            Lang::De,
+        );
+        assert!(both.contains("Ctrl+Alt+G"), "{both}");
+        assert!(both.lines().count() <= 6, "{both}");
+        // Each entry once.
+        let paths: Vec<&str> = both
+            .lines()
+            .skip(1)
+            .filter_map(|l| l.split(" — ").nth(1))
+            .collect();
+        let mut unique = paths.clone();
+        unique.dedup();
+        assert_eq!(paths.len(), unique.len());
+        // Without the person's words, the answer is as before.
+        assert_eq!(answer_with("mask", None, Lang::De), alone);
+    }
+
+    /// AS-131: a choice shown as a menu command is in the person's language.
+    #[test]
+    fn a_choice_in_a_menu_path_is_translated() {
+        let fr = crate::i18n::path_in(Lang::Fr, "Adjust › Smart tune › Inside flash");
+        assert!(fr.ends_with("Flash en intérieur"), "{fr}");
+    }
 
     fn titles(q: &str) -> Vec<String> {
         search(q, 5).into_iter().map(|e| e.path).collect()

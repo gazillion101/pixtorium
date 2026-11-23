@@ -347,6 +347,15 @@ pub fn model_tools(defs: &[ToolDef], can_generate: bool, eyes: Eyes) -> Vec<Tool
         .filter(|d| eyes.words || !matches!(d.name.as_str(), "find" | "describe"))
         .filter(|d| eyes.text || d.name != "read_text")
         .cloned()
+        // AS-131: help's `request` is the editor's to fill in.
+        .map(|mut d| {
+            if d.name == "help"
+                && let Some(p) = d.schema["properties"].as_object_mut()
+            {
+                p.remove("request");
+            }
+            d
+        })
         .collect();
     if can_generate {
         t.push(ToolDef {
@@ -1242,12 +1251,26 @@ fn left_by_last_reply(history: &[Turn]) -> Option<&Seen> {
 }
 
 /// AS-126: a `help` call without `lang` answers in the language the request
-/// was written in, when that can be told; a given `lang` is kept.
+/// was written in, when that can be told; a given `lang` is kept. AS-131:
+/// the person's words go with it, looked up too.
 pub fn help_in_their_language(
     name: &str,
     mut args: Value,
     written_in: Option<crate::i18n::Lang>,
+    request: &str,
 ) -> Value {
+    if name == "help"
+        && let Some(a) = args.as_object_mut()
+    {
+        let words: Vec<&str> = request
+            .lines()
+            .filter(|l| !l.trim_start().starts_with('['))
+            .collect();
+        let words = words.join(" ");
+        if !words.trim().is_empty() {
+            a.insert("request".into(), Value::String(words.trim().to_string()));
+        }
+    }
     if name == "help"
         && let (Some(lang), Some(a)) = (written_in, args.as_object_mut())
         && a.get("lang")
@@ -1468,7 +1491,7 @@ fn run_turn(
                 } else {
                     (call.name.clone(), call.arguments.clone())
                 };
-                let args = help_in_their_language(&name, args, written_in);
+                let args = help_in_their_language(&name, args, written_in, prompt);
                 report(Step::Calling(name.clone(), summary(&args)));
                 let mut o = match rpc(
                     mcp,
@@ -2018,14 +2041,37 @@ mod tests {
     fn help_answers_in_the_language_of_the_request() {
         use crate::i18n::Lang;
         let fr = language::of("Comment dissocier des calques ?");
-        let got = help_in_their_language("help", json!({"question": "ungroup"}), fr);
+        let got = help_in_their_language("help", json!({"question": "ungroup"}), fr, "");
         assert_eq!(got["lang"], "fr");
-        let kept = help_in_their_language("help", json!({"question": "ungroup", "lang": "de"}), fr);
+        let kept =
+            help_in_their_language("help", json!({"question": "ungroup", "lang": "de"}), fr, "");
         assert_eq!(kept["lang"], "de");
-        let unknown = help_in_their_language("help", json!({"question": "ungroup"}), None);
+        let unknown = help_in_their_language("help", json!({"question": "ungroup"}), None, "");
         assert!(unknown.get("lang").is_none());
-        let other = help_in_their_language("apply", json!({"operation": "blur"}), Some(Lang::Ja));
+        let other = help_in_their_language(
+            "apply",
+            json!({"operation": "blur"}),
+            Some(Lang::Ja),
+            "make it blurry",
+        );
         assert!(other.get("lang").is_none());
+        // AS-131: the person's words go with a help call, not the editor's
+        // notes; the model is not shown the argument.
+        let asked = help_in_their_language(
+            "help",
+            json!({"question": "mask"}),
+            fr,
+            "Comment créer un masque d'écrêtage ?\n[State of \"a\": nothing]",
+        );
+        assert_eq!(asked["request"], "Comment créer un masque d'écrêtage ?");
+        assert!(other.get("request").is_none());
+        let defs = parse_tools(&json!({"tools": crate::mcp::tool_list()}));
+        let help = model_tools(&defs, false, Eyes::default())
+            .into_iter()
+            .find(|t| t.name == "help")
+            .unwrap();
+        assert!(help.schema["properties"].get("request").is_none());
+        assert!(help.schema["properties"].get("question").is_some());
     }
     use crate::core::Image;
 
