@@ -9,9 +9,10 @@
   <meta name="description" content="The Pixtorium image editor, free in your browser. About it: https://pixtorium.com/">
   <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="https://pixtorium.com/app/">
-  <link data-trunk rel="rust" data-bin="pixtorium" data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue">
+  <!-- wasm-opt 123 crashes at -Oz/-Os on these modules (since 2026-11-21); -O1 is about 7 % larger. Back to "z" when a newer wasm-opt or a reshaped function lets it through. -->
+  <link data-trunk rel="rust" data-bin="pixtorium" data-wasm-opt="1" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue">
   <!-- W-24 (#438): the Web Worker that runs operations off the page. -->
-  <link data-trunk rel="rust" data-bin="pixtorium-worker" data-type="worker" data-loader-shim data-wasm-opt="z" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue">
+  <link data-trunk rel="rust" data-bin="pixtorium-worker" data-type="worker" data-loader-shim data-wasm-opt="1" data-wasm-opt-params="--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue">
   <link data-trunk rel="icon" href="assets/appicon/icon_64.png">
   <link data-trunk rel="copy-file" href="web/recover.js">
   <link data-trunk rel="copy-file" href="web/fit.js">
