@@ -173,7 +173,7 @@ mod tests {
         assert_eq!(found.len(), 2, "{found:?}");
         assert_eq!(found[1].path, to);
         // Not a path: a slash inside a word, a fraction, a URL's double slash.
-        assert!(in_request("make it 3/4 and see http://x.org/a or and/or").is_empty());
+        assert!(in_request("make it 3/4 and see http://site.example/a or and/or").is_empty());
         assert_eq!(hint("no paths here"), None);
         let h = hint(&req).unwrap();
         assert!(h.contains(&format!("`{from}` (an existing folder)")), "{h}");
