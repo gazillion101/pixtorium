@@ -14,6 +14,7 @@ pub mod grammar;
 pub mod language;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod local;
+pub mod measure;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod paths;
 pub mod picture;
@@ -273,7 +274,6 @@ Examples: warmer -> white_balance {method: manual, temperature: 30} (cooler: -30
 const HELP_LINE: &str = "- A question about using Pixtorium (where is X, how do I, what is the shortcut, what does this setting do): call help {question: the thing's name in a few words, lang: the person's language} and answer from what it gives back (the menu path, the shortcut), never from memory; then offer to do it or open its panel. Advice about a photo ('it looks flat, what should I do?'): answer from what you know in a few sentences, name the operations, and offer to do it. A request for a change put politely as a question ('could you straighten the horizon?', 'is it possible to make it warmer?', 'can you add a white border?', in any language) is a request: make the change; it is not a question about using Pixtorium.\n";
 
 /// AS-106: where the system prompt says what it cannot do.
-#[cfg(not(target_arch = "wasm32"))]
 const NOTHING_LINE: &str = "- What you cannot do,";
 
 /// #614: a passport photo is one call, then the file's size.
@@ -395,6 +395,8 @@ pub const PARTS_LINE: &str = "- Hair, skin, a face's skin, clothes or accessorie
 /// is not set up.
 pub fn system_prompt(can_generate: bool, eyes: Eyes) -> String {
     let mut policy = SYSTEM.to_string();
+    // AS-133: the measured line, for questions only.
+    policy = policy.replace(NOTHING_LINE, &format!("{MEASURE_LINE}{NOTHING_LINE}"));
     // AS-106: a folder of pictures (the desktop has folders).
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -671,6 +673,9 @@ fn changes_picture(tool: &str) -> bool {
         "apply" | "layer" | "looks" | "generate" | "remove_object" | "paste" | "save_image"
     ) || crate::engine::catalog::find(tool).is_some()
 }
+
+/// AS-133: what the measured line in the editor's notes is for.
+pub const MEASURE_LINE: &str = "- Every request ends with a [Measured: ...] line (brightness, color, noise, tilt): use it to answer whether the picture is too dark or bright, has a cast, grain or a tilt. A request to change something is done as asked, whatever the line says.\n";
 
 /// AS-132: the longest side of the view the built-in model gets with each
 /// request.
@@ -1736,7 +1741,13 @@ pub(crate) fn state_note(image_info: &str) -> String {
         (Some(n), Some(a)) if n > 1 => format!(" Active layer: {} of {n}.", a + 1),
         _ => String::new(),
     };
-    format!("\n[State of \"{id}\": History, oldest first: {history}.{selection}{layer}]")
+    // AS-133: what the editor measured of the picture.
+    let measured = if v["measured"].is_object() {
+        measure::line(&v["measured"])
+    } else {
+        String::new()
+    };
+    format!("\n[State of \"{id}\": History, oldest first: {history}.{selection}{layer}]{measured}")
 }
 
 /// AS-45, AS-49: what to say, once, to a model that answers right after a
@@ -3769,6 +3780,22 @@ mod tests {
                 "{p}"
             );
         }
+    }
+
+    /// AS-133: the notes carry what the editor measured of the picture.
+    #[test]
+    fn the_notes_carry_the_measurements() {
+        let m = measure::measure(&crate::core::Image::new(40, 30, [20, 20, 20]));
+        let info = json!({"image": "a", "history": [], "measured": m}).to_string();
+        let note = state_note(&info);
+        assert!(
+            note.contains("[Measured, for questions about the picture"),
+            "{note}"
+        );
+        assert!(note.contains("brightness 8 % average"), "{note}");
+        assert!(
+            !state_note(&json!({"image": "a", "history": []}).to_string()).contains("Measured")
+        );
     }
 
     /// AS-130: an answer to a polite request that changed nothing is sent

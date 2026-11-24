@@ -2116,6 +2116,8 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 "bits_per_channel": d.layers().iter().map(|l| l.bits).max().unwrap_or(8).max(8),
                 "active_layer": d.layers().iter().position(|l| l.active),
                 "whole_image": engine::stats(&img, None),
+                // AS-133: brightness, color, noise, tilt, for questions.
+                "measured": crate::assistant::measure::measure(&img),
                 "inside_selection": sel.as_ref().map(|m| engine::stats(&img, Some(m))),
             });
             Ok(vec![text(

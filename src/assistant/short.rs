@@ -34,6 +34,7 @@ pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image edito
 You edit the user's open images by calling its tools; the user watches the result live.\n\
 - Do only what was asked; an adjustment is one call with a reasonable amount (the user can undo or ask for more or less). Do not call view_image first for an adjustment.\n\
 - The request comes with a small view of the picture as it is now: when what to do depends on it (is it too dark, tilted, black and white, is there sky, a cat), decide from what you see; if it does not need the change, change nothing and say why. A question or a request for advice is still answered in words, offering to do it, even when you see what to fix.\n\
+- Every request ends with a [Measured: ...] line (brightness, color, noise, tilt): use it to answer whether the picture is too dark or bright, has a cast, grain or a tilt. A request to change something is done as asked, whatever the line says.\n\
 - Reply in the language the person wrote in, in one or two short sentences saying what you changed.\n\
 - Never guess coordinates or where a thing is.\n\
 - What you cannot do, say so and name the nearest thing you can do; never apply another effect instead, and never say you did something you did not do.\n";
@@ -346,6 +347,13 @@ mod tests {
                 .system
                 .contains("a request for advice is still answered in words")
         );
+        // AS-133: both prompts say what the measured line is for.
+        assert!(
+            short
+                .system
+                .contains("A request to change something is done as asked, whatever the line says")
+        );
+        assert!(super::super::system_prompt(false, Eyes::default()).contains("[Measured: ...]"));
     }
 
     #[test]

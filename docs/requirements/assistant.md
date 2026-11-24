@@ -1339,6 +1339,29 @@ choice of model turns them off, and none needs them.
   llama.cpp build 11515: a reading made on the graphics card loads on the
   processor alone in 69 ms, the next request then 3.7 s instead of 51.7 s.)
 
+- **AS-133 The editor measures the picture for questions about it
+  (2026-11-24, owner: "I like your suggestion", on the condition that it
+  does not get in the way of commands).** Seeing a small view, the tuned
+  model learned what is in a picture (a cat, sky, black and white: 58 to 80
+  % of the fine pictures left alone) but not its quality (too dark, too
+  bright, a cast, grain, a tilt: 0 to 4 %, c4v). So the editor measures and
+  says it, in the notes of every request, after the state: the average
+  brightness and where the brightest tenth begins (a darkened photo has
+  nothing bright), the share blown out and black, the color of the
+  brightest parts (a cast shows in what should be near white), how much
+  color there is, the noise (on a full-resolution square at the center) and
+  the tilt of the long straight lines (as Straighten finds it), each with
+  what is usual for a photograph beside it. They are measurements, not
+  verdicts: the line and both prompts say that a request to change
+  something is done as asked, whatever it says, and that the line answers
+  questions (is it too dark, whether it is tilted). `image_info` returns
+  the numbers as `measured`. Calibrated on the sight pictures (2026-11-24):
+  the brightest tenth begins at 36 to 55 % on pictures darkened 1.7 stops,
+  61 to 93 % on the originals; 8 to 38 % blown out at 1.5 stops brighter, 0
+  to 4 % on the originals; noise 15 to 18 with grain added, 1 to 7 without;
+  the brightest parts' warmth -63 to -26 with a blue cast, 13 to 46 with a
+  yellow one, -29 to 7 on the originals (a large blue sky reads cool).
+
 - **AS-132 The built-in model sees the picture with the request
   (2026-11-23, owner: "a must have change").** With the short prompt (the
   built-in model), every request comes with a small view of the current
