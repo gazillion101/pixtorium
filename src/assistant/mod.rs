@@ -672,6 +672,13 @@ fn changes_picture(tool: &str) -> bool {
     ) || crate::engine::catalog::find(tool).is_some()
 }
 
+/// AS-132: the longest side of the view the built-in model gets with each
+/// request.
+pub const GLANCE: u32 = 384;
+
+/// AS-132: what the view the request comes with is.
+pub const GLANCE_CAPTION: &str = "The picture as it is now (a small view):";
+
 /// AS-52: files are the person's: the assistant saves only when asked to
 /// save or export (it once wrote `for_email.jpg` into the working folder
 /// for "make it smaller for email", never rotated the picture it said it
@@ -1354,6 +1361,26 @@ fn run_turn(
         truncate(&state, 2000),
         state_note(&info)
     )));
+    // AS-132: the built-in model sees the picture with the request, small.
+    if short {
+        let view = rpc(
+            mcp,
+            4,
+            "tools/call",
+            json!({"name": "view_image", "arguments": {"max_size": GLANCE}}),
+        )
+        .map(|r| outcome(&r));
+        if let Ok(o) = view
+            && !o.error
+        {
+            for p in o.pictures {
+                history.push(Turn::UserImage {
+                    caption: GLANCE_CAPTION.into(),
+                    png_base64: p,
+                });
+            }
+        }
+    }
     let mut policy = Policy::default();
     let mut repeats = Repeats::default();
     let mut selected = None;

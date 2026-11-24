@@ -32,7 +32,8 @@ pub fn on() -> bool {
 /// The policy.
 pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image editor. \
 You edit the user's open images by calling its tools; the user watches the result live.\n\
-- Do only what was asked; an adjustment is one call with a reasonable amount (the user can undo or ask for more or less). Do not look at the picture first for an adjustment.\n\
+- Do only what was asked; an adjustment is one call with a reasonable amount (the user can undo or ask for more or less). Do not call view_image first for an adjustment.\n\
+- The request comes with a small view of the picture as it is now: when what to do depends on it (is it too dark, tilted, black and white, is there sky, a cat), decide from what you see; if it does not need the change, change nothing and say why.\n\
 - Reply in the language the person wrote in, in one or two short sentences saying what you changed.\n\
 - Never guess coordinates or where a thing is.\n\
 - What you cannot do, say so and name the nearest thing you can do; never apply another effect instead, and never say you did something you did not do.\n";
@@ -277,6 +278,8 @@ mod tests {
     struct Seen {
         system: String,
         tools: Vec<ToolDef>,
+        /// AS-132: the pictures the request came with.
+        glances: usize,
     }
 
     impl super::super::provider::Provider for Seen {
@@ -289,6 +292,10 @@ mod tests {
                 self.system = s.clone();
             }
             self.tools = tools.to_vec();
+            self.glances = turns
+                .iter()
+                .filter(|t| matches!(t, super::super::provider::Turn::UserImage { .. }))
+                .count();
             Ok(super::super::provider::Reply {
                 text: "Nothing to do.".into(),
                 calls: vec![],
@@ -310,6 +317,7 @@ mod tests {
         let mut model = Seen {
             system: String::new(),
             tools: vec![],
+            glances: 0,
         };
         let _ = super::super::run(
             &mut model,
@@ -320,6 +328,19 @@ mod tests {
             &std::sync::atomic::AtomicBool::new(false),
         );
         model
+    }
+
+    /// AS-132: with the short prompt (the built-in model) the request comes
+    /// with a view of the picture; with the full prompt it does not.
+    #[test]
+    fn the_built_in_model_sees_the_picture_with_the_request() {
+        set(true);
+        let short = sent();
+        set(false);
+        let full = sent();
+        assert_eq!(short.glances, 1);
+        assert_eq!(full.glances, 0);
+        assert!(short.system.contains("small view of the picture"));
     }
 
     #[test]

@@ -1339,6 +1339,22 @@ choice of model turns them off, and none needs them.
   llama.cpp build 11515: a reading made on the graphics card loads on the
   processor alone in 69 ms, the next request then 3.7 s instead of 51.7 s.)
 
+- **AS-132 The built-in model sees the picture with the request
+  (2026-11-23, owner: "a must have change").** With the short prompt (the
+  built-in model), every request comes with a small view of the current
+  picture, 384 pixels on its longest side, after the request's words and
+  the editor's notes. The model decides from it whether the picture needs
+  what was asked ("if it is too dark, fix it; if not, leave it"), and the
+  short prompt says so; it is not to call `view_image` first for a plain
+  adjustment. Without it the built-in model never looked: on the sight
+  tasks (pictures made too dark, too bright, tilted, with a color cast or
+  grain, black-and-white photos, skies, cats) it opened the picture in 3
+  of 564 runs and made the change whatever the picture was (2026-11-23,
+  c4p: 259 of 312 changes made, 9 of 252 pictures left alone, with eyes as
+  without). A model served without eyes refuses the picture and is told it
+  in words (AS-101). A hosted model (the full prompt) is not sent the
+  picture with every request; it looks when it needs to, as before.
+
 - **AS-131 Help looks up the person's words too (2026-11-23).** A small
   model often looks up a vague word ("mask", "light", "paste") for what
   the person named ("a clipping mask", "dodge and burn", "a new image from
