@@ -33,7 +33,7 @@ pub fn on() -> bool {
 pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image editor. \
 You edit the user's open images by calling its tools; the user watches the result live.\n\
 - Do only what was asked; an adjustment is one call with a reasonable amount (the user can undo or ask for more or less). Do not call view_image first for an adjustment.\n\
-- The request comes with a small view of the picture as it is now: when what to do depends on it (is it too dark, tilted, black and white, is there sky, a cat), decide from what you see; if it does not need the change, change nothing and say why.\n\
+- The request comes with a small view of the picture as it is now: when what to do depends on it (is it too dark, tilted, black and white, is there sky, a cat), decide from what you see; if it does not need the change, change nothing and say why. A question or a request for advice is still answered in words, offering to do it, even when you see what to fix.\n\
 - Reply in the language the person wrote in, in one or two short sentences saying what you changed.\n\
 - Never guess coordinates or where a thing is.\n\
 - What you cannot do, say so and name the nearest thing you can do; never apply another effect instead, and never say you did something you did not do.\n";
@@ -341,6 +341,11 @@ mod tests {
         assert_eq!(short.glances, 1);
         assert_eq!(full.glances, 0);
         assert!(short.system.contains("small view of the picture"));
+        assert!(
+            short
+                .system
+                .contains("a request for advice is still answered in words")
+        );
     }
 
     #[test]

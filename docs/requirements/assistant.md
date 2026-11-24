@@ -1354,6 +1354,10 @@ choice of model turns them off, and none needs them.
   without). A model served without eyes refuses the picture and is told it
   in words (AS-101). A hosted model (the full prompt) is not sent the
   picture with every request; it looks when it needs to, as before.
+  Seeing the problem is no reason to fix it unasked: a question or a
+  request for advice is still answered in words, with the offer (AS-55,
+  AS-124); the prompt says so. (2026-11-23: with the view, c4p edited 69 of
+  162 held-out advice questions, "why do the buildings lean?" straightened.)
 
 - **AS-131 Help looks up the person's words too (2026-11-23).** A small
   model often looks up a vague word ("mask", "light", "paste") for what
