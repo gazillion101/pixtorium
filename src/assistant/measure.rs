@@ -185,7 +185,7 @@ pub fn verdicts(m: &Value) -> [&'static str; 3] {
 pub fn line(m: &Value) -> String {
     let [exposure, color, noise] = verdicts(m);
     format!(
-        "\n[Measured by the editor: exposure {exposure}; color {color}; noise {noise}. Answer questions about these from it; to fix what is wrong, fix what it names. A request to change something is done as asked, whatever this says.]"
+        "\n[Measured by the editor: exposure {exposure}; color {color}; noise {noise}. A question about these (is it too dark, is it noisy) is answered in words from it, with an offer to fix, and nothing is changed until the person asks; to fix what is wrong, fix what it names. A request to change something is done as asked, whatever this says.]"
     )
 }
 

@@ -1373,7 +1373,9 @@ choice of model turns them off, and none needs them.
   yellow-orange, green or magenta cast (the brightest parts beyond 20
   either way); noise clean, a little grain (over 8) or noisy (over 12).
   The model answers questions from it and, asked to fix what is wrong,
-  fixes what it names. The tilt is not in the line: the detector finds
+  fixes what it names. A question is answered in words with an offer to fix,
+  and nothing is changed until the person asks (with the verdicts alone, 50
+  of 468 questions were answered by making the fix, 2026-11-25). The tilt is not in the line: the detector finds
   leaning lines in level pictures too. `image_info` keeps the numbers.
 
 - **AS-132 The built-in model sees the picture with the request

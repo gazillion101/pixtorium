@@ -675,7 +675,7 @@ fn changes_picture(tool: &str) -> bool {
 }
 
 /// AS-133: what the measured line in the editor's notes is for.
-pub const MEASURE_LINE: &str = "- Every request ends with a [Measured: ...] line, the editor's verdict on the picture's exposure, color and noise: answer a question about them (is it too dark, does it have a cast, is it noisy) from it, and for 'fix what is wrong' or 'make it look better' fix what it names (underexposed: light exposure up; overexposed: exposure down; a cast: white_balance; noisy: denoise). A request to change something is done as asked, whatever the line says.\n";
+pub const MEASURE_LINE: &str = "- Every request ends with a [Measured: ...] line, the editor's verdict on the picture's exposure, color and noise: answer a question about them (is it too dark, does it have a cast, is it noisy) in words from it, offering the fix and changing nothing until asked, and for 'fix what is wrong' or 'make it look better' fix what it names (underexposed: light exposure up; overexposed: exposure down; a cast: white_balance; noisy: denoise). A request to change something is done as asked, whatever the line says.\n";
 
 /// AS-132: the longest side of the view the built-in model gets with each
 /// request.
