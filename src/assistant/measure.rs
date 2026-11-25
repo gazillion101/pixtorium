@@ -11,8 +11,6 @@ use serde_json::{Value, json};
 const SIDE: usize = 512;
 /// The longest side the tilt is looked for on.
 const TILT_SIDE: usize = 1024;
-/// The full-resolution square the noise is measured on.
-const NOISE_CROP: usize = 512;
 
 /// A copy whose longest side is at most `side` (box average).
 fn smaller(img: &Image, side: usize) -> Image {
@@ -45,31 +43,6 @@ fn smaller(img: &Image, side: usize) -> Image {
 
 fn luma(p: [u8; 3]) -> f64 {
     (p[0] as f64 * 0.299 + p[1] as f64 * 0.587 + p[2] as f64 * 0.114) / 255.0
-}
-
-/// Noise as a standard deviation in 0..255 levels (Immerkær's estimator on
-/// the luma of a full-resolution square at the center): a clean photo is
-/// about 1 to 3, a grainy one 8 and more.
-pub fn noise(img: &Image) -> f64 {
-    let (cw, ch) = (img.w.min(NOISE_CROP), img.h.min(NOISE_CROP));
-    if cw < 3 || ch < 3 {
-        return 0.0;
-    }
-    let (x0, y0) = ((img.w - cw) / 2, (img.h - ch) / 2);
-    let l = |x: usize, y: usize| luma(img.get(x0 + x, y0 + y)) * 255.0;
-    let mut sum = 0.0;
-    for y in 1..ch - 1 {
-        for x in 1..cw - 1 {
-            let v = l(x - 1, y - 1) - 2.0 * l(x, y - 1) + l(x + 1, y - 1) - 2.0 * l(x - 1, y)
-                + 4.0 * l(x, y)
-                - 2.0 * l(x + 1, y)
-                + l(x - 1, y + 1)
-                - 2.0 * l(x, y + 1)
-                + l(x + 1, y + 1);
-            sum += v.abs();
-        }
-    }
-    (std::f64::consts::PI / 2.0).sqrt() * sum / (6.0 * (cw - 2) as f64 * (ch - 2) as f64)
 }
 
 /// The measurements, as numbers (`image_info`'s `measured`).
@@ -136,56 +109,89 @@ pub fn measure(img: &Image) -> Value {
         "warmth": warm.round(),
         "green": green.round(),
         "colorfulness": (chroma / n).round(),
-        "noise": (noise(img) * 10.0).round() / 10.0,
+        "noise": (crate::ops::develop::suggest::noise(img) * 10.0).round() / 10.0,
         "tilt": tilt.map(|t| (t as f64 * 10.0).round() / 10.0),
+        // What the editor would do about it (the same as its suggestion
+        // buttons), for the model's line.
+        "suggested": crate::ops::develop::suggest::suggest(img)
+            .into_iter()
+            .map(|s| json!({"label": s.label, "op": s.op, "params": s.params, "why": s.why}))
+            .collect::<Vec<_>>(),
     })
 }
 
-/// What the measurements say, as the editor's verdict (AS-133, 2026-11-25):
-/// exposure, color and noise, each one plain phrase, so the model relays a
-/// fact instead of weighing numbers (the built-in model read "28 % average"
-/// as fine on a picture darkened 1.7 stops). The tilt is left out: the
-/// detector finds lines that lean in level pictures too.
-pub fn verdicts(m: &Value) -> [&'static str; 3] {
-    let f = |k: &str| m[k].as_f64().unwrap_or(0.0);
-    let exposure = if f("blown_out") > 5.0 {
-        "overexposed (bright parts blown out)"
-    } else if f("brightest_tenth") < 60.0 {
-        "underexposed (nothing in it is bright)"
-    } else {
-        "fine"
-    };
-    let (warm, green) = (f("warmth"), f("green"));
-    let color = if f("colorfulness") < 4.0 {
-        "black and white (no color)"
-    } else if warm.abs() > 20.0 && warm.abs() >= green.abs() {
-        if warm > 0.0 {
-            "a yellow-orange cast"
-        } else {
-            "a blue cast"
-        }
-    } else if green > 20.0 {
-        "a green cast"
-    } else if green < -20.0 {
-        "a magenta cast"
-    } else {
-        "natural, no cast"
-    };
-    let noise = if f("noise") > 12.0 {
-        "noisy (grainy)"
-    } else if f("noise") > 8.0 {
-        "a little grain"
-    } else {
-        "clean"
-    };
-    [exposure, color, noise]
-}
+/// The problems the editor's suggestions name, by the suggestion's label:
+/// what the line calls the problem.
+const PROBLEMS: [(&str, &str); 5] = [
+    ("Fix color cast", "a color cast"),
+    ("Brighten", "too dark (underexposed)"),
+    ("Lift shadows", "shadows too dark"),
+    ("Recover highlights", "overexposed (bright parts blown out)"),
+    ("Reduce noise", "grain (noisy)"),
+];
 
-/// The line the model reads at the end of the request's notes.
+/// The line the model reads at the end of the request's notes (AS-133):
+/// the editor's own suggestions for the picture, the same as its
+/// suggestion buttons, each with its operation and settings; the problems
+/// it did not find, said outright; and what the line is for. The model
+/// relays a fact and copies a call instead of judging numbers: given the
+/// numbers it read "28 % average" as fine on a picture darkened 1.7 stops.
 pub fn line(m: &Value) -> String {
-    let [exposure, color, noise] = verdicts(m);
+    let empty = Vec::new();
+    let s = m["suggested"].as_array().unwrap_or(&empty);
+    let label = |x: &Value| x["label"].as_str().unwrap_or("").to_string();
+    let call = |x: &Value| format!("{} {}", x["op"].as_str().unwrap_or(""), x["params"]);
+    let mut found = Vec::new();
+    let mut also = Vec::new();
+    for x in s {
+        let l = label(x);
+        match PROBLEMS.iter().find(|(k, _)| *k == l) {
+            Some((_, what)) => {
+                let why = x["why"]
+                    .as_str()
+                    .unwrap_or("")
+                    .split(';')
+                    .next()
+                    .unwrap_or("");
+                found.push(format!("{what}: {} ({why})", call(x)));
+            }
+            None => also.push(format!("{}: {}", l.to_lowercase(), call(x))),
+        }
+    }
+    let names: Vec<&str> = s.iter().filter_map(|x| x["label"].as_str()).collect();
+    let dark = names
+        .iter()
+        .any(|n| matches!(*n, "Brighten" | "Lift shadows"));
+    // A dark picture is one problem, whichever of the two names it.
+    let absent: Vec<&str> = PROBLEMS
+        .iter()
+        .filter(|(k, _)| *k != "Lift shadows")
+        .filter(|(k, _)| {
+            if *k == "Brighten" {
+                !dark
+            } else {
+                !names.contains(k)
+            }
+        })
+        .map(|(_, what)| *what)
+        .collect();
+    let found = if found.is_empty() {
+        "no problem".to_string()
+    } else {
+        found.join("; ")
+    };
+    let also = if also.is_empty() {
+        String::new()
+    } else {
+        format!(" To make it look better: {}.", also.join("; "))
+    };
+    let absent = if absent.is_empty() {
+        "nothing else".to_string()
+    } else {
+        absent.join(", ")
+    };
     format!(
-        "\n[Measured by the editor: exposure {exposure}; color {color}; noise {noise}. A question about these (is it too dark, is it noisy) is answered in words from it, with an offer to fix, and nothing is changed until the person asks; to fix what is wrong, fix what it names. A request to change something is done as asked, whatever this says.]"
+        "\n[The editor looked at the picture: found {found}. Not found: {absent}.{also} A question about these (is it too dark, is it noisy) is answered in words from this, with an offer to fix, and nothing is changed until the person asks; to fix what is wrong, make the calls named here. A request to change something is done as asked, whatever this says.]"
     )
 }
 
@@ -223,23 +229,26 @@ mod tests {
         assert!(blue["warmth"].as_f64().unwrap() < -12.0, "{blue}");
     }
 
-    /// The line gives verdicts, and says the request comes first.
+    /// The line names what the editor found, with the call, and what it
+    /// did not find; and says the request comes first.
     #[test]
-    fn the_line_gives_verdicts_and_puts_requests_first() {
-        let l = line(&measure(&gray(128)));
+    fn the_line_names_what_was_found_and_not_found() {
+        let dark = line(&measure(&Image::new(64, 48, [30, 28, 26])));
         assert!(
-            l.contains("A request to change something is done as asked"),
-            "{l}"
+            dark.contains("found too dark (underexposed): light {"),
+            "{dark}"
         );
-        assert!(l.contains("color black and white"), "{l}");
-        assert!(line(&measure(&gray(40))).contains("exposure underexposed"));
-        assert!(line(&measure(&gray(252))).contains("exposure overexposed"));
+        assert!(dark.contains("Not found: a color cast,"), "{dark}");
+        assert!(dark.contains("grain (noisy)"), "{dark}");
+        assert!(
+            dark.contains("nothing is changed until the person asks"),
+            "{dark}"
+        );
+        assert!(
+            dark.contains("A request to change something is done as asked"),
+            "{dark}"
+        );
         let blue = line(&measure(&Image::new(64, 48, [100, 130, 200])));
-        assert!(
-            blue.contains("color a blue cast") && blue.contains("noise clean"),
-            "{blue}"
-        );
-        let natural = line(&measure(&Image::new(64, 48, [180, 175, 170])));
-        assert!(natural.contains("exposure fine"), "{natural}");
+        assert!(blue.contains("a color cast: white_balance"), "{blue}");
     }
 }

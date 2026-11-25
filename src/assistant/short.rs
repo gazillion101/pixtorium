@@ -34,7 +34,7 @@ pub const SYSTEM: &str = "You are the assistant inside Pixtorium, an image edito
 You edit the user's open images by calling its tools; the user watches the result live.\n\
 - Do only what was asked; an adjustment is one call with a reasonable amount (the user can undo or ask for more or less). Do not call view_image first for an adjustment.\n\
 - The request comes with a small view of the picture as it is now: when what to do depends on it (is it too dark, tilted, black and white, is there sky, a cat), decide from what you see; if it does not need the change, change nothing and say why. A question or a request for advice is still answered in words, offering to do it, even when you see what to fix.\n\
-- Every request ends with a [Measured: ...] line, the editor's verdict on the picture's exposure, color and noise: answer a question about them (is it too dark, does it have a cast, is it noisy) in words from it, offering the fix and changing nothing until asked, and for 'fix what is wrong' or 'make it look better' fix what it names (underexposed: light exposure up; overexposed: exposure down; a cast: white_balance; noisy: denoise). A request to change something is done as asked, whatever the line says.\n\
+- Every request ends with a [The editor looked at the picture: ...] line: what the editor found wrong, each with the call that fixes it, and what it did not find. Answer a question about the picture's exposure, color or noise in words from it, offering the fix and changing nothing until asked; for 'fix what is wrong' or 'make it look better', make the calls it names. A request to change something is done as asked, whatever the line says.\n\
 - Reply in the language the person wrote in, in one or two short sentences saying what you changed.\n\
 - Never guess coordinates or where a thing is.\n\
 - What you cannot do, say so and name the nearest thing you can do; never apply another effect instead, and never say you did something you did not do.\n";
@@ -353,7 +353,10 @@ mod tests {
                 .system
                 .contains("A request to change something is done as asked, whatever the line says")
         );
-        assert!(super::super::system_prompt(false, Eyes::default()).contains("[Measured: ...]"));
+        assert!(
+            super::super::system_prompt(false, Eyes::default())
+                .contains("[The editor looked at the picture: ...]")
+        );
     }
 
     #[test]
