@@ -141,32 +141,51 @@ pub fn measure(img: &Image) -> Value {
     })
 }
 
-/// The measurements as the model reads them, with what is usual for a
-/// photograph beside each number.
-pub fn line(m: &Value) -> String {
+/// What the measurements say, as the editor's verdict (AS-133, 2026-11-25):
+/// exposure, color and noise, each one plain phrase, so the model relays a
+/// fact instead of weighing numbers (the built-in model read "28 % average"
+/// as fine on a picture darkened 1.7 stops). The tilt is left out: the
+/// detector finds lines that lean in level pictures too.
+pub fn verdicts(m: &Value) -> [&'static str; 3] {
     let f = |k: &str| m[k].as_f64().unwrap_or(0.0);
-    let color = if f("colorfulness") < 4.0 {
-        "none (black and white or one tone)".to_string()
+    let exposure = if f("blown_out") > 5.0 {
+        "overexposed (bright parts blown out)"
+    } else if f("brightest_tenth") < 60.0 {
+        "underexposed (nothing in it is bright)"
     } else {
-        format!(
-            "{} (photos in color are usually over 15)",
-            f("colorfulness")
-        )
+        "fine"
     };
-    let tilt = match m["tilt"].as_f64() {
-        None => "no long straight lines to go by".to_string(),
-        Some(t) if t.abs() < 0.6 => format!("level ({t}°)"),
-        Some(t) => format!("off level: straightening would turn it {t:+}°"),
+    let (warm, green) = (f("warmth"), f("green"));
+    let color = if f("colorfulness") < 4.0 {
+        "black and white (no color)"
+    } else if warm.abs() > 20.0 && warm.abs() >= green.abs() {
+        if warm > 0.0 {
+            "a yellow-orange cast"
+        } else {
+            "a blue cast"
+        }
+    } else if green > 20.0 {
+        "a green cast"
+    } else if green < -20.0 {
+        "a magenta cast"
+    } else {
+        "natural, no cast"
     };
+    let noise = if f("noise") > 12.0 {
+        "noisy (grainy)"
+    } else if f("noise") > 8.0 {
+        "a little grain"
+    } else {
+        "clean"
+    };
+    [exposure, color, noise]
+}
+
+/// The line the model reads at the end of the request's notes.
+pub fn line(m: &Value) -> String {
+    let [exposure, color, noise] = verdicts(m);
     format!(
-        "\n[Measured, for questions about the picture (a request to change something is done as asked, whatever this says): brightness {} % average, its brightest tenth from {} % (a well-exposed photo's reaches 60 and more, an underexposed one's stays lower), {} % blown out (over 5 is overexposed), {} % black; color of the brightest parts warm {:+}, green {:+} (near 0 is neutral, beyond 20 either way is a cast); color {color}; noise {} (clean photos under 8, grainy over 12); long straight lines: {tilt}.]",
-        f("brightness"),
-        f("brightest_tenth"),
-        f("blown_out"),
-        f("black"),
-        f("warmth"),
-        f("green"),
-        f("noise"),
+        "\n[Measured by the editor: exposure {exposure}; color {color}; noise {noise}. Answer questions about these from it; to fix what is wrong, fix what it names. A request to change something is done as asked, whatever this says.]"
     )
 }
 
@@ -204,18 +223,23 @@ mod tests {
         assert!(blue["warmth"].as_f64().unwrap() < -12.0, "{blue}");
     }
 
-    /// The line says the request comes first, and puts what is usual beside
-    /// each number.
+    /// The line gives verdicts, and says the request comes first.
     #[test]
-    fn the_line_puts_requests_first() {
+    fn the_line_gives_verdicts_and_puts_requests_first() {
         let l = line(&measure(&gray(128)));
         assert!(
-            l.contains("a request to change something is done as asked"),
+            l.contains("A request to change something is done as asked"),
             "{l}"
         );
+        assert!(l.contains("color black and white"), "{l}");
+        assert!(line(&measure(&gray(40))).contains("exposure underexposed"));
+        assert!(line(&measure(&gray(252))).contains("exposure overexposed"));
+        let blue = line(&measure(&Image::new(64, 48, [100, 130, 200])));
         assert!(
-            l.contains("brightest tenth from") && l.contains("color none"),
-            "{l}"
+            blue.contains("color a blue cast") && blue.contains("noise clean"),
+            "{blue}"
         );
+        let natural = line(&measure(&Image::new(64, 48, [180, 175, 170])));
+        assert!(natural.contains("exposure fine"), "{natural}");
     }
 }

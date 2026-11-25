@@ -1361,6 +1361,20 @@ choice of model turns them off, and none needs them.
   to 4 % on the originals; noise 15 to 18 with grain added, 1 to 7 without;
   the brightest parts' warmth -63 to -26 with a blue cast, 13 to 46 with a
   yellow one, -29 to 7 on the originals (a large blue sky reads cool).
+  Verdicts, not numbers (2026-11-25, owner: "go ahead"): on questions
+  people ask ("is this photo too dark?", "fix what's wrong") the built-in
+  model read the numbers wrongly ("28 % average, not too dark" on a
+  picture darkened 1.7 stops; 59 % of questions right, c4v), while the same
+  numbers with fixed limits were right on every picture for exposure and
+  noise and on 21 of 24 for a cast. So the line gives the editor's
+  verdict, one phrase each: exposure fine, underexposed (the brightest
+  tenth begins under 60 %) or overexposed (over 5 % blown out); color
+  natural, black and white (colorfulness under 4), or a blue,
+  yellow-orange, green or magenta cast (the brightest parts beyond 20
+  either way); noise clean, a little grain (over 8) or noisy (over 12).
+  The model answers questions from it and, asked to fix what is wrong,
+  fixes what it names. The tilt is not in the line: the detector finds
+  leaning lines in level pictures too. `image_info` keeps the numbers.
 
 - **AS-132 The built-in model sees the picture with the request
   (2026-11-23, owner: "a must have change").** With the short prompt (the
