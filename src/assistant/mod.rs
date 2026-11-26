@@ -675,7 +675,7 @@ fn changes_picture(tool: &str) -> bool {
 }
 
 /// AS-133: what the measured line in the editor's notes is for.
-pub const MEASURE_LINE: &str = "- Every request ends with a [The editor looked at the picture: ...] line: what the editor found wrong, each with the call that fixes it, and what it did not find. Answer a question about the picture's exposure, color or noise in words from it, offering the fix and changing nothing until asked; for 'fix what is wrong' or 'make it look better', make the calls it names. A request to change something is done as asked, whatever the line says.\n";
+pub const MEASURE_LINE: &str = "- Every request ends with a [The editor looked at the picture: ...] line: what the editor found wrong, each with the call that fixes it, and what it did not find. Answer a question about the picture's exposure, color or noise in words from it, offering the fix and changing nothing until asked; for 'fix what is wrong' or 'make it look better', make the calls it names. A request to change something is done as asked, whatever the line says. Each change's reply says what the editor found in the result (no longer found, still found, new): say what you changed as it says; when a fix you made did not work or made something new wrong, fix that with the call it names; a change the person asked for stays.\n";
 
 /// AS-132: the longest side of the view the built-in model gets with each
 /// request.

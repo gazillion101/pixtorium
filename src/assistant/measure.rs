@@ -130,6 +130,70 @@ const PROBLEMS: [(&str, &str); 5] = [
     ("Reduce noise", "grain (noisy)"),
 ];
 
+/// Settings as the model copies them: 0.3, not 0.30000001192092896.
+fn rounded(v: &Value) -> Value {
+    match v {
+        Value::Object(m) => Value::Object(m.iter().map(|(k, x)| (k.clone(), rounded(x))).collect()),
+        Value::Number(n) if n.is_f64() => {
+            json!((n.as_f64().unwrap_or(0.0) * 100.0).round() / 100.0)
+        }
+        _ => v.clone(),
+    }
+}
+
+/// AS-134: the problems the editor finds in a picture, each with the call
+/// that fixes it: its suggestions, as the line names them, a dark picture
+/// once whichever of Brighten or Lift shadows names it.
+pub fn problems(img: &Image) -> Vec<(&'static str, String)> {
+    let mut out: Vec<(&'static str, String)> = Vec::new();
+    for s in crate::ops::develop::suggest::suggest(img) {
+        let what = match PROBLEMS.iter().find(|(k, _)| *k == s.label) {
+            Some(("Lift shadows", _)) => PROBLEMS[1].1,
+            Some((_, w)) => *w,
+            None => continue,
+        };
+        if !out.iter().any(|(w, _)| *w == what) {
+            out.push((what, format!("{} {}", s.op, rounded(&s.params))));
+        }
+    }
+    out
+}
+
+/// AS-134: what an operation's reply adds, the editor having looked at the
+/// result: the problems it fixed, the ones still there and the ones it
+/// made, each left one with its call, so the model can see whether a fix
+/// worked and correct itself.
+pub fn after_line(before: &[(&str, String)], after: &[(&str, String)]) -> String {
+    let had = |w: &str, l: &[(&str, String)]| l.iter().any(|(x, _)| *x == w);
+    let named = |l: Vec<&(&str, String)>| {
+        l.iter()
+            .map(|(w, c)| format!("{w}: {c}"))
+            .collect::<Vec<_>>()
+            .join("; ")
+    };
+    let gone: Vec<&str> = before
+        .iter()
+        .filter(|(w, _)| !had(w, after))
+        .map(|(w, _)| *w)
+        .collect();
+    let still: Vec<_> = after.iter().filter(|(w, _)| had(w, before)).collect();
+    let new: Vec<_> = after.iter().filter(|(w, _)| !had(w, before)).collect();
+    let mut parts = Vec::new();
+    if !gone.is_empty() {
+        parts.push(format!("no longer found: {}", gone.join(", ")));
+    }
+    if !still.is_empty() {
+        parts.push(format!("still found: {}", named(still)));
+    }
+    if !new.is_empty() {
+        parts.push(format!("new: {}", named(new)));
+    }
+    if after.is_empty() {
+        parts.push("nothing wrong found".to_string());
+    }
+    format!(" The editor looked at the result: {}.", parts.join("; "))
+}
+
 /// The line the model reads at the end of the request's notes (AS-133):
 /// the editor's own suggestions for the picture, the same as its
 /// suggestion buttons, each with its operation and settings; the problems
@@ -250,5 +314,36 @@ mod tests {
         );
         let blue = line(&measure(&Image::new(64, 48, [100, 130, 200])));
         assert!(blue.contains("a color cast: white_balance"), "{blue}");
+    }
+
+    /// AS-134: a dark picture brightened is reported fixed, a fine one
+    /// darkened has a new problem with its call, and one left dark is
+    /// still found.
+    #[test]
+    fn the_reply_after_an_operation_says_what_changed() {
+        let dark = problems(&Image::new(64, 48, [30, 28, 26]));
+        assert!(
+            dark.iter().any(|(w, _)| w.starts_with("too dark")),
+            "{dark:?}"
+        );
+        assert_eq!(
+            dark.iter()
+                .filter(|(w, _)| w.starts_with("too dark"))
+                .count(),
+            1
+        );
+        let gone = after_line(&dark, &[]);
+        assert_eq!(
+            gone,
+            " The editor looked at the result: no longer found: too dark (underexposed); nothing wrong found."
+        );
+        let made = after_line(&[], &dark);
+        assert!(
+            made.contains("new: too dark (underexposed): light {"),
+            "{made}"
+        );
+        let still = after_line(&dark, &dark);
+        assert!(still.contains("still found: too dark"), "{still}");
+        assert!(!still.contains("no longer"), "{still}");
     }
 }

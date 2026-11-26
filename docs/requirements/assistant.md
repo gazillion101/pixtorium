@@ -1391,6 +1391,19 @@ choice of model turns them off, and none needs them.
   levels of noise, measured on a full-resolution square at the center. The tilt is not in the line: the detector finds
   leaning lines in level pictures too. `image_info` keeps the numbers.
 
+- **AS-134 Each change's reply says what the editor finds in the result
+  (2026-11-26, owner: "we should generate the returns in the API, this
+  will let a model self correct").** The editor looks at the picture
+  before and after every `apply`, with the same suggestions as AS-133, and
+  the reply adds "The editor looked at the result:" with the problems the
+  operation fixed, the ones still found and the ones it made (each left one
+  with the call that fixes it), or "nothing wrong found". The model reports
+  what it changed from this rather than from what it meant to do, fixes
+  what its own fix left or made, and keeps a change the person asked for
+  even when the result is listed (a picture darkened on request is then
+  "too dark"). Before, the model learned of the result only with the next
+  request, and said "I reduced the noise" with no call.
+
 - **AS-132 The built-in model sees the picture with the request
   (2026-11-23, owner: "a must have change").** With the short prompt (the
   built-in model), every request comes with a small view of the current

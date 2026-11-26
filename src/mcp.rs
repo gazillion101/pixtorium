@@ -2473,7 +2473,14 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                 },
                 opacity: opt_int(a, "opacity", 0, 100)?.map_or(100, |o| o as u8),
             };
+            // AS-134: the editor looks at the picture before and after, and
+            // the reply says what the operation fixed, left or made.
+            let was = crate::assistant::measure::problems(&d.image());
             let label = d.apply(op, params, &images, mix)?;
+            let looked = crate::assistant::measure::after_line(
+                &was,
+                &crate::assistant::measure::problems(&d.image()),
+            );
             // AS-114: which selection, and how much of the picture: the
             // reply is checked against it.
             let scope = match d.selection() {
@@ -2496,7 +2503,7 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             let renamed = renamed.map_or(String::new(), |n| format!(" ({n}.)"));
             let (nw, nh) = d.size();
             Ok(vec![text(&format!(
-                "Applied {label} to {scope} of \"{id}\" (now {nw} x {nh}).{renamed}{cleared} Use view_image to check it, undo to revert."
+                "Applied {label} to {scope} of \"{id}\" (now {nw} x {nh}).{renamed}{cleared}{looked} Use view_image to check it, undo to revert."
             ))])
         }
         "select" => {
@@ -5677,6 +5684,46 @@ mod tests {
         );
         let r = tool(&mut s, "apply", json!({"operation": "invert"}));
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// AS-134: an operation's reply says what the editor finds in the
+    /// result: a darkening that makes the picture too dark names it with
+    /// the call that fixes it, and the brightening after says it is fixed.
+    #[test]
+    fn the_reply_says_what_the_operation_fixed_or_made() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "light", "parameters": {"exposure": -3.0}}),
+        );
+        let said_dark = said(&r);
+        assert!(
+            said_dark.contains("new: too dark (underexposed): light {\"exposure\":0.3,"),
+            "{said_dark}"
+        );
+        let r = tool(
+            &mut s,
+            "apply",
+            json!({"operation": "light", "parameters": {"exposure": 3.0}}),
+        );
+        assert!(
+            said(&r).contains("no longer found: too dark (underexposed)"),
+            "{}",
+            said(&r)
+        );
+    }
+
+    /// A big picture's reply waits for two looks at it, not much longer.
+    #[test]
+    #[ignore = "timing: cargo test --release -- --ignored looking_at_a_big_result"]
+    fn looking_at_a_big_result_is_quick() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 6000, "height": 4000}));
+        let t = std::time::Instant::now();
+        tool(&mut s, "apply", json!({"operation": "invert"}));
+        eprintln!("apply with the looks: {:?}", t.elapsed());
     }
 
     /// L-131 to L-134: an agent adds, changes, switches off, removes and
