@@ -1407,7 +1407,12 @@ choice of model turns them off, and none needs them.
   what its own fix left or made, and keeps a change the person asked for
   even when the result is listed (a picture darkened on request is then
   "too dark"). Before, the model learned of the result only with the next
-  request, and said "I reduced the noise" with no call.
+  request, and said "I reduced the noise" with no call. Following the call
+  it names ends the problem: Brighten's amount brings both the average to
+  mid gray and the brightest tenth past 60 % in one step (up to 1.5
+  stops), without pulling the highlights down when nothing is bright;
+  sized by the average alone it stayed at 0.3 and the picture stayed too
+  dark step after step.
 
 - **AS-132 The built-in model sees the picture with the request
   (2026-11-23, owner: "a must have change").** With the short prompt (the

@@ -5715,6 +5715,36 @@ mod tests {
         );
     }
 
+    /// AS-134: following the editor's own call for a dark picture with
+    /// nothing bright in it ends the problem in at most two steps (its
+    /// amount was the 0.3 floor and did not, over and over).
+    #[test]
+    fn the_brighten_the_editor_names_finishes_the_job() {
+        let mut s = Server::new();
+        tool(&mut s, "new_image", json!({"width": 64, "height": 48}));
+        let mut r = said(&tool(
+            &mut s,
+            "apply",
+            json!({"operation": "light", "parameters": {"exposure": -3.3}}),
+        ));
+        let mut steps = 0;
+        while let Some(at) = r.find("too dark (underexposed): light ") {
+            let rest = &r[at + "too dark (underexposed): light ".len()..];
+            let params: Value = serde_json::from_str(&rest[..=rest.find('}').unwrap()]).unwrap();
+            r = said(&tool(
+                &mut s,
+                "apply",
+                json!({"operation": "light", "parameters": params}),
+            ));
+            steps += 1;
+            assert!(steps <= 2, "still too dark after {steps} steps: {r}");
+        }
+        assert!(
+            steps >= 1,
+            "the darkened picture was not found too dark: {r}"
+        );
+    }
+
     /// A big picture's reply waits for two looks at it, not much longer.
     #[test]
     #[ignore = "timing: cargo test --release -- --ignored looking_at_a_big_result"]

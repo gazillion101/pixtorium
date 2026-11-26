@@ -152,12 +152,22 @@ pub fn suggest(img: &Image) -> Vec<Suggestion> {
     let crushed = lum.iter().filter(|&&y| y < 0.003).count() as f32 / n;
     // Or nothing bright at all: the brightest tenth starts under 60 %.
     if logavg < 0.07 || top < 153 {
-        let ev = ((0.18 / logavg.max(1e-3)).log2() * 0.6).clamp(0.3, 1.5);
+        // AS-134: enough in one step for both: the average to mid gray,
+        // and the brightest tenth past 60 % (an 8-bit value scales by
+        // 2^(ev/2.2)); with nothing bright, no pulling the highlights down.
+        let by_avg = (0.18 / logavg.max(1e-3)).log2() * 0.6;
+        let by_top = 2.2 * (165.0 / top.max(1) as f32).log2();
+        let ev = by_avg.max(by_top).clamp(0.3, 1.5);
+        let params = if top < 153 {
+            json!({"exposure": (ev * 10.0).round() / 10.0})
+        } else {
+            json!({"exposure": (ev * 10.0).round() / 10.0, "highlights": -20})
+        };
         out.push(Suggestion {
             label: crate::i18n::n_("Brighten"),
             why: crate::i18n::n_("The picture is dark overall.").into(),
             op: "light",
-            params: json!({"exposure": (ev * 10.0).round() / 10.0, "highlights": -20}),
+            params,
         });
     } else if crushed > 0.12 {
         out.push(Suggestion {
