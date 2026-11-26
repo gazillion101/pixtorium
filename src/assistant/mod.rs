@@ -1308,6 +1308,8 @@ fn run_turn(
 ) -> Result<String, String> {
     // AS-126: the language the person wrote in, for a help call without one.
     let written_in = language::of(prompt);
+    // AS-114: what earlier requests worked on.
+    let earlier = earlier_steps(history);
     // AS-130: a polite request for a change, not a question about how.
     let polite = polite::is_polite_request(prompt);
     let prompt = if guided {
@@ -1429,7 +1431,7 @@ fn run_turn(
                     prompt,
                     &reply.text,
                 )
-                .or_else(|| scope_nudge(&policy.record, &targets, &reply.text))
+                .or_else(|| scope_nudge(&policy.record, &targets, &reply.text, &earlier))
                 .or_else(|| polite_nudge(polite, &policy.record))
             {
                 nudged = true;
@@ -1894,6 +1896,46 @@ const PARTS: [(&str, &[&str]); 7] = [
     ),
 ];
 
+/// AS-114: words that make a sentence an offer or a condition, in the nine
+/// languages: a part named there is not claimed as done.
+const OFFER: &[&str] = &[
+    "if ",
+    "let me know",
+    "tell me",
+    "si ",
+    "wenn ",
+    "falls ",
+    "sag ",
+    "se vuoi",
+    "se preferisci",
+    "fammi sapere",
+    "dimmi",
+    "если",
+    "скажи",
+    "إذا",
+    "إن أردت",
+    "如果",
+    "的话",
+    "告诉我",
+    "場合",
+    "なら",
+    "教えて",
+];
+
+/// AS-114: the steps earlier requests of the conversation made (their
+/// call replies, lowercase): a part they worked on may be named in an
+/// answer that says it undid that.
+pub(crate) fn earlier_steps(history: &[Turn]) -> String {
+    history
+        .iter()
+        .filter_map(|t| match t {
+            Turn::ToolResult { text, .. } => Some(text.to_lowercase()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// AS-130: what to say, once, to an answer to a polite request for a change
 /// when nothing was changed ("yes, that is possible: raise the warmth").
 pub(crate) fn polite_nudge(polite: bool, record: &[String]) -> Option<String> {
@@ -1905,16 +1947,32 @@ pub(crate) fn polite_nudge(polite: bool, record: &[String]) -> Option<String> {
 /// AS-114: what to say, once, to an answer that claims a change to a part
 /// of the picture no step of this run touched ("I brightened the clothes"
 /// after a whole-picture edit).
-pub(crate) fn scope_nudge(record: &[String], targets: &[String], said: &str) -> Option<String> {
+pub(crate) fn scope_nudge(
+    record: &[String],
+    targets: &[String],
+    said: &str,
+    earlier: &str,
+) -> Option<String> {
     // Any language: something was done, and the answer is no question.
     if record.is_empty() || said.contains('?') || said.contains('？') {
         return None;
     }
-    let text = said.to_lowercase();
+    // Only what the answer says was done: not a part it offers to edit or
+    // names in a condition ("if you want only the background"), and not one
+    // an earlier request of the conversation worked on ("I undid the change
+    // on the clothes and softened the hair").
+    let claims: Vec<String> = said
+        .to_lowercase()
+        .split(['.', '!', '\n', '。', '！'])
+        .filter(|s| !OFFER.iter().any(|m| s.contains(m)))
+        .map(String::from)
+        .collect();
     let done = format!("{} {}", record.join(" "), targets.join(" ")).to_lowercase();
     let word = PARTS.iter().find_map(|(key, words)| {
-        let word = words.iter().find(|w| text.contains(*w))?;
-        (!done.contains(key)).then_some(*word)
+        let word = words
+            .iter()
+            .find(|w| claims.iter().any(|c| c.contains(*w)))?;
+        (!done.contains(key) && !earlier.contains(key)).then_some(*word)
     })?;
     let went = targets.last().map_or("the picture", String::as_str);
     Some(format!(
@@ -3819,26 +3877,46 @@ mod tests {
     fn a_claim_about_a_part_that_was_not_edited_is_sent_back() {
         let whole = vec!["the whole image".to_string()];
         let light = vec!["Light".to_string()];
-        let n = scope_nudge(&light, &whole, "I brightened her clothes.").unwrap();
+        let n = scope_nudge(&light, &whole, "I brightened her clothes.", "").unwrap();
         assert!(
             n.contains("clothes") && n.contains("the whole image"),
             "{n}"
         );
-        assert!(scope_nudge(&light, &whole, "Я осветлил одежду.").is_some());
-        assert!(scope_nudge(&light, &whole, "I brightened the photo.").is_none());
+        assert!(scope_nudge(&light, &whole, "Я осветлил одежду.", "").is_some());
+        assert!(scope_nudge(&light, &whole, "I brightened the photo.", "").is_none());
         let sel = vec!["the selection (Select clothes, 18.0% of the image)".to_string()];
         let steps = vec!["Select clothes".to_string(), "Light".to_string()];
-        assert!(scope_nudge(&steps, &sel, "I brightened her clothes.").is_none());
+        assert!(scope_nudge(&steps, &sel, "I brightened her clothes.", "").is_none());
         // The background: the person selected and the selection inverted.
         let bg = vec![
             "Select subject".to_string(),
             "Invert selection".to_string(),
             "Blur".to_string(),
         ];
-        assert!(scope_nudge(&bg, &[], "I blurred the background.").is_none());
+        assert!(scope_nudge(&bg, &[], "I blurred the background.", "").is_none());
         // A question back, or nothing done: not this check's.
-        assert!(scope_nudge(&light, &whole, "Should I brighten the clothes?").is_none());
-        assert!(scope_nudge(&[], &whole, "I brightened her clothes.").is_none());
+        assert!(scope_nudge(&light, &whole, "Should I brighten the clothes?", "").is_none());
+        assert!(scope_nudge(&[], &whole, "I brightened her clothes.", "").is_none());
+        // An offer or a condition names a part without claiming it.
+        let blur = vec!["Blur".to_string()];
+        let offer = "I blurred the whole picture. If you want only the background, tell me.";
+        assert!(scope_nudge(&blur, &whole, offer, "").is_none());
+        assert!(
+            scope_nudge(&blur, &whole, "I blurred the background.", "").is_some(),
+            "a claim is still sent back"
+        );
+        // A part an earlier request worked on, said to be undone.
+        let hair = vec![
+            "Undo".to_string(),
+            "Select hair".to_string(),
+            "Vibrance / saturation".to_string(),
+        ];
+        let sel_hair = vec!["the selection (Select hair, 22.8% of the image)".to_string()];
+        let said = "I undid the change on the clothes and softened the hair.";
+        assert!(scope_nudge(&hair, &sel_hair, said, "").is_some());
+        let before =
+            "applied vibrance / saturation to the selection (select clothes, 18.5% of the image)";
+        assert!(scope_nudge(&hair, &sel_hair, said, before).is_none());
         assert_eq!(
             applied_to(
                 "Applied Light to the selection (Select hair, 12.0% of the image) of \"a\" (now 4 x 4)."

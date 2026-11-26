@@ -1148,6 +1148,11 @@ choice of model turns them off, and none needs them.
   brightened the clothes"; in another dialog it undid the sharpening and
   said it had kept it.) The word lists are kept to words that name the part
   alone (the German "Haut" is left out: it is also a common French word).
+  Not sent back (2026-11-26): a part named in a sentence that offers or
+  sets a condition ("if you want only the background, tell me"), or one an
+  earlier request of the conversation worked on ("I undid the change on the
+  clothes and softened the hair"): replayed against today's editor, 93 of
+  1,083 honest answers had been sent back.
 
 - **AS-115 Undo to a step by its name (2026-11-20; owner: "undo-to and
   redo", no new History rule).** `undo` takes `to`, a step's name as the

@@ -417,6 +417,8 @@ pub async fn run(
     } else {
         prompt.to_string()
     };
+    // AS-114: what earlier requests worked on.
+    let earlier = super::earlier_steps(history);
     let can_generate = pictures.is_some() && !guided;
     let r = rpc(send, 1, "tools/list", json!({})).await?;
     let tools = model_tools(&parse_tools(&r), can_generate, super::Eyes::default());
@@ -498,7 +500,7 @@ pub async fn run(
                     &prompt,
                     &reply.text,
                 )
-                .or_else(|| super::scope_nudge(&policy.record, &targets, &reply.text))
+                .or_else(|| super::scope_nudge(&policy.record, &targets, &reply.text, &earlier))
             {
                 nudged = true;
                 history.push(Turn::User(words));
