@@ -5700,7 +5700,7 @@ mod tests {
         );
         let said_dark = said(&r);
         assert!(
-            said_dark.contains("new: too dark (underexposed): light {\"exposure\":0.3,"),
+            said_dark.contains("new: too dark (underexposed): light {\"exposure\":1.5}"),
             "{said_dark}"
         );
         let r = tool(
