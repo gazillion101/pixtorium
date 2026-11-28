@@ -1344,6 +1344,26 @@ choice of model turns them off, and none needs them.
   llama.cpp build 11515: a reading made on the graphics card loads on the
   processor alone in 69 ms, the next request then 3.7 s instead of 51.7 s.)
 
+- **AS-135 The built-in model is Pixtorium Assistant 4B (2026-11-28).**
+  Qwen3.5-4B (Alibaba, Apache-2.0) tuned for Pixtorium on about 15,000 of
+  its own editing dialogs in nine languages, replayed through today's
+  editor, then a short round of realistic photo questions and fixes; Q4_K_M
+  with the base model's picture part, about 3 GB, published by Pixtorium on
+  Hugging Face (`pixtorium/pixtorium-assistant-4b`, Apache-2.0) and pinned
+  to one revision. It is run with the short prompt, the picture with every
+  request (AS-132, released with it: owner, 2026-11-28) and the editor's
+  findings (AS-133, AS-134). Measured on 327 held-out tasks, each run three
+  times (2026-11-28): 90.7 % passed, a frontier hosted model with
+  reasoning 90.6 %; every advice question answered without a change, the
+  hosted model 93.2 %. A computer where an earlier built-in model (Qwen3-VL
+  4B, or Gemma 4 E4B before it) was downloaded and this one is not keeps
+  running the earlier one, and the panel says under its state "{new} is the
+  built-in model now: it was made for Pixtorium and answers better. Once
+  it is downloaded, {old} is removed." with the Download button; when the
+  download is done the earlier model's files are deleted. The provider is
+  named "Built in" (the model's name is in the panel). Supersedes AS-103's
+  choice of model; its rules for the earlier model stand.
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

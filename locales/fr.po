@@ -349,33 +349,33 @@ msgstr "Portrait"
 msgid "Wide"
 msgstr "Large"
 
-#: src/assistant/local.rs:182
+#: src/assistant/local.rs:215
 msgid "Ready on this computer; it starts when you ask (a few seconds the first time)"
 msgstr "Prêt sur cet ordinateur ; il démarre quand vous le demandez (quelques secondes la première fois)"
 
-#: src/assistant/local.rs:185
+#: src/assistant/local.rs:218
 msgid "Starting the model…"
 msgstr "Démarrage du modèle…"
 
-#: src/assistant/local.rs:186
+#: src/assistant/local.rs:219
 msgid "Running on this computer"
 msgstr "Fonctionne sur cet ordinateur"
 
-#: src/assistant/local.rs:421
+#: src/assistant/local.rs:454
 msgid "Download canceled."
 msgstr "Téléchargement annulé."
 
-#: src/assistant/local.rs:1176
+#: src/assistant/local.rs:1209
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "Cet ordinateur dispose de {gb} Go de mémoire ; {model} a besoin d’environ 6 Go libres pour bien fonctionner, il sera donc lent ici."
 
-#: src/assistant/local.rs:1183
+#: src/assistant/local.rs:1216
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "Avec {n} cœur de processeur, les réponses prendront des minutes."
 msgstr[1] "Avec {n} cœurs de processeur, les réponses prendront des minutes."
 
-#: src/assistant/local.rs:1192
+#: src/assistant/local.rs:1225
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "Utilisez Ollama sur un ordinateur plus puissant, ou votre propre clé avec un modèle hébergé, dans les Réglages."
 
@@ -543,7 +543,7 @@ msgstr "Ouverture d’un panneau pour vous"
 msgid "That didn't work; trying another way."
 msgstr "Cela n’a pas fonctionné ; essai d’une autre méthode."
 
-#: src/assistant/mod.rs:1630 src/assistant/web.rs:638
+#: src/assistant/mod.rs:1632 src/assistant/web.rs:640
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "Arrêté après {steps} étapes ; redemandez pour continuer. Ce qui a déjà été fait reste : annulez-le dans l’onglet Historique si vous n’en voulez pas."
 
@@ -2506,59 +2506,59 @@ msgstr "La lumière paraît chaude ; la balance des blancs rend leur neutralit�
 msgid "Fix color cast"
 msgstr "Corriger la dominante de couleur"
 
-#: src/ops/develop/suggest.rs:157
+#: src/ops/develop/suggest.rs:167
 msgid "Brighten"
 msgstr "Éclaircir"
 
-#: src/ops/develop/suggest.rs:158
+#: src/ops/develop/suggest.rs:168
 msgid "The picture is dark overall."
 msgstr "L’image est sombre dans l’ensemble."
 
-#: src/ops/develop/suggest.rs:164
+#: src/ops/develop/suggest.rs:174
 msgid "Lift shadows"
 msgstr "Relever les ombres"
 
-#: src/ops/develop/suggest.rs:165
+#: src/ops/develop/suggest.rs:175
 msgid "Much of the picture is lost in the shadows."
 msgstr "Une grande partie de l’image se perd dans les ombres."
 
-#: src/ops/develop/suggest.rs:172
+#: src/ops/develop/suggest.rs:182
 msgid "Recover highlights"
 msgstr "Récupérer les hautes lumières"
 
-#: src/ops/develop/suggest.rs:173
+#: src/ops/develop/suggest.rs:183
 msgid "Bright areas are close to pure white."
 msgstr "Les zones claires sont proches du blanc pur."
 
-#: src/ops/develop/suggest.rs:182 src/ui/mod.rs:185
+#: src/ops/develop/suggest.rs:192 src/ui/mod.rs:185
 msgid "Reduce noise"
 msgstr "Réduire le bruit"
 
-#: src/ops/develop/suggest.rs:183
+#: src/ops/develop/suggest.rs:193
 msgid "The picture is grainy."
 msgstr "L'image a du grain."
 
-#: src/ops/develop/suggest.rs:197
+#: src/ops/develop/suggest.rs:207
 msgid "Add contrast"
 msgstr "Ajouter du contraste"
 
-#: src/ops/develop/suggest.rs:198
+#: src/ops/develop/suggest.rs:208
 msgid "The tones sit in a narrow range; the picture looks flat."
 msgstr "Les tons sont concentrés dans une plage étroite ; l’image paraît plate."
 
-#: src/ops/develop/suggest.rs:207
+#: src/ops/develop/suggest.rs:217
 msgid "More color"
 msgstr "Plus de couleur"
 
-#: src/ops/develop/suggest.rs:208
+#: src/ops/develop/suggest.rs:218
 msgid "The colors are muted."
 msgstr "Les couleurs sont ternes."
 
-#: src/ops/develop/suggest.rs:216
+#: src/ops/develop/suggest.rs:226
 msgid "Make it better"
 msgstr "L’améliorer"
 
-#: src/ops/develop/suggest.rs:217
+#: src/ops/develop/suggest.rs:227
 msgid "One step: color, range, exposure, a little clarity and vibrance."
 msgstr "En une étape : couleur, plage, exposition, un peu de clarté et de vibrance."
 
@@ -2662,12 +2662,12 @@ msgstr "{done} sur {total} Mo"
 msgid "Cancel"
 msgstr "Annuler"
 
-#: src/ui/ai_ui.rs:413 src/ui/assistant_ui.rs:461 src/ui/assistant_ui.rs:649
-#: src/ui/assistant_ui.rs:709 src/ui/assistant_ui.rs:746 src/ui/mod.rs:8143
+#: src/ui/ai_ui.rs:413 src/ui/assistant_ui.rs:457 src/ui/assistant_ui.rs:645
+#: src/ui/assistant_ui.rs:705 src/ui/assistant_ui.rs:742 src/ui/mod.rs:8143
 msgid "Download"
 msgstr "Télécharger"
 
-#: src/ui/ai_ui.rs:426 src/ui/ai_ui.rs:428 src/ui/assistant_ui.rs:470
+#: src/ui/ai_ui.rs:426 src/ui/ai_ui.rs:428 src/ui/assistant_ui.rs:466
 msgid "Not now"
 msgstr "Pas maintenant"
 
@@ -3053,258 +3053,258 @@ msgid "The model is here, but llama-server (which runs it) was not found."
 msgstr "Le modèle est là, mais llama-server (qui l’exécute) est introuvable."
 
 #: src/ui/assistant_ui.rs:270
-msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
-msgstr "{new} est désormais le modèle intégré : il répond mieux et est plus petit ({gb} Go). Une fois téléchargé, {old} est supprimé."
+msgid "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed."
+msgstr "{new} est désormais le modèle intégré : il est conçu pour Pixtorium et répond mieux. Une fois téléchargé, {old} est supprimé."
 
-#: src/ui/assistant_ui.rs:295
+#: src/ui/assistant_ui.rs:291
 msgid "Download {model}"
 msgstr "Télécharger {model}"
 
-#: src/ui/assistant_ui.rs:407
+#: src/ui/assistant_ui.rs:403
 msgid "Turning your words into text…"
 msgstr "Transformation de vos paroles en texte…"
 
-#: src/ui/assistant_ui.rs:415
+#: src/ui/assistant_ui.rs:411
 msgid "Listening: stops when you pause or let go of F8, or click to stop"
 msgstr "À l’écoute : s’arrête quand vous faites une pause ou relâchez F8, ou cliquez pour arrêter"
 
-#: src/ui/assistant_ui.rs:417
+#: src/ui/assistant_ui.rs:413
 msgid "Speak (or hold F8): your words go into the box, to read before you send them"
 msgstr "Parler (ou maintenez F8) : vos paroles vont dans la zone, à relire avant de les envoyer"
 
-#: src/ui/assistant_ui.rs:422
+#: src/ui/assistant_ui.rs:418
 msgid "Speak"
 msgstr "Parler"
 
-#: src/ui/assistant_ui.rs:457
+#: src/ui/assistant_ui.rs:453
 msgid "Speaking needs a speech model ({mb} MB) that runs on this computer; your voice never leaves it."
 msgstr "Pour parler, il faut un modèle vocal ({mb} Mo) qui fonctionne sur cet ordinateur ; votre voix ne le quitte jamais."
 
-#: src/ui/assistant_ui.rs:485
+#: src/ui/assistant_ui.rs:481
 msgid "Speaking did not work: {why}"
 msgstr "La voix n’a pas fonctionné : {why}"
 
-#: src/ui/assistant_ui.rs:487 src/ui/mod.rs:8191 src/ui/mod.rs:8244
+#: src/ui/assistant_ui.rs:483 src/ui/mod.rs:8191 src/ui/mod.rs:8244
 #: src/ui/mod.rs:8280 src/ui/mod.rs:8352 src/ui/mod.rs:8382 src/ui/mod.rs:8420
 #: src/ui/mod.rs:8510 src/ui/snapshots_ui.rs:130 src/ui/text_ui.rs:361
 msgid "OK"
 msgstr "OK"
 
-#: src/ui/assistant_ui.rs:526
+#: src/ui/assistant_ui.rs:522
 msgid "Models on this computer"
 msgstr "Modèles sur cet ordinateur"
 
-#: src/ui/assistant_ui.rs:533
+#: src/ui/assistant_ui.rs:529
 msgid "{name}: {used} of {total} GB of graphics memory in use."
 msgstr "{name} : {used} Go sur {total} Go de mémoire graphique utilisés."
 
-#: src/ui/assistant_ui.rs:547
+#: src/ui/assistant_ui.rs:543
 msgid "No graphics card was found."
 msgstr "Aucune carte graphique trouvée."
 
-#: src/ui/assistant_ui.rs:560 src/ui/assistant_ui.rs:597
+#: src/ui/assistant_ui.rs:556 src/ui/assistant_ui.rs:593
 #: src/ui/provider_ui.rs:301
 msgid "Picture model"
 msgstr "Modèle d’image"
 
-#: src/ui/assistant_ui.rs:562 src/ui/shell.rs:1488
+#: src/ui/assistant_ui.rs:558 src/ui/shell.rs:1488
 msgid "Assistant"
 msgstr "Assistant"
 
-#: src/ui/assistant_ui.rs:571
+#: src/ui/assistant_ui.rs:567
 msgid "Nothing is loaded in memory now."
 msgstr "Rien n’est chargé en mémoire pour l’instant."
 
-#: src/ui/assistant_ui.rs:573
+#: src/ui/assistant_ui.rs:569
 msgid "In memory now: {list}."
 msgstr "En mémoire maintenant : {list}."
 
-#: src/ui/assistant_ui.rs:583
+#: src/ui/assistant_ui.rs:579
 msgid "Built-in assistant"
 msgstr "Assistant intégré"
 
-#: src/ui/assistant_ui.rs:590
+#: src/ui/assistant_ui.rs:586
 msgid "Finding models"
 msgstr "Modèles de recherche"
 
-#: src/ui/assistant_ui.rs:610
+#: src/ui/assistant_ui.rs:606
 msgid "Downloading…"
 msgstr "Téléchargement…"
 
-#: src/ui/assistant_ui.rs:612
+#: src/ui/assistant_ui.rs:608
 msgid "On this computer (about {gb} GB)"
 msgstr "Sur cet ordinateur (environ {gb} Go)"
 
-#: src/ui/assistant_ui.rs:617
+#: src/ui/assistant_ui.rs:613
 msgid "Remove {what}?"
 msgstr "Supprimer {what} ?"
 
-#: src/ui/assistant_ui.rs:618
+#: src/ui/assistant_ui.rs:614
 msgid "Yes, remove"
 msgstr "Oui, supprimer"
 
-#: src/ui/assistant_ui.rs:624
+#: src/ui/assistant_ui.rs:620
 msgid "Removed {what}: {gb} GB of disk space freed."
 msgstr "{what} supprimé : {gb} Go d’espace disque libérés."
 
-#: src/ui/assistant_ui.rs:633 src/ui/macros_ui.rs:508
+#: src/ui/assistant_ui.rs:629 src/ui/macros_ui.rs:508
 msgid "Keep"
 msgstr "Conserver"
 
-#: src/ui/assistant_ui.rs:637
+#: src/ui/assistant_ui.rs:633
 msgid "Remove"
 msgstr "Supprimer"
 
-#: src/ui/assistant_ui.rs:638
+#: src/ui/assistant_ui.rs:634
 msgid "Remove {what}"
 msgstr "Supprimer {what}"
 
-#: src/ui/assistant_ui.rs:644
+#: src/ui/assistant_ui.rs:640
 msgid "Not downloaded (about {gb} GB)"
 msgstr "Non téléchargé (environ {gb} Go)"
 
-#: src/ui/assistant_ui.rs:650
+#: src/ui/assistant_ui.rs:646
 msgid "Download {what}"
 msgstr "Télécharger {what}"
 
-#: src/ui/assistant_ui.rs:684
+#: src/ui/assistant_ui.rs:680
 msgid "FLUX.2 klein 4B (free, Apache-2.0) runs on this computer when you ask for a picture: your pictures never leave it. It uses graphics memory only while it works, and the assistant steps aside for it if they do not fit together."
 msgstr "FLUX.2 klein 4B (gratuit, Apache-2.0) tourne sur cet ordinateur quand vous demandez une image : vos images ne le quittent jamais. Il n’utilise la mémoire graphique que pendant qu’il travaille, et l’assistant s’efface s’ils ne tiennent pas ensemble."
 
-#: src/ui/assistant_ui.rs:691 src/ui/onboarding.rs:402
+#: src/ui/assistant_ui.rs:687 src/ui/onboarding.rs:402
 msgid "The picture model is on this computer."
 msgstr "Le modèle d’images est sur cet ordinateur."
 
-#: src/ui/assistant_ui.rs:694
+#: src/ui/assistant_ui.rs:690
 msgid "The picture server is not part of this build, or this system cannot run it: picture making on this computer is not available here."
 msgstr "Le serveur d’images ne fait pas partie de cette version, ou ce système ne peut pas l’exécuter : la création d’images sur cet ordinateur n’y est pas disponible."
 
-#: src/ui/assistant_ui.rs:703
+#: src/ui/assistant_ui.rs:699
 msgid "Download the picture model: about {gb} GB, once."
 msgstr "Télécharger le modèle d’images : environ {gb} Go, une seule fois."
 
-#: src/ui/assistant_ui.rs:710
+#: src/ui/assistant_ui.rs:706
 msgid "Download the picture model"
 msgstr "Télécharger le modèle d’images"
 
-#: src/ui/assistant_ui.rs:741
+#: src/ui/assistant_ui.rs:737
 msgid "Find things by name on this computer: about 1 GB, once."
 msgstr "Rechercher des éléments par leur nom sur cet ordinateur : environ 1 Go, une seule fois."
 
-#: src/ui/assistant_ui.rs:747
+#: src/ui/assistant_ui.rs:743
 msgid "Download the finding models"
 msgstr "Télécharger les modèles de recherche"
 
-#: src/ui/assistant_ui.rs:986 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:982 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "Demander à l’assistant"
 
-#: src/ui/assistant_ui.rs:989 src/ui/assistant_ui.rs:1308
+#: src/ui/assistant_ui.rs:985 src/ui/assistant_ui.rs:1304
 msgid "Working…"
 msgstr "En cours…"
 
-#: src/ui/assistant_ui.rs:993
+#: src/ui/assistant_ui.rs:989
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "Demandez à Pixtorium : « réchauffez l’image », « supprimez les yeux rouges », « recadrez en carré »…"
 
-#: src/ui/assistant_ui.rs:1000 src/ui/assistant_ui.rs:1058
+#: src/ui/assistant_ui.rs:996 src/ui/assistant_ui.rs:1054
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "Demander"
 
-#: src/ui/assistant_ui.rs:1001 src/ui/assistant_ui.rs:1052 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:997 src/ui/assistant_ui.rs:1048 src/ui/batch.rs:670
 #: src/ui/mod.rs:8046 src/ui/shell.rs:1912 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "Arrêter"
 
-#: src/ui/assistant_ui.rs:1086 src/ui/assistant_ui.rs:1087
+#: src/ui/assistant_ui.rs:1082 src/ui/assistant_ui.rs:1083
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr "Nouvelle conversation"
 
-#: src/ui/assistant_ui.rs:1093 src/ui/assistant_ui.rs:1094
+#: src/ui/assistant_ui.rs:1089 src/ui/assistant_ui.rs:1090
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr "Réglages du modèle"
 
-#: src/ui/assistant_ui.rs:1138
+#: src/ui/assistant_ui.rs:1134
 msgid "Look again"
 msgstr "Chercher à nouveau"
 
-#: src/ui/assistant_ui.rs:1148 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:1144 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "Modèle"
 
-#: src/ui/assistant_ui.rs:1156
+#: src/ui/assistant_ui.rs:1152
 msgid "{model} (loaded)"
 msgstr "{model} (chargé)"
 
-#: src/ui/assistant_ui.rs:1190
+#: src/ui/assistant_ui.rs:1186
 msgid "Looking for Ollama…"
 msgstr "Recherche d’Ollama…"
 
-#: src/ui/assistant_ui.rs:1194
+#: src/ui/assistant_ui.rs:1190
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "Utilise {model} dans Ollama, déjà chargé."
 
-#: src/ui/assistant_ui.rs:1196
+#: src/ui/assistant_ui.rs:1192
 msgid "Uses {model} in Ollama."
 msgstr "Utilise {model} dans Ollama."
 
-#: src/ui/assistant_ui.rs:1202
+#: src/ui/assistant_ui.rs:1198
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "Ollama n’a pas de modèle Gemma : utilise le modèle intégré."
 
-#: src/ui/assistant_ui.rs:1204
+#: src/ui/assistant_ui.rs:1200
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama ne fonctionne pas ici : utilise le modèle intégré."
 
-#: src/ui/assistant_ui.rs:1211
+#: src/ui/assistant_ui.rs:1207
 msgid "No Ollama answers at {url}."
 msgstr "Aucun Ollama ne répond à l’adresse {url}."
 
-#: src/ui/assistant_ui.rs:1220
+#: src/ui/assistant_ui.rs:1216
 msgid "Ollama has no model {model}."
 msgstr "Ollama n’a pas le modèle {model}."
 
-#: src/ui/assistant_ui.rs:1240 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:1236 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr "Demandez avec vos propres mots"
 
-#: src/ui/assistant_ui.rs:1242 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:1238 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "Saisissez sous l’image. L’assistant modifie avec les mêmes outils que vous ; chaque étape figure dans l’Historique et peut être annulée."
 
-#: src/ui/assistant_ui.rs:1295 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:1291 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr "Terminé."
 
-#: src/ui/assistant_ui.rs:1321
+#: src/ui/assistant_ui.rs:1317
 msgid "Use the graphics card for the on-device models (experimental)"
 msgstr "Utiliser la carte graphique pour les modèles sur cet ordinateur (expérimental)"
 
-#: src/ui/assistant_ui.rs:1327
+#: src/ui/assistant_ui.rs:1323
 msgid "Models run on the graphics card ({device})."
 msgstr "Les modèles s’exécutent sur la carte graphique ({device})."
 
-#: src/ui/assistant_ui.rs:1332
+#: src/ui/assistant_ui.rs:1328
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr "Les modèles s’exécutent sur le processeur (aucune carte graphique n’a pu être utilisée)."
 
-#: src/ui/assistant_ui.rs:1335
+#: src/ui/assistant_ui.rs:1331
 msgid "The NVIDIA driver is too old for the graphics card (CUDA {found}; 12 or later is needed). Update the driver to use it."
 msgstr "Le pilote NVIDIA est trop ancien pour la carte graphique (CUDA {found} ; la version 12 ou ultérieure est nécessaire). Mettez le pilote à jour pour l’utiliser."
 
-#: src/ui/assistant_ui.rs:1339
+#: src/ui/assistant_ui.rs:1335
 msgid "The graphics card needs the graphics card pack (about 3 GB)."
 msgstr "La carte graphique a besoin du pack pour carte graphique (environ 3 Go)."
 
-#: src/ui/assistant_ui.rs:1341
+#: src/ui/assistant_ui.rs:1337
 msgid "The graphics card pack is here; it is used from the next start."
 msgstr "Le pack pour carte graphique est là ; il sera utilisé au prochain démarrage."
 
-#: src/ui/assistant_ui.rs:1343
+#: src/ui/assistant_ui.rs:1339
 msgid "Models run on the processor."
 msgstr "Les modèles s’exécutent sur le processeur."
 
@@ -7070,8 +7070,8 @@ msgid "Automatic"
 msgstr "Automatique"
 
 #: src/ui/provider_ui.rs:46
-msgid "Built in (Qwen3-VL)"
-msgstr "Intégré (Qwen3-VL)"
+msgid "Built in"
+msgstr "Intégré"
 
 #: src/ui/provider_ui.rs:47
 msgid "Ollama (on this computer)"
@@ -17250,6 +17250,12 @@ msgstr "Redresser"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees). With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by. The corners a turn leaves empty are cut away to the largest rectangle of the same proportions, painted in from the picture around them by a model on this computer, or painted the background color; the last two cut nothing away"
 msgstr "Redresse une image penchée : la tourne de l’angle donné (en degrés, sens antihoraire). En automatique, l’inclinaison est déduite des longs bords droits de l’image (un horizon, les côtés d’un immeuble) et l’angle n’est pas utilisé ; il le signale s’il n’y en a aucun. Les coins laissés vides par la rotation sont coupés jusqu’au plus grand rectangle aux mêmes proportions, peints d’après l’image qui les entoure par un modèle sur cet ordinateur, ou peints de la couleur de fond ; les deux derniers ne coupent rien."
+
+#~ msgid "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed."
+#~ msgstr "{new} est désormais le modèle intégré : il répond mieux et est plus petit ({gb} Go). Une fois téléchargé, {old} est supprimé."
+
+#~ msgid "Built in (Qwen3-VL)"
+#~ msgstr "Intégré (Qwen3-VL)"
 
 #~ msgid "Listening: stops when you pause, or click to stop"
 #~ msgstr "À l’écoute : s’arrête quand vous faites une pause, ou cliquez pour arrêter"

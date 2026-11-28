@@ -263,17 +263,13 @@ impl Assist {
             if status == local::Status::Starting {
                 ui.ctx().request_repaint_after(Duration::from_millis(500));
             }
-            // AS-103: the earlier built-in model still runs; the new one
-            // is offered in its place.
-            if local::runs_earlier() {
+            // AS-103, AS-135: an earlier built-in model still runs; the
+            // new one is offered in its place.
+            if let Some(earlier) = local::runs_earlier() {
                 ui.label(
                     RichText::new(tr_args(
-                        "{new} is the built-in model now: it answers better and is smaller ({gb} GB). Once it is downloaded, {old} is removed.",
-                        &[
-                            ("new", &local::MODEL_NAME),
-                            ("old", &local::EARLIER_NAME),
-                            ("gb", &local::DOWNLOAD_GB),
-                        ],
+                        "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed.",
+                        &[("new", &local::MODEL_NAME), ("old", &earlier.name)],
                     ))
                     .weak(),
                 );

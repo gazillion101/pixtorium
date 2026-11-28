@@ -15592,6 +15592,28 @@ fn the_graphics_card_choice_is_offered_and_kept() {
     pixtorium::ai::device::pretend_offered(false);
 }
 
+/// AS-103, AS-135: where an earlier built-in model is downloaded and the
+/// new one is not, the panel says which model replaces it and offers the
+/// download.
+#[test]
+fn an_earlier_built_in_model_is_offered_its_replacement() {
+    use pixtorium::assistant::local;
+    for (i, old) in ["Qwen3-VL 4B", "Gemma 4 E4B"].iter().enumerate() {
+        local::pretend_earlier_for_test(Some(i));
+        let mut r = start(
+            &[("a.png", 24, 16)],
+            "[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n",
+        );
+        r.h.get_by_label_contains("Assistant").click();
+        r.h.run_steps(3);
+        r.h.get_by_label_contains(&format!(
+            "Pixtorium Assistant 4B is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed."
+        ));
+        r.h.get_by_label_contains("Download Pixtorium Assistant 4B");
+    }
+    local::pretend_earlier_for_test(None);
+}
+
 /// AS-100: the finding models are offered in the Assistant panel whichever
 /// model answers, the built-in one or a hosted one, while they are missing.
 #[test]

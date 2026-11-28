@@ -1,4 +1,4 @@
-//! The built-in model: Qwen3-VL 4B run by llama.cpp's `llama-server`,
+//! The built-in model: Pixtorium Assistant 4B run by llama.cpp's `llama-server`,
 //! shipped next to Pixtorium and started on a private localhost port when
 //! the assistant first needs it. The model file is downloaded once, with
 //! the user's go-ahead. Pixtorium then talks to it like any
@@ -23,38 +23,70 @@ pub struct ModelFile {
     pub sha256: &'static str,
 }
 
-/// AS-103: the built-in model, Qwen3-VL 4B Instruct (Alibaba, Apache-2.0;
-/// Qwen's own GGUF conversion): it sees pictures and calls tools, and
-/// measured best of the small models on the assistant's benchmark.
-pub const MODEL_NAME: &str = "Qwen3-VL 4B";
+/// AS-135: the built-in model, Pixtorium Assistant 4B: Qwen3.5-4B
+/// (Alibaba, Apache-2.0) tuned for Pixtorium's tools, prompt and editor
+/// findings, published by Pixtorium (Apache-2.0); the picture part is the
+/// base model's.
+pub const MODEL_NAME: &str = "Pixtorium Assistant 4B";
 pub const FILES: [ModelFile; 2] = [
     ModelFile {
-        name: "Qwen3VL-4B-Instruct-Q4_K_M.gguf",
-        url: "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/Qwen3VL-4B-Instruct-Q4_K_M.gguf",
-        sha256: "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a",
+        name: "pixtorium-assistant-4b-Q4_K_M.gguf",
+        url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/pixtorium-assistant-4b-Q4_K_M.gguf",
+        sha256: "f1d01aee552d6118e8223dbc306f2e065ad9524b2c64291407203e1100952033",
     },
     ModelFile {
-        name: "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
-        url: "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
-        sha256: "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d",
+        name: "mmproj-pixtorium-assistant-4b.gguf",
+        url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/mmproj-pixtorium-assistant-4b.gguf",
+        sha256: "64adfceb1413a74d56feeb5d984723069ddf7a9353ee1d9889d714023686a57b",
     },
 ];
 
-/// AS-103: the earlier built-in model (official GGUF conversions by
-/// ggml-org), still run where it was downloaded and the new one is not.
-pub const EARLIER_NAME: &str = "Gemma 4 E4B";
-pub const EARLIER_FILES: [ModelFile; 2] = [
-    ModelFile {
-        name: "gemma-4-E4B-it-Q4_0.gguf",
-        url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/a69f018d7678a2b9f5e705f8903d6fb29b9b25dc/gemma-4-E4B-it-Q4_0.gguf",
-        sha256: "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2",
+/// An earlier built-in model: its name and files.
+pub struct Earlier {
+    pub name: &'static str,
+    pub files: [ModelFile; 2],
+}
+
+/// AS-103, AS-135: the earlier built-in models, newest first, each still
+/// run where it was downloaded and the new one is not.
+pub const EARLIER: [Earlier; 2] = [
+    // Qwen3-VL 4B Instruct, Qwen's own GGUF conversion.
+    Earlier {
+        name: "Qwen3-VL 4B",
+        files: [
+            ModelFile {
+                name: "Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+                url: "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+                sha256: "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a",
+            },
+            ModelFile {
+                name: "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+                url: "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+                sha256: "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d",
+            },
+        ],
     },
-    ModelFile {
-        name: "mmproj-gemma-4-E4B-it-Q8_0.gguf",
-        url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/a69f018d7678a2b9f5e705f8903d6fb29b9b25dc/mmproj-gemma-4-E4B-it-Q8_0.gguf",
-        sha256: "197f49a93027f9843772bd24a6a9e0be2a32a788de5a3def330e9c585d86edd1",
+    // Gemma 4 E4B, official GGUF conversions by ggml-org.
+    Earlier {
+        name: "Gemma 4 E4B",
+        files: [
+            ModelFile {
+                name: "gemma-4-E4B-it-Q4_0.gguf",
+                url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/a69f018d7678a2b9f5e705f8903d6fb29b9b25dc/gemma-4-E4B-it-Q4_0.gguf",
+                sha256: "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2",
+            },
+            ModelFile {
+                name: "mmproj-gemma-4-E4B-it-Q8_0.gguf",
+                url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/a69f018d7678a2b9f5e705f8903d6fb29b9b25dc/mmproj-gemma-4-E4B-it-Q8_0.gguf",
+                sha256: "197f49a93027f9843772bd24a6a9e0be2a32a788de5a3def330e9c585d86edd1",
+            },
+        ],
     },
 ];
+
+fn earlier_files() -> impl Iterator<Item = &'static ModelFile> {
+    EARLIER.iter().flat_map(|e| e.files.iter())
+}
 
 /// The built-in model's download, in gigabytes.
 pub const DOWNLOAD_GB: f32 = 3.0;
@@ -104,7 +136,7 @@ pub fn remove_model() -> u64 {
     let Some(d) = models_dir() else {
         return readings;
     };
-    readings + remove_in(&d, FILES.iter().chain(EARLIER_FILES.iter()))
+    readings + remove_in(&d, FILES.iter().chain(earlier_files()))
 }
 
 /// Deletes `files` from `dir`; the bytes freed.
@@ -121,31 +153,43 @@ pub fn remove_in<'a>(dir: &Path, files: impl Iterator<Item = &'a ModelFile>) -> 
     freed
 }
 
-/// Is the built-in model there (or the earlier one, AS-103)?
+/// Is the built-in model there (or an earlier one, AS-103)?
 pub fn model_ready() -> bool {
-    files_here(&FILES) || files_here(&EARLIER_FILES)
+    runs_earlier().is_some() || files_here(&FILES) || EARLIER.iter().any(|e| files_here(&e.files))
 }
 
-/// AS-103: is the earlier model the one that runs, the new one not
-/// downloaded?
-pub fn runs_earlier() -> bool {
-    models_dir().is_some_and(|d| runs_earlier_in(&d))
+/// AS-103: the earlier model that runs, the new one not downloaded.
+pub fn runs_earlier() -> Option<&'static Earlier> {
+    match PRETEND_EARLIER.load(Ordering::Relaxed) {
+        0 => models_dir().and_then(|d| earlier_in(&d)),
+        n => EARLIER.get(n - 1),
+    }
 }
 
-fn runs_earlier_in(dir: &Path) -> bool {
-    !files_in(dir, &FILES) && files_in(dir, &EARLIER_FILES)
+/// Tests: act as if `EARLIER[i]` were downloaded and the new model not
+/// (`None`: look at the folder).
+pub static PRETEND_EARLIER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+pub fn pretend_earlier_for_test(i: Option<usize>) {
+    PRETEND_EARLIER.store(i.map_or(0, |i| i + 1), Ordering::Relaxed);
+}
+
+fn earlier_in(dir: &Path) -> Option<&'static Earlier> {
+    if files_in(dir, &FILES) {
+        return None;
+    }
+    EARLIER.iter().find(|e| files_in(dir, &e.files))
 }
 
 /// The name and files of the model that runs.
 pub fn running_model() -> (&'static str, &'static [ModelFile; 2]) {
-    if runs_earlier() {
-        (EARLIER_NAME, &EARLIER_FILES)
-    } else {
-        (MODEL_NAME, &FILES)
+    match runs_earlier() {
+        Some(e) => (e.name, &e.files),
+        None => (MODEL_NAME, &FILES),
     }
 }
 
-/// AS-103: once the new model is here, the earlier one's files go (5 GB).
+/// AS-103: once the new model is here, the earlier ones' files go.
 pub fn remove_earlier() {
     if let Some(d) = models_dir() {
         remove_earlier_in(&d);
@@ -154,7 +198,7 @@ pub fn remove_earlier() {
 
 fn remove_earlier_in(dir: &Path) {
     if files_in(dir, &FILES) {
-        for f in &EARLIER_FILES {
+        for f in earlier_files() {
             let _ = std::fs::remove_file(dir.join(f.name));
         }
     }
@@ -1340,7 +1384,7 @@ mod server_tests {
     fn every_model_file_is_pinned_and_hashed() {
         let all = FILES
             .iter()
-            .chain(EARLIER_FILES.iter())
+            .chain(earlier_files())
             .chain(crate::ai::ALL.iter().flat_map(|s| s.files.iter()));
         for f in all {
             assert!(!f.url.contains("/resolve/main/"), "{}", f.url);
@@ -1568,8 +1612,8 @@ mod tests {
 
     use super::*;
 
-    /// AS-103: the earlier model runs only while the new one is missing,
-    /// and goes once the new one is here.
+    /// AS-103, AS-135: an earlier model runs only while the new one is
+    /// missing (the newer of two first), and both go once it is here.
     #[test]
     fn the_earlier_model_runs_until_the_new_one_is_here() {
         let dir = tempfile::tempdir().unwrap();
@@ -1579,18 +1623,21 @@ mod tests {
                 std::fs::write(d.join(f.name), b"x").unwrap();
             }
         };
-        assert!(!runs_earlier_in(d));
-        put(&EARLIER_FILES);
-        assert!(runs_earlier_in(d));
+        let name = |d: &Path| earlier_in(d).map(|e| e.name);
+        assert_eq!(name(d), None);
+        put(&EARLIER[1].files);
+        assert_eq!(name(d), Some("Gemma 4 E4B"));
+        put(&EARLIER[0].files);
+        assert_eq!(name(d), Some("Qwen3-VL 4B"), "the newer earlier model");
         remove_earlier_in(d);
         assert!(
-            files_in(d, &EARLIER_FILES),
+            files_in(d, &EARLIER[0].files) && files_in(d, &EARLIER[1].files),
             "kept while the new one is missing"
         );
         put(&FILES);
-        assert!(!runs_earlier_in(d));
+        assert_eq!(name(d), None);
         remove_earlier_in(d);
-        assert!(!d.join(EARLIER_FILES[0].name).exists());
+        assert!(earlier_files().all(|f| !d.join(f.name).exists()));
         assert!(files_in(d, &FILES));
     }
 
