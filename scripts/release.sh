@@ -28,7 +28,9 @@ old=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 python3 - "$old" "$new" <<'PY'
 import sys
 o, n = (tuple(map(int, v.split('.'))) for v in sys.argv[1:])
-sys.exit(0 if n > o else f"{sys.argv[2]} is not newer than {sys.argv[1]}")
+# The same version is allowed: Cargo.toml may name the coming release
+# before it is cut (the tag check below keeps it from being cut twice).
+sys.exit(0 if n >= o else f"{sys.argv[2]} is older than {sys.argv[1]}")
 PY
 ! git rev-parse -q --verify "v$new" >/dev/null || { echo "v$new exists" >&2; exit 1; }
 # Every message translated in every language (CLAUDE.md rule).
@@ -54,7 +56,7 @@ PY
 
 sed -i "0,/^version = \"$old\"/s//version = \"$new\"/" Cargo.toml
 cargo update -p pixtorium --offline -q
-git commit -q -am "Pixtorium $new"
+git diff --quiet || git commit -q -am "Pixtorium $new"
 git tag -a "v$new" -m "Pixtorium $new"
 git push -q origin main "v$new"
 echo "tagged v$new"

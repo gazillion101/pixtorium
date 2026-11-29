@@ -3,8 +3,15 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
-## 0.8.0 (not released)
+## 0.8.0 — 2026-11-28
 
+- A new built-in assistant, made for Pixtorium (desktop): Pixtorium Assistant 4B, a small model tuned on Pixtorium's own editing conversations in nine languages, about 3 GB, downloaded once and run on your computer with no account. On editing tasks it had never seen, it does as well as a leading cloud model. If you have the earlier built-in model it keeps working; the Assistant tab offers the new one and removes the old files once it is downloaded. The model is also on Hugging Face (pixtorium/pixtorium-assistant-4b).
+- The assistant sees your picture, and the editor measures it: ask "is this photo too dark?" and it answers from what the editor finds, offering the fix and changing nothing; "fix what's wrong" makes the editor's own fixes; after every change it says what the change fixed or did not, and puts right a fix that missed.
+- "More", "less" and "not that" adjust the last step rather than adding another on top, in most cases.
+- Talk to the assistant (desktop): the microphone button beside the prompt, or hold F8. Speech is turned into words on your computer (Whisper), and you read them before sending.
+- How-to questions are answered from Pixtorium itself (its menus, commands and help), in the language you wrote in; a polite request ("could you make it warmer?") is done, not explained.
+- A whole folder of photos converted, resized or edited in one request, and files the assistant writes go next to your picture; it saves or closes only when asked.
+- The built-in assistant starts answering sooner: it reads its instructions once and keeps the reading for the next start.
 - Pictures on your computer (desktop): Pixtorium carries a picture generator (stable-diffusion.cpp) and downloads the FLUX.2 klein model (about 5 GB, Apache-2.0) when you ask, from the welcome or the Assistant tab (Picture model: Built in). Pictures are made on your computer, never sent anywhere. A 512-pixel picture takes seconds on a graphics card and about four minutes on a processor alone; the card's memory is shared with the assistant, which steps aside while a picture is made.
 - The welcome now looks at your computer first (Your computer): the graphics card and its memory, what that means in plain words, and the parts to download with their sizes, what each is for, and the free disk space, in one button. Nothing downloads without a click. The old warning about 12 GB of memory no longer scares an 8 GB gaming card.
 - Settings (the gear in the Assistant tab): Models on this computer lists the assistant, the finding models and the picture model, how much of the graphics memory is in use and what is loaded, with Download and Remove (it asks first).
