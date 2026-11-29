@@ -128,6 +128,11 @@ pub fn repeats(text: &str) -> bool {
     toks.windows(k).any(|g| !seen.insert(g.to_vec()))
 }
 
+/// AS-112: whether this build turns speech into words (whisper.cpp does
+/// not build with MSVC for ARM, so Windows on ARM has no speech input).
+pub const AVAILABLE: bool = cfg!(not(all(windows, target_arch = "aarch64")));
+
+#[cfg(not(all(windows, target_arch = "aarch64")))]
 fn context() -> Result<&'static Mutex<whisper_rs::WhisperContext>, String> {
     static CTX: OnceLock<Result<Mutex<whisper_rs::WhisperContext>, String>> = OnceLock::new();
     CTX.get_or_init(|| {
@@ -148,19 +153,24 @@ fn context() -> Result<&'static Mutex<whisper_rs::WhisperContext>, String> {
 }
 
 /// whisper.cpp writes its progress to the terminal; the app keeps it quiet.
+#[cfg(not(all(windows, target_arch = "aarch64")))]
 fn quiet_logs() {
-    unsafe extern "C" fn none(
-        _level: std::os::raw::c_uint,
+    // The level's C type differs by platform (unsigned on Linux and macOS,
+    // signed on Windows): taken from the callback type it is given to.
+    unsafe extern "C" fn none<Level>(
+        _level: Level,
         _text: *const std::os::raw::c_char,
         _user: *mut std::os::raw::c_void,
     ) {
     }
     // SAFETY: a callback that does nothing, for the life of the process.
     unsafe {
-        whisper_rs::set_log_callback(Some(none), std::ptr::null_mut());
+        let quiet: whisper_rs::WhisperLogCallback = Some(none);
+        whisper_rs::set_log_callback(quiet, std::ptr::null_mut());
     }
 }
 
+#[cfg(not(all(windows, target_arch = "aarch64")))]
 fn run(
     ctx: &whisper_rs::WhisperContext,
     samples: &[f32],
@@ -199,6 +209,12 @@ fn run(
 /// The words in `samples` (mono, 16,000 a second) in `lang` (Whisper's
 /// code): the window cut to the recording; when that comes out repeated,
 /// again with the full window.
+#[cfg(all(windows, target_arch = "aarch64"))]
+pub fn transcribe(_samples: &[f32], _lang: &str) -> Result<String, String> {
+    Err("speech input is not in this build".into())
+}
+
+#[cfg(not(all(windows, target_arch = "aarch64")))]
 pub fn transcribe(samples: &[f32], lang: &str) -> Result<String, String> {
     let ctx = context()?
         .lock()

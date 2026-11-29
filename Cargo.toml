@@ -34,10 +34,14 @@ sha2 = "0.10"
 ureq = "3.4.2"
 # AS-112: speech into words on the device (whisper.cpp, MIT; the bindings
 # are Unlicense), and the microphone (cpal, Apache-2.0).
-whisper-rs = { version = "0.16", default-features = false }
 cpal = "0.18"
 
 # The built-in model's server ends with Pixtorium (src/assistant/local.rs).
+# AS-112: whisper.cpp does not build with MSVC for ARM, so Windows on ARM
+# has no speech input yet.
+[target.'cfg(not(any(target_arch = "wasm32", all(windows, target_arch = "aarch64"))))'.dependencies]
+whisper-rs = { version = "0.16", default-features = false }
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

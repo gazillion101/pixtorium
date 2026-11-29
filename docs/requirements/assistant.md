@@ -1081,7 +1081,10 @@ choice of model turns them off, and none needs them.
   at running a speech to text in the assistant?", "let's try whisper",
   "let's stick with the desktop for now"; "let's build it and try
   locally", then "it seems to work").** Desktop only; the web editor does
-  not offer it until its on-device model path exists (#307). Built so far
+  not offer it until its on-device model path exists (#307). Windows on ARM
+  does not offer it yet either: whisper.cpp does not build with Microsoft's
+  compiler for ARM (2026-11-28), so that build has no microphone button and
+  F8 does nothing until it is built with clang. Built so far
   (2026-11-18): the button, listening until a pause, Whisper small on the
   processor with the cut window and the rerun, the words into the box, the
   model's download offered at the first click, and F8 held to talk

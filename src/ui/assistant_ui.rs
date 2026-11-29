@@ -333,6 +333,9 @@ impl Assist {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn voice_button(&mut self, ui: &mut egui::Ui, enabled: bool, model_here: bool) {
         use crate::assistant::voice;
+        if !voice::AVAILABLE {
+            return;
+        }
         // What the last step finished with.
         let next = match &mut self.voice {
             Voice::Listening(r) if r.done.load(Ordering::Relaxed) => {
