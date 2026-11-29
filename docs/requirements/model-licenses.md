@@ -170,6 +170,24 @@ site, not from a third party's bucket. The licenses page (ML-3) is built: `/lice
   Human-2K and HIM2K were not read. None of the terms read reaches trained
   models as the Waymo clause does. **Allowed.**
 
+- **ML-11 Old-photo scratch detector read (2026-11-29, #531, OP-9),
+  allowed under ML-7; one line for the owner.** Microsoft's Bringing Old
+  Photos Back to Life: "The codes and the pretrained model in this
+  repository are under the MIT license as specified by the LICENSE file"
+  (the repository's README). Its scratch detector was pretrained on
+  synthetic damage, "62 scratch texture images and 55 paper texture
+  images" blended "over the natural images from the Pascal VOC dataset",
+  then fine-tuned on "783 real old photos" whose defects the authors
+  annotated by hand, 400 of them for training (the paper,
+  arXiv 2009.07047); where those photos came from is not stated, and the
+  labeled set is not released. No term read reaches trained models as the
+  Waymo clause does. **Allowed.** The one line against it: the same README
+  says the project "is for academic research use only" and "mainly for
+  research purpose", beside the MIT grant for the code and the model; the
+  LICENSE file is MIT. Shipping it rests on the LICENSE file, as with the
+  other MIT weights; the owner decides (OP-9: train our own detector
+  instead if not).
+
 ## Findings for the owner
 
 1. **No model is clearly blocked.** Every weights file carries MIT, Apache-2.0
