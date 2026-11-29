@@ -26,6 +26,7 @@ Requirement ids (`L-12`) are cited in the Agda modules and the tests.
 | [psd-complete.md](psd-complete.md) | Photoshop fill layers, layer styles and the remaining adjustments (six new operations) | unit tests (numeric) |
 | [storage.md](storage.md) | Settings, your looks and the open images kept between sessions (files on the desktop, browser storage on the web) | unit tests, browser test |
 | [inpainting.md](inpainting.md) | Remove object on large areas | model tests (numeric) |
+| [old-photo-repair.md](old-photo-repair.md) | Repair an old photo: the damage found, shown and corrected, then filled, nothing else changed (PROPOSED) | model, unit and e2e tests (planned) |
 | [commands-audit.md](commands-audit.md) | Every command and operation: keep, merge or retire | — |
 | [on-device-models.md](on-device-models.md) | Commercially licensed models run on the computer: object selection (SAM 2.1) and the rest of the On-device models milestone | unit, model and e2e tests |
 | [training-data.md](training-data.md) | Free corpora whose terms allow training models we ship, and how each task would be trained (ML-4) | — |
