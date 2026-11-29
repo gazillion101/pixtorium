@@ -1367,6 +1367,55 @@ choice of model turns them off, and none needs them.
   named "Built in" (the model's name is in the panel). Supersedes AS-103's
   choice of model; its rules for the earlier model stand.
 
+- **AS-136 A person or thing copied from another photo (2026-11-29,
+  owner: "yes, write a requirement").** PROPOSED: to build. Requests like
+  "put my dad from this photo into the beach one" or "add grandma to the
+  family photo" are done by copying pixels, not by generating anyone: the
+  person in the result is the person in the source photo.
+  - **The tool.** `layer` action `paste_from` with `from` (the id of
+    another open image): what is selected in `from` (its active layer,
+    as Edit › Copy takes it, soft selection edges kept soft) becomes a new
+    layer above the active layer of `image`, as Edit › Paste makes it
+    (L-10), one "Paste" history step in `image`. `from` does not change:
+    not its pixels, selection or history. Where it goes: `box` [x, y,
+    width, height] in `image`'s pixels (the copy fits inside it, its
+    proportions kept, standing on the box's bottom edge, centered across);
+    without `box`, centered at its own size, made smaller to fit when it is
+    larger than `image`. `size: "people"`: when `image` has people in it
+    (found as `find` "person" finds them), the copy is scaled so the
+    person is as tall as the median of them and stands on the line where
+    their feet are; the editor measures this, since a small model gets the
+    arithmetic wrong. `mirror: true` flips it left to right. Errors, in the
+    words the reply can use: `from` has no selection ("select what to copy
+    in {name} first"), `from` is not an open image (open it with
+    `open_image` first), `from` is `image` (use `layer duplicate`).
+    The reply says where the layer was put, how large it is, and that it
+    can be moved or scaled with the Move tool or `layer transform`.
+  - **Making it belong.** The order the prompt teaches and the training
+    dialogs show: in the source, `select` `person_part` person (or `words`
+    "the man on the left" for one of several), then `select refine` for
+    hair; `layer paste_from`; `layer match_below` so the copy takes on the
+    color and brightness around it; a `drop_shadow` style only when the
+    person stands on a floor or ground and the request or the view calls
+    for it. The result is checked like a content edit (AS-20): the model
+    sees the changed area before it answers, and moves or scales the layer
+    when the person floats, is cut by the frame, or is far larger or
+    smaller than the people around.
+  - **What it does not do, said in the reply when it matters.** It does
+    not relight the person, change the direction of their light or their
+    perspective, or paint what should hide part of them (a person
+    "behind" a table needs a layer mask, offered, not guessed). A request
+    to make the person up ("add a woman in a red dress") is generating
+    (AS-30), not this.
+  - **Training and tests.** The next corpus has dialogs of it in all nine
+    languages, including the two errors above and two persons where only
+    one is wanted; the held-out tasks get cases the training does not have
+    (two open photos named by their file names; "the same size as the
+    others"). Unit tests: the pasted layer's pixels and soft edge, the fit
+    to `box`, `size: "people"` on a picture with known people, one history
+    step in `image` and none in `from`, each error. In the spec it is
+    L-10's Paste on `image`; `from` is another image and is not touched.
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned
