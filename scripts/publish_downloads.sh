@@ -20,16 +20,21 @@ export AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-us-east-2}"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 
 # Linux, in the old-glibc image (D-2), with the glibc-2-28 feature; the
-# image's Rust and the crates are kept in ~/.cache/pixtorium-docker.
+# image's Rust and the crates are kept in ~/.cache/pixtorium-docker. The
+# microphone's library (ALSA) needs its headers, installed in the image
+# first, so the container runs as root and hands what it wrote back after.
 cache="$HOME/.cache/pixtorium-docker"
 mkdir -p "$cache/cargo" "$cache/rustup" target-compat
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e RUSTUP_HOME=/cache/rustup \
+docker run --rm -e HOME=/tmp -e RUSTUP_HOME=/cache/rustup \
   -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR=/src/target-compat \
   -v "$cache":/cache -v "$PWD":/src -w /src quay.io/pypa/manylinux_2_28_x86_64 bash -c '
+    dnf -q -y install alsa-lib-devel >/dev/null
     [ -x /cache/cargo/bin/cargo ] ||
       curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.94 --no-modify-path
     export PATH=/cache/cargo/bin:$PATH
-    cargo build --release --bins --features glibc-2-28'
+    cargo build --release --bins --features glibc-2-28; s=$?
+    chown -R '"$(id -u):$(id -g)"' /src/target-compat /cache
+    exit $s'
 # Nothing newer than glibc 2.28 (D-2).
 for b in pixtorium pixtorium-mcp; do
   newest=$(objdump -T "target-compat/release/$b" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
