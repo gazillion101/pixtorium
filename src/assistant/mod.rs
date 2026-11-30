@@ -1525,6 +1525,18 @@ fn run_turn(
                 } else {
                     (call.name.clone(), call.arguments.clone())
                 };
+                // AS-137: a folder cut short is the one in the request.
+                #[cfg(not(target_arch = "wasm32"))]
+                let (args, path_note) = match (name == "convert_folder"
+                    || (name == "macro" && args["action"] == "batch"))
+                    .then(|| paths::put_right(prompt, &args))
+                    .flatten()
+                {
+                    Some((fixed, note)) => (fixed, Some(note)),
+                    None => (args, None),
+                };
+                #[cfg(target_arch = "wasm32")]
+                let path_note: Option<String> = None;
                 let args = help_in_their_language(&name, args, written_in, prompt);
                 report(Step::Calling(name.clone(), summary(&args)));
                 let mut o = match rpc(
@@ -1556,6 +1568,9 @@ fn run_turn(
                     && let Some(hint) = paths::hint(prompt)
                 {
                     o.text.push_str(&hint);
+                }
+                if let Some(note) = path_note {
+                    o.text.push_str(&note);
                 }
                 if let Some(below) = reselect_below(&name, &args, &o)
                     && rpc(
@@ -2906,6 +2921,66 @@ mod tests {
             "{refused}"
         );
         assert!(out.join("a.jpg").exists(), "the mended call ran");
+    }
+
+    /// AS-137: a folder the model cut at the start is the one in the
+    /// request: the call runs on it and the result says so.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_folder_cut_at_the_start_is_taken_from_the_request() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir
+            .path()
+            .join("work")
+            .join("bench")
+            .join("batch")
+            .join("in");
+        std::fs::create_dir_all(&src).unwrap();
+        crate::formats::save(&src.join("a.png"), &Image::new(40, 20, [9, 9, 9]), None).unwrap();
+        let out = src.with_file_name("out");
+        let mut session = crate::engine::Session::default();
+        let mut model = scripted(vec![
+            call(
+                "convert_folder",
+                json!({"from": "/bench/batch/in", "to": "batch/out", "format": "jpg"}),
+            ),
+            Reply {
+                text: "Done.".into(),
+                calls: vec![],
+                ..Default::default()
+            },
+        ]);
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let request = format!(
+            "Make a JPEG of every picture in {} and put them in {}",
+            src.display(),
+            out.display()
+        );
+        run(
+            &mut model,
+            &mut history,
+            &request,
+            &mut mcp,
+            &mut |_| {},
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        let result = history
+            .iter()
+            .find_map(|t| match t {
+                Turn::ToolResult { text, .. } => Some(text.clone()),
+                _ => None,
+            })
+            .unwrap();
+        assert!(out.join("a.jpg").exists(), "{result}");
+        assert!(
+            result.contains(&format!(
+                "`/bench/batch/in` was taken as `{}`, the path in the request.",
+                src.display()
+            )),
+            "{result}"
+        );
     }
 
     /// AS-124: a question about using Pixtorium is looked up, not refused

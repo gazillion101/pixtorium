@@ -552,6 +552,41 @@ const MADE_UP_OPERATIONS: &[(&str, &str)] = &[
     ("sharpen", "unsharp_mask"),
 ];
 
+/// AS-137: file formats a caller may write in `preset`.
+const FORMAT_WORDS: [&str; 10] = [
+    "png", "jpg", "jpeg", "webp", "tif", "tiff", "heic", "avif", "gif", "bmp",
+];
+
+#[cfg(not(target_arch = "wasm32"))]
+/// AS-137: why `op` cannot be done to each picture of a folder, or `None`
+/// when it is an operation.
+fn not_a_folder_operation(op: &str) -> Option<String> {
+    if catalog::resolve(op, &Map::new()).is_ok() {
+        return None;
+    }
+    if FIT_FOR.contains(&op) {
+        return Some(format!(
+            "`{op}` is a `preset`, not an operation: give `preset: {op}`, so nothing was done."
+        ));
+    }
+    if all_tools().iter().any(|t| t["name"] == op) {
+        return Some(format!(
+            "`{op}` is a tool of its own for one open picture, not something done to each picture in a folder, so nothing was done."
+        ));
+    }
+    let hint = instead_of(
+        "macro",
+        "operation",
+        Some(&Value::String(op.into())),
+        &Map::new(),
+    )
+    .map(|h| format!(" {h}"))
+    .unwrap_or_default();
+    Some(format!(
+        "`{op}` is not an operation, so nothing was done.{hint}"
+    ))
+}
+
 /// AS-108: what to do instead, for the mistakes callers were seen to make:
 /// `arg` given as `v` (None: `arg` is a name the tool does not have).
 fn instead_of(
@@ -562,6 +597,13 @@ fn instead_of(
 ) -> Option<String> {
     let plain = arg.to_lowercase().replace(['_', '-', ' '], "");
     match (arg, v) {
+        // AS-137: a file format written where the target goes.
+        ("fit_for" | "preset", Some(Value::String(f)))
+            if FORMAT_WORDS.contains(&f.trim_start_matches('.').to_lowercase().as_str()) =>
+        {
+            let f = f.trim_start_matches('.').to_lowercase();
+            Some(format!("`{f}` is a file format: give `format: {f}`."))
+        }
         ("fit_for" | "preset", Some(_)) if props.contains_key("long_side") => Some(format!(
             "`{arg}` is a target (a post, a story, a store photo); to give the copies a size, use `long_side` (the longest side in pixels); to keep each picture's shape, leave `{arg}` out."
         )),
@@ -857,6 +899,11 @@ fn tool(ws: &mut dyn Workspace, name: &str, a: &Map<String, Value>) -> Result<Ve
                             let op = op
                                 .as_str()
                                 .ok_or("macro batch: `operation` is an operation's name")?;
+                            // AS-137: a wrong name is refused before any
+                            // picture is read, not once per picture.
+                            if let Some(why) = not_a_folder_operation(op) {
+                                return Err(format!("macro batch: {why}"));
+                            }
                             let mut arguments = json!({"operation": op});
                             if let Some(p) = a.get("parameters") {
                                 arguments["parameters"] = p.clone();
@@ -7428,6 +7475,79 @@ mod tests {
             &mut s,
             "macro",
             json!({"action": "batch", "from": src, "to": dir.path().join("old"), "format": "jpg"}),
+        );
+        assert_ne!(r["isError"], json!(true), "{}", said(&r));
+    }
+
+    /// AS-137: a format in `preset`, and a preset or a tool as the
+    /// `operation`, are refused with the right argument, before anything is
+    /// written.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_folder_call_with_an_argument_in_the_wrong_place_is_refused_at_once() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::ui::settings::pin_for_test(dir.path().join("pixtorium.ini"));
+        let (src, dst) = (dir.path().join("in"), dir.path().join("out"));
+        std::fs::create_dir_all(&src).unwrap();
+        for n in ["a.png", "b.png"] {
+            crate::formats::save(&src.join(n), &Image::new(64, 32, [200, 40, 40]), None).unwrap();
+        }
+        let mut s = Server::new();
+        let r = tool(
+            &mut s,
+            "convert_folder",
+            json!({"from": src, "to": dst, "operation": "black_and_white", "preset": "png"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains("`png` is a file format: give `format: png`"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "convert_folder",
+            json!({"from": src, "to": dst, "operation": "product_photo", "format": "jpg"}),
+        );
+        assert_eq!(r["isError"], json!(true), "{}", said(&r));
+        assert!(
+            said(&r).contains(
+                "`product_photo` is a `preset`, not an operation: give `preset: product_photo`"
+            ),
+            "{}",
+            said(&r)
+        );
+        assert!(
+            !said(&r).contains("a.png"),
+            "refused once, not per picture: {}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "convert_folder",
+            json!({"from": src, "to": dst, "operation": "marketplace_check"}),
+        );
+        assert!(
+            said(&r).contains("is a tool of its own for one open picture"),
+            "{}",
+            said(&r)
+        );
+        let r = tool(
+            &mut s,
+            "macro",
+            json!({"action": "batch", "from": src, "to": dst, "operation": "grayscale_it"}),
+        );
+        assert!(
+            said(&r).contains("`grayscale_it` is not an operation, so nothing was done."),
+            "{}",
+            said(&r)
+        );
+        assert!(!dst.exists());
+        // A real operation still goes through.
+        let r = tool(
+            &mut s,
+            "convert_folder",
+            json!({"from": src, "to": dst, "operation": "black_and_white", "format": "png"}),
         );
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
     }

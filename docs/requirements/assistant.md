@@ -1416,6 +1416,43 @@ choice of model turns them off, and none needs them.
     step in `image` and none in `from`, each error. In the spec it is
     L-10's Paste on `image`; `from` is another image and is not touched.
 
+- **AS-137 A folder call with a cut path or an argument in the wrong place
+  is put right or refused at once (2026-11-30, owner: "1 and 2 worth
+  trying").** A 2B model at four bits wrote the person's folder
+  `/mnt/large/…/batch/in` as `/target/…/batch/in` or `batch/in` (the
+  untuned model in most tries; a tuned one now and then), put a format in
+  `preset` (`png`), and named a preset or a tool as the `operation`
+  (`product_photo`, `marketplace_check`). The answers it got did not help
+  it: "No such file or directory", or a job that started and failed on
+  every picture under a list of every operation. Three changes:
+  1. *A cut path is taken from the request.* When `convert_folder` (or
+     `macro batch`) gives a `from` or a `to` that the request does not
+     have as written, and exactly one path in the person's request
+     (AS-121's paths) ends with it, part for part (`batch/in`,
+     `/target/…/batch/in` and `target/…/batch/in` all end
+     `/mnt/large/wt/x/target/…/batch/in`; `in` alone does not end
+     `…/main`), the assistant uses that path and says so in the result
+     ("`batch/in` was taken as `…`, the path in the request"). A path
+     that matches none or more than one is left as written, and the
+     call's own answer stands (AS-121 adds the paths when one is
+     missing). A path the request has as written is never changed. Only
+     the assistant has the request; the API is unchanged.
+  2. *A format in `preset`* (`png`, `jpg`, `jpeg`, `webp`, `tif`,
+     `tiff`, `heic`, `avif`, `gif`, `bmp`) is refused as before, and the
+     refusal says "`png` is a file format: give `format: png`".
+  3. *An `operation` that is not an operation* is refused by
+     `convert_folder` and `macro batch` before any picture is read,
+     nothing written: a preset's name says "`product_photo` is a
+     `preset`: give `preset: product_photo`"; a tool's name
+     (`marketplace_check`, `passport_photo`, …) says it is a tool of its
+     own for one open picture, not something done to each picture in a
+     folder; any other name gets AS-108's closest operations. A folder
+     job no longer fails picture by picture for a wrong operation name.
+  Tests: unit tests for the path match (cut at the start, relative, two
+  candidates, none, a path with spaces, a request path left as written),
+  and for the refusals of 2 and 3 through the MCP tool (nothing written
+  to `to`).
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

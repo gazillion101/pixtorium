@@ -131,9 +131,122 @@ pub fn hint(request: &str) -> Option<String> {
     ))
 }
 
+/// The parts of a path, without empty ones, `.` and the separators
+/// (`/` or `\`).
+fn parts(p: &str) -> Vec<&str> {
+    p.split(['/', '\\'])
+        .filter(|s| !s.is_empty() && *s != ".")
+        .collect()
+}
+
+/// AS-137: the one path in `request` that `given` is the end of, part for
+/// part, when `given` is not itself a path the request has. `None` when no
+/// path or more than one ends with it.
+pub fn completed(request: &str, given: &str) -> Option<String> {
+    let found = in_request(request);
+    if given.trim().is_empty() || found.iter().any(|f| f.path == given) {
+        return None;
+    }
+    let tail = parts(given);
+    if tail.is_empty() {
+        return None;
+    }
+    let mut hits = found.iter().filter(|f| {
+        let whole = parts(&f.path);
+        whole.len() > tail.len() && whole.ends_with(&tail)
+    });
+    match (hits.next(), hits.next()) {
+        (Some(f), None) => Some(f.path.clone()),
+        _ => None,
+    }
+}
+
+/// AS-137: `from` and `to` of a folder call put right from the request:
+/// the arguments to use and a note for the result, or `None` when nothing
+/// was changed.
+pub fn put_right(request: &str, args: &serde_json::Value) -> Option<(serde_json::Value, String)> {
+    let mut out = args.clone();
+    let mut notes = Vec::new();
+    for key in ["from", "to"] {
+        let Some(given) = args.get(key).and_then(|v| v.as_str()) else {
+            continue;
+        };
+        if let Some(path) = completed(request, given) {
+            notes.push(format!(
+                " `{given}` was taken as `{path}`, the path in the request."
+            ));
+            out[key] = serde_json::Value::String(path);
+        }
+    }
+    (!notes.is_empty()).then(|| (out, notes.concat()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// AS-137: a folder cut at the start, or written relative, is the one
+    /// path in the request that ends with it, part for part; two, none, or
+    /// a path the request has as written are left alone.
+    #[test]
+    fn a_cut_folder_is_the_one_in_the_request() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir
+            .path()
+            .join("work")
+            .join("target")
+            .join("bench")
+            .join("batch")
+            .join("in");
+        std::fs::create_dir_all(&src).unwrap();
+        let spaced = dir.path().join("Trip to Rome 2024").join("raw files");
+        std::fs::create_dir_all(&spaced).unwrap();
+        let (from, to) = (
+            src.display().to_string(),
+            src.with_file_name("out").display().to_string(),
+        );
+        let req = format!("Make a copy of every picture in {from} as JPEG and put them in {to}");
+        assert_eq!(completed(&req, "batch/in").as_deref(), Some(from.as_str()));
+        assert_eq!(
+            completed(&req, "/target/bench/batch/in").as_deref(),
+            Some(from.as_str())
+        );
+        assert_eq!(
+            completed(&req, "target/bench/batch/out").as_deref(),
+            Some(to.as_str())
+        );
+        assert_eq!(
+            completed(&req, "./batch/out/").as_deref(),
+            Some(to.as_str())
+        );
+        // Written as the request has it: left alone.
+        assert_eq!(completed(&req, &from), None);
+        // Not the end of any: `in` is not the end of `…/main`, `batch` ends neither.
+        assert_eq!(completed(&req, "batch"), None);
+        assert_eq!(completed(&req, "elsewhere/in"), None);
+        assert_eq!(completed(&req, ""), None);
+        // Two that end with it: left alone.
+        let two = format!("Copy {from} and {}/x/in", dir.path().display());
+        assert_eq!(completed(&two, "in"), None);
+        // A path with spaces.
+        let s = spaced.display().to_string();
+        let req2 = format!("Shrink the photos in {s} to 1000 px and save them in /tmp/small");
+        assert_eq!(completed(&req2, "raw files").as_deref(), Some(s.as_str()));
+        // Both arguments at once, with a note for each.
+        let (args, note) = put_right(
+            &req,
+            &serde_json::json!({"from": "batch/in", "to": to, "format": "jpg"}),
+        )
+        .unwrap();
+        assert_eq!(args["from"], serde_json::json!(from));
+        assert_eq!(args["to"], serde_json::json!(to));
+        assert_eq!(args["format"], serde_json::json!("jpg"));
+        assert_eq!(
+            note,
+            format!(" `batch/in` was taken as `{from}`, the path in the request.")
+        );
+        assert!(put_right(&req, &serde_json::json!({"from": from, "to": to})).is_none());
+    }
 
     /// AS-121: paths are found in the order written, a path with spaces as
     /// the run of words that is a folder here, a new one as its one word,
