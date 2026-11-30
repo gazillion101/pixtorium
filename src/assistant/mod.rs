@@ -1432,7 +1432,7 @@ fn run_turn(
                     &reply.text,
                 )
                 .or_else(|| scope_nudge(&policy.record, &targets, &reply.text, &earlier))
-                .or_else(|| polite_nudge(polite, &policy.record))
+                .or_else(|| polite_nudge(polite, &policy.record, wrote_files))
             {
                 nudged = true;
                 history.push(Turn::User(words));
@@ -1937,9 +1937,11 @@ pub(crate) fn earlier_steps(history: &[Turn]) -> String {
 }
 
 /// AS-130: what to say, once, to an answer to a polite request for a change
-/// when nothing was changed ("yes, that is possible: raise the warmth").
-pub(crate) fn polite_nudge(polite: bool, record: &[String]) -> Option<String> {
-    (polite && record.is_empty()).then(|| {
+/// when nothing was changed ("yes, that is possible: raise the warmth"). A
+/// folder job or a save changes no picture's history but did the work: the
+/// copies are written.
+pub(crate) fn polite_nudge(polite: bool, record: &[String], wrote_files: bool) -> Option<String> {
+    (polite && record.is_empty() && !wrote_files).then(|| {
         "The person asked you to make this change (a polite request, not a question about how): nothing in the picture has changed yet. Make it now, then say in a sentence what you did.".to_string()
     })
 }
@@ -3864,10 +3866,36 @@ mod tests {
         let asked =
             polite::is_polite_request("Подскажите, можно ли сделать фото теплее, пожалуйста?");
         assert!(asked);
-        let n = polite_nudge(asked, &[]).unwrap();
+        let n = polite_nudge(asked, &[], false).unwrap();
         assert!(n.contains("Make it now"), "{n}");
-        assert!(polite_nudge(asked, &["White balance".to_string()]).is_none());
-        assert!(polite_nudge(polite::is_polite_request("How do I make it warmer?"), &[]).is_none());
+        assert!(polite_nudge(asked, &["White balance".to_string()], false).is_none());
+        assert!(
+            polite_nudge(
+                polite::is_polite_request("How do I make it warmer?"),
+                &[],
+                false
+            )
+            .is_none()
+        );
+    }
+
+    /// AS-130: a polite folder job that wrote its copies is not sent back
+    /// as if nothing was done (the copies change no open picture's history).
+    #[test]
+    fn a_polite_folder_job_that_wrote_copies_is_not_sent_back() {
+        let asked = polite::is_polite_request(
+            "/tmp/a の写真を全部 1500 px にして、/tmp/b に保存してください。",
+        );
+        assert!(asked);
+        assert!(polite_nudge(asked, &[], true).is_none());
+        assert!(
+            polite_nudge(
+                polite::is_polite_request("Shrink the photos in /tmp/a into /tmp/b, please."),
+                &[],
+                true
+            )
+            .is_none()
+        );
     }
 
     /// AS-114: an answer that claims a change to a part no step of the run

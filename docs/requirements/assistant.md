@@ -1537,7 +1537,10 @@ choice of model turns them off, and none needs them.
      edit was refused.)
   3. An answer to it that changed nothing ("yes, that is possible: raise
      the warmth") is sent back once, as AS-114 sends back a wrong claim:
-     the person asked for the change; make it now. (2026-11-23, c4p with
+     the person asked for the change; make it now. A folder job or a save that wrote
+     its files did the work and is not sent back, though no open picture
+     changed (2026-11-29: "…に保存してください" after a convert_folder that
+     wrote three copies was told nothing had changed). (2026-11-23, c4p with
      1 and 2: 24 of the held-out polite requests still ended in words,
      most without calling anything.)
 
