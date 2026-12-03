@@ -167,6 +167,49 @@ pub enum Voice {
     Failed(String),
 }
 
+/// AS-138: which built-in model runs: Automatic (by this computer's
+/// memory), Pixtorium Assistant 4B or Pixtorium Assistant 2B.
+fn builtin_combo(ui: &mut egui::Ui, s: &mut ModelSettings) {
+    use crate::assistant::{BuiltinChoice as C, local};
+    let memory = local::this_memory();
+    let name = |c: C| -> String {
+        match c {
+            C::Automatic => tr_args(
+                "Automatic ({model})",
+                &[("model", &local::wanted(C::Automatic, memory).name)],
+            ),
+            C::Assistant4B => local::ASSISTANT_4B.name.into(),
+            C::Assistant2B => local::ASSISTANT_2B.name.into(),
+        }
+    };
+    let help = tr_args(
+        "Automatic uses {small} on a computer with less than {gb} GB of memory, and {large} on others. A model chosen here is downloaded when you ask; the other one, if it is on this computer, is kept.",
+        &[
+            ("small", &local::ASSISTANT_2B.name),
+            ("large", &local::ASSISTANT_4B.name),
+            ("gb", &(local::COMFORTABLE_MEMORY >> 30)),
+        ],
+    );
+    let before = s.builtin;
+    ui.horizontal(|ui| {
+        ui.label(tr("Built-in model"));
+        let r = egui::ComboBox::from_id_salt("builtin-model")
+            .selected_text(name(s.builtin))
+            .width(200.0)
+            .show_ui(ui, |ui| {
+                for c in C::ALL {
+                    ui.selectable_value(&mut s.builtin, c, name(c));
+                }
+            })
+            .response
+            .on_hover_text(help);
+        super::widgets::named_combo(r, tr("Built-in model"));
+    });
+    if s.builtin != before {
+        local::set_choice(s.builtin);
+    }
+}
+
 /// What the chips were worked out for: document, version, history length.
 pub type ChipKey = (u64, u64, usize);
 
@@ -216,7 +259,7 @@ impl Assist {
     }
 
     /// The built-in model: downloaded? found? A download button if not.
-    fn local_status(&mut self, ui: &mut egui::Ui) {
+    fn local_status(&mut self, ui: &mut egui::Ui, choice: assistant::BuiltinChoice) {
         use crate::assistant::local;
         if let Some(d) = &self.download {
             if let Some(r) = progress_row(ui, d) {
@@ -225,28 +268,34 @@ impl Assist {
             }
             return;
         }
+        let wanted = local::wanted_for(choice);
         if !local::model_ready() {
             ui.label(
                 RichText::new(tr_args(
                     "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB.",
-                    &[("model", &local::MODEL_NAME), ("gb", &local::DOWNLOAD_GB)],
+                    &[
+                        ("model", &wanted.name),
+                        ("gb", &format!("{:.0}", wanted.download_gb)),
+                    ],
                 ))
                 .weak(),
             );
             // AS-81: a computer the model will crawl on is told so
-            // before the download; the choice stays the person's.
+            // before the download; the choice stays the person's. AS-138:
+            // only the 4B is meant, so only where it is chosen.
             let (memory, cores) = *self.hardware_advice.get_or_insert_with(|| {
                 (
-                    local::memory_bytes(),
+                    local::this_memory(),
                     std::thread::available_parallelism().map_or(1, |n| n.get()),
                 )
             });
             if crate::hardware::detect().tier() >= crate::hardware::Tier::C
+                && local::advice_applies(choice, memory)
                 && let Some(a) = local::hardware_advice_shown(memory, cores)
             {
                 ui.label(RichText::new(a).color(Color32::from_rgb(220, 120, 60)));
             }
-            self.download_button(ui);
+            self.download_button(ui, choice);
         } else {
             // AS-83: always say where the model stands.
             let status = local::status();
@@ -264,16 +313,34 @@ impl Assist {
                 ui.ctx().request_repaint_after(Duration::from_millis(500));
             }
             // AS-103, AS-135: an earlier built-in model still runs; the
-            // new one is offered in its place.
-            if let Some(earlier) = local::runs_earlier() {
-                ui.label(
-                    RichText::new(tr_args(
-                        "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed.",
-                        &[("new", &local::MODEL_NAME), ("old", &earlier.name)],
-                    ))
-                    .weak(),
-                );
-                self.download_button(ui);
+            // new one is offered in its place. AS-138: so is the chosen
+            // built-in model while the other one runs; both are kept.
+            match local::runs_instead(choice) {
+                Some(local::Runs::Earlier(earlier)) => {
+                    ui.label(
+                        RichText::new(tr_args(
+                            "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed.",
+                            &[("new", &wanted.name), ("old", &earlier.name)],
+                        ))
+                        .weak(),
+                    );
+                    self.download_button(ui, choice);
+                }
+                Some(local::Runs::Builtin(other)) => {
+                    ui.label(
+                        RichText::new(tr_args(
+                            "{old} runs until {new} is downloaded (about {gb} GB). Both stay on this computer, so you can switch back in the settings.",
+                            &[
+                                ("new", &wanted.name),
+                                ("old", &other.name),
+                                ("gb", &format!("{:.0}", wanted.download_gb)),
+                            ],
+                        ))
+                        .weak(),
+                    );
+                    self.download_button(ui, choice);
+                }
+                None => {}
             }
         }
         if let Some(e) = &self.download_error {
@@ -282,31 +349,37 @@ impl Assist {
     }
 
     /// The built-in model's Download button.
-    fn download_button(&mut self, ui: &mut egui::Ui) {
+    fn download_button(&mut self, ui: &mut egui::Ui, choice: assistant::BuiltinChoice) {
         use crate::assistant::local;
         if ui
             .button(format!(
                 "{} {}",
                 icon::DOWNLOAD_SIMPLE,
-                tr_args("Download {model}", &[("model", &local::MODEL_NAME)])
+                tr_args(
+                    "Download {model}",
+                    &[("model", &local::wanted_for(choice).name)]
+                )
             ))
             .clicked()
         {
-            self.download_model();
+            self.download_model(choice);
         }
     }
 
-    /// Starts the built-in model's download, unless it runs.
-    pub fn download_model(&mut self) {
+    /// Starts the download of the built-in model wanted for `choice`,
+    /// unless a download runs.
+    pub fn download_model(&mut self, choice: assistant::BuiltinChoice) {
         use crate::assistant::local;
         if self.download.is_some() {
             return;
         }
+        // AS-138: the model chosen when the download starts.
+        let wanted = local::wanted_for(choice);
         let p = Arc::new(local::Progress::default());
         let (tx, rx) = mpsc::channel();
         let q = p.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(local::download(&q));
+            let _ = tx.send(local::download(wanted, &q));
         });
         self.download = Some((p, rx));
         self.download_error = None;
@@ -518,7 +591,7 @@ impl Assist {
 
     /// OM-30: Settings: the models on this computer, what they take, and
     /// what the graphics memory holds now.
-    fn models_here(&mut self, ui: &mut egui::Ui) {
+    fn models_here(&mut self, ui: &mut egui::Ui, choice: assistant::BuiltinChoice) {
         use crate::assistant::{eyes, generator, local};
         use crate::hardware;
         ui.separator();
@@ -582,7 +655,13 @@ impl Assist {
                 tr("Built-in assistant").to_string(),
                 local::model_ready(),
                 self.downloading_model(),
-                local::DOWNLOAD_GB,
+                // AS-138: what is here (both built-in models, maybe), or
+                // the download of the one chosen.
+                if local::model_ready() {
+                    local::bytes_here() as f32 / 1e9
+                } else {
+                    local::wanted_for(choice).download_gb
+                },
             ),
             (
                 "finding",
@@ -650,7 +729,7 @@ impl Assist {
                         .clicked()
                     {
                         match id {
-                            "assistant" => self.download_model(),
+                            "assistant" => self.download_model(choice),
                             "finding" => self.download_eyes(),
                             _ => self.download_generator(),
                         }
@@ -1120,6 +1199,9 @@ impl App {
             egui::Frame::group(ui.style()).show(ui, |ui| {
                 let s = &mut *model;
                 disc.provider_combo(ui, s, true);
+                if matches!(s.provider.as_str(), "auto" | "local") {
+                    builtin_combo(ui, s);
+                }
                 if ModelSettings::is_hosted(&s.provider) {
                     disc.hosted(ui, s);
                 } else if s.provider != "local" {
@@ -1171,7 +1253,7 @@ impl App {
                 if s.picture_provider == "builtin" {
                     a.generator_offer(ui);
                 }
-                a.models_here(ui);
+                a.models_here(ui, s.builtin);
             });
         }
         if refresh {
@@ -1203,7 +1285,7 @@ impl App {
                         tr("Ollama is not running here: uses the built-in model.")
                     };
                     ui.label(RichText::new(text).weak());
-                    a.local_status(ui);
+                    a.local_status(ui, model.builtin);
                 }
                 ("ollama", _, Some(None)) => {
                     ui.label(
@@ -1227,7 +1309,7 @@ impl App {
             }
         }
         if model.provider == "local" {
-            a.local_status(ui);
+            a.local_status(ui, model.builtin);
         }
         a.eyes_offer(ui, eyes_here);
         device_row(ui, ai_gpu);

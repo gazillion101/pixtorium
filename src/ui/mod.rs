@@ -1581,6 +1581,9 @@ impl App {
         let loaded = settings::load(&mut tools, &mut params);
         #[cfg(not(target_arch = "wasm32"))]
         crate::ai::device::set_wanted(tools.ai_gpu);
+        // AS-138: the built-in model chosen.
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::assistant::local::set_choice(tools.model.builtin);
         // AS-128: the built-in model reads a new prompt before it is asked.
         #[cfg(not(target_arch = "wasm32"))]
         if tools.model.provider == "local" && tools.model.short_prompt && !cfg!(test) {

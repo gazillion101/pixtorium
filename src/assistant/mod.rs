@@ -63,6 +63,39 @@ pub struct ModelSettings {
     pub picture_saved: std::collections::BTreeMap<String, String>,
     /// AS-107: requests carry the short prompt.
     pub short_prompt: bool,
+    /// AS-138: which built-in model this computer downloads and runs.
+    pub builtin: BuiltinChoice,
+}
+
+/// AS-138: the built-in model a person chose: Automatic (the 2B on a
+/// computer with less than 12 GB of memory, else the 4B) or one of them.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BuiltinChoice {
+    #[default]
+    Automatic,
+    Assistant4B,
+    Assistant2B,
+}
+
+impl BuiltinChoice {
+    pub const ALL: [BuiltinChoice; 3] = [
+        BuiltinChoice::Automatic,
+        BuiltinChoice::Assistant4B,
+        BuiltinChoice::Assistant2B,
+    ];
+
+    /// Its word in the settings file.
+    pub fn id(self) -> &'static str {
+        match self {
+            BuiltinChoice::Automatic => "auto",
+            BuiltinChoice::Assistant4B => "4b",
+            BuiltinChoice::Assistant2B => "2b",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<BuiltinChoice> {
+        Self::ALL.into_iter().find(|c| c.id() == id)
+    }
 }
 
 impl ModelSettings {
@@ -163,6 +196,7 @@ impl Default for ModelSettings {
             picture_model: picture::DEFAULT_MODEL.into(),
             picture_saved: Default::default(),
             short_prompt: false,
+            builtin: BuiltinChoice::Automatic,
         }
     }
 }

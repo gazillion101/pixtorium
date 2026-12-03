@@ -89,6 +89,10 @@ impl App {
             .onboarding
             .parts
             .get_or_insert_with(|| crate::hardware::detect().tier().default_offer());
+        // AS-138: the download of the built-in model chosen.
+        #[cfg(not(target_arch = "wasm32"))]
+        let assistant_gb =
+            crate::assistant::local::wanted_for(self.tools.model.builtin).download_gb;
         let (ob, disc, model, language) = (
             &mut self.onboarding,
             &mut self.discovery,
@@ -137,6 +141,8 @@ impl App {
                         generator_downloading,
                         #[cfg(not(target_arch = "wasm32"))]
                         parts: &mut parts,
+                        #[cfg(not(target_arch = "wasm32"))]
+                        assistant_gb,
                     },
                 ),
                 _ => ready_page(ui, model, &mut sample),
@@ -176,7 +182,7 @@ impl App {
                     self.assist.download_eyes();
                 }
                 if parts.assistant && !assistant_here {
-                    self.assist.download_model();
+                    self.assist.download_model(self.tools.model.builtin);
                 }
                 if parts.pictures && generator_shipped && !generator_here {
                     self.assist.download_generator();
@@ -283,6 +289,9 @@ struct Local<'a> {
     /// The parts ticked.
     #[cfg(not(target_arch = "wasm32"))]
     parts: &'a mut crate::hardware::Offer,
+    /// AS-138: the download of the built-in model chosen, GB.
+    #[cfg(not(target_arch = "wasm32"))]
+    assistant_gb: f32,
 }
 
 /// OM-26: "Your computer": what was found, what it means, and the parts to
@@ -353,7 +362,7 @@ fn computer_block(ui: &mut egui::Ui, local: &mut Local) {
             &mut local.parts.assistant,
             tr_args(
                 "Built-in assistant (about {gb} GB)",
-                &[("gb", &format!("{:.0}", model::DOWNLOAD_GB))],
+                &[("gb", &format!("{:.0}", local.assistant_gb))],
             ),
         );
         ui.label(
@@ -364,7 +373,7 @@ fn computer_block(ui: &mut egui::Ui, local: &mut Local) {
             .small(),
         );
         if local.parts.assistant {
-            need_gb += model::DOWNLOAD_GB;
+            need_gb += local.assistant_gb;
         }
     }
     match local.left {

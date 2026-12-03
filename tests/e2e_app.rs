@@ -15592,26 +15592,95 @@ fn the_graphics_card_choice_is_offered_and_kept() {
     pixtorium::ai::device::pretend_offered(false);
 }
 
-/// AS-103, AS-135: where an earlier built-in model is downloaded and the
-/// new one is not, the panel says which model replaces it and offers the
-/// download.
+/// AS-103, AS-135, AS-138: where an earlier built-in model is downloaded
+/// and no built-in one is, the panel says which model replaces it (the one
+/// chosen) and offers its download.
 #[test]
 fn an_earlier_built_in_model_is_offered_its_replacement() {
     use pixtorium::assistant::local;
-    for (i, old) in ["Qwen3-VL 4B", "Gemma 4 E4B"].iter().enumerate() {
+    let cases = [
+        (0, "Qwen3-VL 4B", "4b", "Pixtorium Assistant 4B"),
+        (1, "Gemma 4 E4B", "4b", "Pixtorium Assistant 4B"),
+        (0, "Qwen3-VL 4B", "2b", "Pixtorium Assistant 2B"),
+    ];
+    for (i, old, choice, new) in cases {
         local::pretend_earlier_for_test(Some(i));
         let mut r = start(
             &[("a.png", 24, 16)],
-            "[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n",
+            &format!("[ASSISTANT]\nPROVIDER=local\nBUILTIN={choice}\n[ONBOARDING]\nDONE=1\n"),
         );
         r.h.get_by_label_contains("Assistant").click();
         r.h.run_steps(3);
         r.h.get_by_label_contains(&format!(
-            "Pixtorium Assistant 4B is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed."
+            "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed."
         ));
-        r.h.get_by_label_contains("Download Pixtorium Assistant 4B");
+        r.h.get_by_label_contains(&format!("Download {new}"));
     }
     local::pretend_earlier_for_test(None);
+}
+
+/// AS-138: the model settings offer the built-in model: Automatic (naming
+/// the model it means on this computer's memory), the 4B or the 2B; the
+/// choice is kept for the next start.
+#[test]
+fn the_built_in_model_is_chosen_in_the_model_settings() {
+    use egui::accesskit::Role;
+    let _env = ENV_HARDWARE.lock().unwrap_or_else(|e| e.into_inner());
+    let open = |hardware: &str, ini: &str| {
+        // SAFETY: tests that set it hold ENV_HARDWARE.
+        unsafe { std::env::set_var("PIXTORIUM_HARDWARE", hardware) };
+        let mut r = start(&[("a.png", 24, 16)], ini);
+        r.h.get_by_label_contains("Assistant").click();
+        r.h.run_steps(3);
+        r.h.get_by_label("Model settings").click();
+        r.h.run_steps(3);
+        r
+    };
+    let value = |r: &Run| {
+        r.h.get_by_role_and_label(Role::ComboBox, "Built-in model")
+            .accesskit_node()
+            .value()
+            .map(|v| v.to_string())
+    };
+    let ini = "[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n";
+    // Automatic: the 4B with 32 GB, the 2B with 8 GB.
+    let r = open("ram=32768/20000;cores=12", ini);
+    assert_eq!(
+        value(&r).as_deref(),
+        Some("Automatic (Pixtorium Assistant 4B)")
+    );
+    drop(r);
+    let mut r = open("ram=8192/4000;cores=4", ini);
+    assert_eq!(
+        value(&r).as_deref(),
+        Some("Automatic (Pixtorium Assistant 2B)")
+    );
+    // The 4B chosen on the small computer, kept in the settings file.
+    r.h.get_by_role_and_label(Role::ComboBox, "Built-in model")
+        .click();
+    r.h.run_steps(2);
+    r.h.get_by_label("Pixtorium Assistant 4B").click();
+    r.h.run_steps(4);
+    assert_eq!(value(&r).as_deref(), Some("Pixtorium Assistant 4B"));
+    let kept = std::fs::read_to_string(r._dir.path().join("pixtorium.ini")).unwrap();
+    assert!(kept.contains("BUILTIN=4b"), "{kept}");
+    drop(r);
+    // A later start finds it chosen; a provider that is not built in has no
+    // such setting.
+    let r = open("ram=8192/4000;cores=4", &kept);
+    assert_eq!(value(&r).as_deref(), Some("Pixtorium Assistant 4B"));
+    drop(r);
+    let r = open(
+        "ram=8192/4000;cores=4",
+        "[ASSISTANT]\nPROVIDER=anthropic\n[ONBOARDING]\nDONE=1\n",
+    );
+    assert!(
+        r.h.query_by_role_and_label(Role::ComboBox, "Built-in model")
+            .is_none()
+    );
+    drop(r);
+    pixtorium::assistant::local::set_choice(Default::default());
+    unsafe { std::env::remove_var("PIXTORIUM_HARDWARE") };
 }
 
 /// AS-100: the finding models are offered in the Assistant panel whichever

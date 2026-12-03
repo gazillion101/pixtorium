@@ -185,6 +185,12 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
     if let Some(v) = get("ASSISTANT", "PROMPT") {
         tools.model.short_prompt = v == "short";
     }
+    // AS-138: the built-in model chosen.
+    if let Some(c) =
+        get("ASSISTANT", "BUILTIN").and_then(|v| crate::assistant::BuiltinChoice::from_id(v))
+    {
+        tools.model.builtin = c;
+    }
     // The picture model (docs/requirements/assistant.md, AS-31).
     if let Some(v) = get("PICTURES", "PROVIDER").filter(|v| !v.is_empty()) {
         tools.model.picture_provider = v.clone();
@@ -652,6 +658,9 @@ pub fn serialize(
     if m.short_prompt {
         s.push_str("PROMPT=short\n");
     }
+    if m.builtin != crate::assistant::BuiltinChoice::Automatic {
+        let _ = writeln!(s, "BUILTIN={}", m.builtin.id());
+    }
     s.push_str("\n[KEYS]\n");
     for (id, (key, _)) in &m.saved {
         let _ = writeln!(s, "{}={key}", id.to_ascii_uppercase());
@@ -856,6 +865,28 @@ mod tests {
         let mut back = Tools::default();
         load(&mut back, &mut OpParams::default());
         assert!(back.model.short_prompt);
+    }
+
+    /// AS-138: the built-in model chosen is kept; Automatic is not written.
+    #[test]
+    fn the_built_in_model_choice_comes_back() {
+        use crate::assistant::BuiltinChoice;
+        let p = OpParams::default();
+        let plain = parse(&serialize(&Tools::default(), &p, false, &[]));
+        assert!(!plain["ASSISTANT"].contains_key("BUILTIN"));
+        for c in [BuiltinChoice::Assistant4B, BuiltinChoice::Assistant2B] {
+            let mut t = Tools::default();
+            t.model.builtin = c;
+            let text = serialize(&t, &p, false, &[]);
+            assert_eq!(parse(&text)["ASSISTANT"]["BUILTIN"], c.id());
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("pixtorium.ini");
+            std::fs::write(&path, text).unwrap();
+            pin_for_test(path);
+            let mut back = Tools::default();
+            load(&mut back, &mut OpParams::default());
+            assert_eq!(back.model.builtin, c);
+        }
     }
 
     #[test]

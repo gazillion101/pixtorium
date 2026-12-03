@@ -52,7 +52,8 @@ class LicensesPage(unittest.TestCase):
         with open(os.path.join(ROOT, 'NOTICE'), encoding='utf-8') as f:
             notice = ' '.join(f.read().split())
         for part in ('llama-server', 'sd-server', 'stable-diffusion.cpp', 'ggml',
-                     'FLUX.2 klein 4B', 'Qwen3 4B', 'Qwen3-VL 4B', 'Pixtorium Assistant 4B'):
+                     'FLUX.2 klein 4B', 'Qwen3 4B', 'Qwen3-VL 4B', 'Pixtorium Assistant 4B',
+                     'Pixtorium Assistant 2B'):
             self.assertIn(part, notice, part)
 
     def test_the_sitemap_lists_it_once(self):

@@ -1453,6 +1453,50 @@ choice of model turns them off, and none needs them.
   and for the refusals of 2 and 3 through the MCP tool (nothing written
   to `to`).
 
+- **AS-138 Two built-in models: Pixtorium Assistant 4B and 2B (2026-12-03,
+  owner).** Beside the 4B (AS-135) Pixtorium has Pixtorium Assistant 2B:
+  Qwen3.5-2B (Alibaba, Apache-2.0) tuned the same way for Pixtorium's
+  tools, prompt and editor findings, Q4_K_M with the base model's picture
+  part, published by Pixtorium on Hugging Face
+  (`pixtorium/pixtorium-assistant-2b`, Apache-2.0) and pinned to one
+  revision; a download of 1.64 GB, said "about 2 GB" (sizes are said in
+  whole gigabytes, as the 4B's "about 3 GB").
+  - **Which one.** A setting beside the assistant's provider, shown when
+    the provider is Automatic or Built in: "Built-in model", with
+    Automatic (the default), Pixtorium Assistant 4B and Pixtorium
+    Assistant 2B; Automatic names the model it means here, "Automatic
+    (Pixtorium Assistant 2B)". Automatic wants the 2B on a computer with
+    less than 12 GB of memory (AS-81's comfortable memory) and the 4B on
+    others, and when the memory cannot be read. The choice is kept in
+    the settings file (`[ASSISTANT] BUILTIN=4b` or `2b`; Automatic is not
+    written). Model names are not translated.
+  - **What runs.** The wanted model when it is downloaded; else the other
+    built-in model when it is; else an earlier model (AS-103), the newest
+    first; else none, and the panel offers the wanted model's download,
+    naming it and its size. While the other built-in model runs in place
+    of the wanted one, the panel says "{old} runs until {new} is
+    downloaded (about {gb} GB). Both stay on this computer, so you can
+    switch back in the settings." with the Download button for the wanted
+    one. A server started for one model is replaced by the other's when
+    the choice changes or the wanted model arrives; the next request
+    starts it.
+  - **Downloads and removal.** Downloading one built-in model does not
+    delete the other (the person may switch back); it deletes the earlier
+    models' files, as AS-103. Removing the built-in assistant (OM-30)
+    removes both built-in models and the earlier ones, and the models list
+    says how much of the disk the built-in models take together.
+  - **The memory advice** (AS-81, about the 4B) is shown only where the 4B
+    is wanted: on a computer with less than 12 GB, only when the person
+    chose the 4B.
+  - **Tests.** Unit tests: Automatic under 12 GB, from 12 GB and with the
+    memory unknown; each explicit choice; the other downloaded built-in
+    model running in place of the chosen one, then an earlier one; the
+    advice only for a chosen 4B on a small computer; removal of all the
+    built-in models' files; the setting written and read back. End to end:
+    the "Built-in model" control in the model settings, its choice kept
+    across a start, and the panel's download offer naming the chosen
+    model.
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

@@ -16,32 +16,73 @@ use std::time::{Duration, Instant};
 /// downloaded from (pinned to one revision), and its SHA-256, checked
 /// after the download so a file changed upstream is never run. For a zip,
 /// the URL is the zip's and the hash the file's inside it.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ModelFile {
     pub name: &'static str,
     pub url: &'static str,
     pub sha256: &'static str,
 }
 
+/// A built-in model: its name, its files and its download in gigabytes.
+#[derive(Debug, PartialEq)]
+pub struct Builtin {
+    pub name: &'static str,
+    pub files: [ModelFile; 2],
+    pub download_gb: f32,
+}
+
 /// AS-135: the built-in model, Pixtorium Assistant 4B: Qwen3.5-4B
 /// (Alibaba, Apache-2.0) tuned for Pixtorium's tools, prompt and editor
 /// findings, published by Pixtorium (Apache-2.0); the picture part is the
 /// base model's.
-pub const MODEL_NAME: &str = "Pixtorium Assistant 4B";
-pub const FILES: [ModelFile; 2] = [
-    ModelFile {
-        name: "pixtorium-assistant-4b-Q4_K_M.gguf",
-        url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/pixtorium-assistant-4b-Q4_K_M.gguf",
-        sha256: "f1d01aee552d6118e8223dbc306f2e065ad9524b2c64291407203e1100952033",
-    },
-    ModelFile {
-        name: "mmproj-pixtorium-assistant-4b.gguf",
-        url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/mmproj-pixtorium-assistant-4b.gguf",
-        sha256: "64adfceb1413a74d56feeb5d984723069ddf7a9353ee1d9889d714023686a57b",
-    },
-];
+pub static ASSISTANT_4B: Builtin = Builtin {
+    name: "Pixtorium Assistant 4B",
+    files: [
+        ModelFile {
+            name: "pixtorium-assistant-4b-Q4_K_M.gguf",
+            url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/pixtorium-assistant-4b-Q4_K_M.gguf",
+            sha256: "f1d01aee552d6118e8223dbc306f2e065ad9524b2c64291407203e1100952033",
+        },
+        ModelFile {
+            name: "mmproj-pixtorium-assistant-4b.gguf",
+            url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/mmproj-pixtorium-assistant-4b.gguf",
+            sha256: "64adfceb1413a74d56feeb5d984723069ddf7a9353ee1d9889d714023686a57b",
+        },
+    ],
+    download_gb: 3.0,
+};
+
+/// AS-138: the smaller built-in model, Pixtorium Assistant 2B: Qwen3.5-2B
+/// (Alibaba, Apache-2.0) tuned for Pixtorium's tools, prompt and editor
+/// findings, published by Pixtorium (Apache-2.0); the picture part is the
+/// base model's.
+pub static ASSISTANT_2B: Builtin = Builtin {
+    name: "Pixtorium Assistant 2B",
+    files: [
+        ModelFile {
+            name: "pixtorium-assistant-2b-Q4_K_M.gguf",
+            url: "https://huggingface.co/pixtorium/pixtorium-assistant-2b/resolve/d39d3329a697f81592d7059967c6bf93b4457795/pixtorium-assistant-2b-Q4_K_M.gguf",
+            sha256: "7f307c8eda21fd93cc8e4db10cc5c99db296f51f4e49e3d36a4cc3c94b057e0d",
+        },
+        ModelFile {
+            name: "mmproj-pixtorium-assistant-2b.gguf",
+            url: "https://huggingface.co/pixtorium/pixtorium-assistant-2b/resolve/d39d3329a697f81592d7059967c6bf93b4457795/mmproj-pixtorium-assistant-2b.gguf",
+            sha256: "20f76264b25dac907da7b2624c5531bd99d357ea5b3becd033b2e2f89abd0fbd",
+        },
+    ],
+    // 1,274,396,288 and 364,663,936 bytes.
+    download_gb: 1.64,
+};
+
+/// AS-138: the built-in models, the larger first.
+pub static BUILTIN: [&Builtin; 2] = [&ASSISTANT_4B, &ASSISTANT_2B];
+
+fn builtin_files() -> impl Iterator<Item = &'static ModelFile> {
+    BUILTIN.iter().flat_map(|b| b.files.iter())
+}
 
 /// An earlier built-in model: its name and files.
+#[derive(Debug, PartialEq)]
 pub struct Earlier {
     pub name: &'static str,
     pub files: [ModelFile; 2],
@@ -88,9 +129,6 @@ fn earlier_files() -> impl Iterator<Item = &'static ModelFile> {
     EARLIER.iter().flat_map(|e| e.files.iter())
 }
 
-/// The built-in model's download, in gigabytes.
-pub const DOWNLOAD_GB: f32 = 3.0;
-
 /// Where Pixtorium keeps downloaded models (and, in development, a
 /// llama-server): `~/.local/share/pixtorium` (Linux), `~/Library/Application
 /// Support/Pixtorium` (macOS), `%LOCALAPPDATA%\Pixtorium` (Windows);
@@ -127,8 +165,8 @@ fn files_here(files: &[ModelFile]) -> bool {
     models_dir().is_some_and(|d| files_in(&d, files))
 }
 
-/// Deletes the built-in model's files (and the earlier model's), stopping
-/// the server first; the bytes freed.
+/// Deletes the built-in models' files (both, and the earlier models'),
+/// stopping the server first; the bytes freed.
 pub fn remove_model() -> u64 {
     shutdown();
     // AS-109: its readings of the prompt go with it.
@@ -136,7 +174,12 @@ pub fn remove_model() -> u64 {
     let Some(d) = models_dir() else {
         return readings;
     };
-    readings + remove_in(&d, FILES.iter().chain(earlier_files()))
+    readings + remove_in(&d, all_files())
+}
+
+/// Every file of a built-in model, earlier ones included.
+fn all_files() -> impl Iterator<Item = &'static ModelFile> {
+    builtin_files().chain(earlier_files())
 }
 
 /// Deletes `files` from `dir`; the bytes freed.
@@ -153,20 +196,147 @@ pub fn remove_in<'a>(dir: &Path, files: impl Iterator<Item = &'a ModelFile>) -> 
     freed
 }
 
-/// Is the built-in model there (or an earlier one, AS-103)?
-pub fn model_ready() -> bool {
-    runs_earlier().is_some() || files_here(&FILES) || EARLIER.iter().any(|e| files_here(&e.files))
+/// The bytes the built-in models' files (earlier ones included) take.
+pub fn bytes_here() -> u64 {
+    models_dir().map_or(0, |d| {
+        all_files()
+            .filter_map(|f| std::fs::metadata(d.join(f.name)).ok())
+            .map(|m| m.len())
+            .sum()
+    })
 }
 
-/// AS-103: the earlier model that runs, the new one not downloaded.
-pub fn runs_earlier() -> Option<&'static Earlier> {
-    match PRETEND_EARLIER.load(Ordering::Relaxed) {
-        0 => models_dir().and_then(|d| earlier_in(&d)),
-        n => EARLIER.get(n - 1),
+/// AS-138: the built-in model wanted for `choice` on a computer with
+/// `memory` bytes: Automatic takes the 2B below [`COMFORTABLE_MEMORY`],
+/// else (or when the memory is not known) the 4B.
+pub fn wanted(choice: super::BuiltinChoice, memory: Option<u64>) -> &'static Builtin {
+    use super::BuiltinChoice as C;
+    match choice {
+        C::Assistant4B => &ASSISTANT_4B,
+        C::Assistant2B => &ASSISTANT_2B,
+        C::Automatic if memory.is_some_and(|m| m < COMFORTABLE_MEMORY) => &ASSISTANT_2B,
+        C::Automatic => &ASSISTANT_4B,
     }
 }
 
-/// Tests: act as if `EARLIER[i]` were downloaded and the new model not
+/// The model that runs: a built-in one or an earlier one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Runs {
+    Builtin(&'static Builtin),
+    Earlier(&'static Earlier),
+}
+
+impl Runs {
+    pub fn name(self) -> &'static str {
+        match self {
+            Runs::Builtin(b) => b.name,
+            Runs::Earlier(e) => e.name,
+        }
+    }
+
+    pub fn files(self) -> &'static [ModelFile; 2] {
+        match self {
+            Runs::Builtin(b) => &b.files,
+            Runs::Earlier(e) => &e.files,
+        }
+    }
+}
+
+/// AS-138, AS-103: what runs, from the choice, the memory and which files
+/// are here (`here`): the wanted built-in model; else the other built-in
+/// one; else an earlier model, the newest first; else nothing.
+pub fn runs_with(
+    choice: super::BuiltinChoice,
+    memory: Option<u64>,
+    here: impl Fn(&[ModelFile]) -> bool,
+) -> Option<Runs> {
+    let want = wanted(choice, memory);
+    let other = BUILTIN.iter().copied().filter(|b| !std::ptr::eq(*b, want));
+    std::iter::once(want)
+        .chain(other)
+        .find(|b| here(&b.files))
+        .map(Runs::Builtin)
+        .or_else(|| EARLIER.iter().find(|e| here(&e.files)).map(Runs::Earlier))
+}
+
+/// AS-81, AS-138: the memory advice is about the 4B only, so it is given
+/// when the 4B is the model wanted: on a computer short of memory, when the
+/// person chose it.
+pub fn advice_applies(choice: super::BuiltinChoice, memory: Option<u64>) -> bool {
+    std::ptr::eq(wanted(choice, memory), &ASSISTANT_4B)
+}
+
+/// AS-138: the built-in model chosen in the settings (the app sets it).
+static CHOICE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+pub fn set_choice(c: super::BuiltinChoice) {
+    let i = super::BuiltinChoice::ALL
+        .iter()
+        .position(|x| *x == c)
+        .unwrap_or(0);
+    CHOICE.store(i as u8, Ordering::Relaxed);
+}
+
+pub fn choice() -> super::BuiltinChoice {
+    super::BuiltinChoice::ALL
+        .get(CHOICE.load(Ordering::Relaxed) as usize)
+        .copied()
+        .unwrap_or_default()
+}
+
+/// This computer's memory, read once (`PIXTORIUM_HARDWARE` decides, as for
+/// the hardware survey, in tests).
+pub fn this_memory() -> Option<u64> {
+    if std::env::var_os("PIXTORIUM_HARDWARE").is_some() {
+        return crate::hardware::detect()
+            .ram_total_mib
+            .map(|m| m * 1024 * 1024);
+    }
+    static FOUND: OnceLock<Option<u64>> = OnceLock::new();
+    *FOUND.get_or_init(memory_bytes)
+}
+
+/// AS-138: the built-in model wanted here, now.
+pub fn wanted_here() -> &'static Builtin {
+    wanted_for(choice())
+}
+
+/// AS-138: the built-in model wanted here for `choice`.
+pub fn wanted_for(choice: super::BuiltinChoice) -> &'static Builtin {
+    wanted(choice, this_memory())
+}
+
+/// Whether `files` are all in the models folder (tests may pretend an
+/// earlier model is the only one there).
+fn here(files: &[ModelFile]) -> bool {
+    match PRETEND_EARLIER.load(Ordering::Relaxed) {
+        0 => files_here(files),
+        n => EARLIER.get(n - 1).is_some_and(|e| e.files == *files),
+    }
+}
+
+/// The model that runs here now, if one is downloaded.
+pub fn runs() -> Option<Runs> {
+    runs_for(choice())
+}
+
+/// The model that runs here for `choice`, if one is downloaded.
+pub fn runs_for(choice: super::BuiltinChoice) -> Option<Runs> {
+    runs_with(choice, this_memory(), here)
+}
+
+/// Is a built-in model there (or an earlier one, AS-103)?
+pub fn model_ready() -> bool {
+    runs().is_some()
+}
+
+/// AS-103, AS-138: the model that runs for `choice` in place of the one
+/// wanted, which is not downloaded; the panel offers the wanted one.
+pub fn runs_instead(choice: super::BuiltinChoice) -> Option<Runs> {
+    runs_for(choice).filter(|r| *r != Runs::Builtin(wanted_for(choice)))
+}
+
+/// Tests: act as if `EARLIER[i]` were downloaded and no built-in model
 /// (`None`: look at the folder).
 pub static PRETEND_EARLIER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
@@ -174,22 +344,19 @@ pub fn pretend_earlier_for_test(i: Option<usize>) {
     PRETEND_EARLIER.store(i.map_or(0, |i| i + 1), Ordering::Relaxed);
 }
 
-fn earlier_in(dir: &Path) -> Option<&'static Earlier> {
-    if files_in(dir, &FILES) {
-        return None;
-    }
-    EARLIER.iter().find(|e| files_in(dir, &e.files))
-}
-
-/// The name and files of the model that runs.
+/// The name and files of the model that runs (the wanted one when none is
+/// downloaded).
 pub fn running_model() -> (&'static str, &'static [ModelFile; 2]) {
-    match runs_earlier() {
-        Some(e) => (e.name, &e.files),
-        None => (MODEL_NAME, &FILES),
+    match runs() {
+        Some(r) => (r.name(), r.files()),
+        None => {
+            let w = wanted_here();
+            (w.name, &w.files)
+        }
     }
 }
 
-/// AS-103: once the new model is here, the earlier ones' files go.
+/// AS-103: once a built-in model is here, the earlier ones' files go.
 pub fn remove_earlier() {
     if let Some(d) = models_dir() {
         remove_earlier_in(&d);
@@ -197,7 +364,7 @@ pub fn remove_earlier() {
 }
 
 fn remove_earlier_in(dir: &Path) {
-    if files_in(dir, &FILES) {
+    if BUILTIN.iter().any(|b| files_in(dir, &b.files)) {
         for f in earlier_files() {
             let _ = std::fs::remove_file(dir.join(f.name));
         }
@@ -305,9 +472,10 @@ pub struct Progress {
     pub cancel: AtomicBool,
 }
 
-/// Downloads the built-in language model's files that are missing.
-pub fn download(progress: &Progress) -> Result<(), String> {
-    download_files(&FILES, progress)?;
+/// Downloads the files of the built-in model `model` that are missing; the
+/// other built-in model stays (AS-138), the earlier ones go.
+pub fn download(model: &Builtin, progress: &Progress) -> Result<(), String> {
+    download_files(&model.files, progress)?;
     remove_earlier();
     Ok(())
 }
@@ -508,6 +676,9 @@ fn extract(zip_path: &Path, dir: &Path, wanted: &[&ModelFile]) -> Result<(), Str
 pub struct Server {
     child: Child,
     pub port: u16,
+    /// AS-138: the model file it runs, so a server of a model no longer
+    /// chosen is replaced.
+    model: &'static str,
     /// AS-109: the fixed prompt this server holds a reading of (a hash of
     /// the system prompt and the tools), once prepared.
     prepared: Option<u64>,
@@ -955,6 +1126,7 @@ pub fn start(server: &Path, models: &Path, extra_margin_mib: u32) -> Result<Serv
     let mut s = Server {
         child,
         port,
+        model: files[0].name,
         prepared: None,
     };
     let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -989,12 +1161,22 @@ pub fn shared() -> &'static Mutex<Option<Server>> {
 /// The port of the running built-in model, starting it if needed.
 pub fn ensure_running() -> Result<u16, String> {
     let mut guard = shared().lock().map_err(|_| "model server lock")?;
+    // AS-138: a server of a model no longer chosen (or downloaded since)
+    // makes way for the one that runs now.
+    if guard
+        .as_ref()
+        .is_some_and(|s| s.model != running_model().1[0].name)
+    {
+        *guard = None;
+        forget_on_card();
+    }
     if let Some(port) = running_port(&mut guard) {
         return Ok(port);
     }
     if !model_ready() {
         return Err(format!(
-            "{MODEL_NAME} is not downloaded yet: download it in the Assistant panel."
+            "{} is not downloaded yet: download it in the Assistant panel.",
+            wanted_here().name
         ));
     }
     let server = find_server().ok_or(
@@ -1220,7 +1402,7 @@ fn hardware_advice_in(show: bool, memory: Option<u64>, cores: usize) -> Option<S
     let mut s = tl_args(
         show,
         "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here.",
-        &[("gb", &format!("{gb:.0}")), ("model", &MODEL_NAME)],
+        &[("gb", &format!("{gb:.0}")), ("model", &ASSISTANT_4B.name)],
     );
     if cores < 4 {
         s.push(' ');
@@ -1240,6 +1422,11 @@ fn hardware_advice_in(show: bool, memory: Option<u64>, cores: usize) -> Option<S
     Some(s)
 }
 
+/// Tests that move the data folder (`PIXTORIUM_DATA`), or read the model
+/// that runs, take this.
+#[cfg(test)]
+static DATA_ENV: Mutex<()> = Mutex::new(());
+
 #[cfg(test)]
 mod manager_tests {
     use super::*;
@@ -1254,6 +1441,7 @@ mod manager_tests {
         let mut gone = Some(Server {
             child: ended,
             port: 9,
+            model: "m.gguf",
             prepared: None,
         });
         std::thread::sleep(std::time::Duration::from_millis(200));
@@ -1273,6 +1461,7 @@ mod manager_tests {
         let mut up = Some(Server {
             child: Command::new("sleep").arg("30").spawn().unwrap(),
             port: 9,
+            model: "m.gguf",
             prepared: None,
         });
         assert_eq!(running_port(&mut up), Some(9));
@@ -1314,6 +1503,9 @@ mod removal_tests {
     /// made for another prompt or model, or is gone.
     #[test]
     fn the_start_reads_a_new_prompt_only() {
+        // The model that runs is looked up in the data folder, which another
+        // test moves for a moment.
+        let _env = DATA_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let dir = tempfile::tempdir().unwrap();
         let stamp = prompt_stamp();
         assert_eq!(stamp, prompt_stamp(), "the same on every start");
@@ -1331,15 +1523,16 @@ mod removal_tests {
     #[test]
     fn removing_a_models_files_frees_their_bytes() {
         let dir = tempfile::tempdir().unwrap();
-        let (a, b) = (FILES[0], FILES[1]);
+        let files = &ASSISTANT_4B.files;
+        let (a, b) = (files[0], files[1]);
         std::fs::write(dir.path().join(a.name), vec![0u8; 1000]).unwrap();
         std::fs::write(dir.path().join(b.name), vec![0u8; 234]).unwrap();
         std::fs::write(dir.path().join("another-model.bin"), b"keep").unwrap();
-        let freed = remove_in(dir.path(), FILES.iter());
+        let freed = remove_in(dir.path(), files.iter());
         assert_eq!(freed, 1234);
         assert!(!dir.path().join(a.name).exists());
         assert!(dir.path().join("another-model.bin").exists(), "others stay");
-        assert_eq!(remove_in(dir.path(), FILES.iter()), 0, "nothing left");
+        assert_eq!(remove_in(dir.path(), files.iter()), 0, "nothing left");
     }
 }
 
@@ -1382,10 +1575,7 @@ mod server_tests {
     /// its SHA-256.
     #[test]
     fn every_model_file_is_pinned_and_hashed() {
-        let all = FILES
-            .iter()
-            .chain(earlier_files())
-            .chain(crate::ai::ALL.iter().flat_map(|s| s.files.iter()));
+        let all = all_files().chain(crate::ai::ALL.iter().flat_map(|s| s.files.iter()));
         for f in all {
             assert!(!f.url.contains("/resolve/main/"), "{}", f.url);
             // The denoise model is served from the site (deploy/README.md); its
@@ -1612,10 +1802,11 @@ mod tests {
 
     use super::*;
 
-    /// AS-103, AS-135: an earlier model runs only while the new one is
-    /// missing (the newer of two first), and both go once it is here.
+    /// AS-103, AS-135: an earlier model runs only while no built-in one is
+    /// here (the newer of two first), and both go once one is here.
     #[test]
     fn the_earlier_model_runs_until_the_new_one_is_here() {
+        use crate::assistant::BuiltinChoice as C;
         let dir = tempfile::tempdir().unwrap();
         let d = dir.path();
         let put = |files: &[ModelFile]| {
@@ -1623,7 +1814,7 @@ mod tests {
                 std::fs::write(d.join(f.name), b"x").unwrap();
             }
         };
-        let name = |d: &Path| earlier_in(d).map(|e| e.name);
+        let name = |d: &Path| runs_with(C::Automatic, None, |f| files_in(d, f)).map(Runs::name);
         assert_eq!(name(d), None);
         put(&EARLIER[1].files);
         assert_eq!(name(d), Some("Gemma 4 E4B"));
@@ -1634,15 +1825,141 @@ mod tests {
             files_in(d, &EARLIER[0].files) && files_in(d, &EARLIER[1].files),
             "kept while the new one is missing"
         );
-        put(&FILES);
-        assert_eq!(name(d), None);
+        put(&ASSISTANT_2B.files);
+        assert_eq!(
+            name(d),
+            Some("Pixtorium Assistant 2B"),
+            "either built-in one"
+        );
         remove_earlier_in(d);
         assert!(earlier_files().all(|f| !d.join(f.name).exists()));
-        assert!(files_in(d, &FILES));
+        assert!(files_in(d, &ASSISTANT_2B.files));
+    }
+
+    const GB: u64 = 1024 * 1024 * 1024;
+
+    /// AS-138: Automatic wants the 2B below 12 GB and the 4B from 12 GB or
+    /// when the memory is unknown; a choice of one is that one anywhere.
+    #[test]
+    fn automatic_takes_the_2b_on_a_small_computer() {
+        use crate::assistant::BuiltinChoice as C;
+        assert_eq!(
+            wanted(C::Automatic, Some(8 * GB)).name,
+            "Pixtorium Assistant 2B"
+        );
+        assert_eq!(
+            wanted(C::Automatic, Some(12 * GB - 1)).name,
+            "Pixtorium Assistant 2B"
+        );
+        assert_eq!(
+            wanted(C::Automatic, Some(12 * GB)).name,
+            "Pixtorium Assistant 4B"
+        );
+        assert_eq!(
+            wanted(C::Automatic, Some(32 * GB)).name,
+            "Pixtorium Assistant 4B"
+        );
+        assert_eq!(wanted(C::Automatic, None).name, "Pixtorium Assistant 4B");
+        for m in [Some(4 * GB), Some(64 * GB), None] {
+            assert_eq!(wanted(C::Assistant4B, m).name, "Pixtorium Assistant 4B");
+            assert_eq!(wanted(C::Assistant2B, m).name, "Pixtorium Assistant 2B");
+        }
+        assert_eq!(ASSISTANT_4B.download_gb, 3.0);
+        assert_eq!(format!("{:.0}", ASSISTANT_2B.download_gb), "2");
+    }
+
+    /// AS-138: the chosen model runs when it is here; else the other
+    /// built-in one that is, then an earlier one; nothing when none is.
+    #[test]
+    fn the_downloaded_built_in_model_runs_until_the_chosen_one_is_here() {
+        use crate::assistant::BuiltinChoice as C;
+        let has = |sets: &'static [&'static [ModelFile; 2]]| {
+            move |f: &[ModelFile]| sets.iter().any(|s| s[..] == *f)
+        };
+        let small = Some(8 * GB);
+        let big = Some(16 * GB);
+        let b4 = Runs::Builtin(&ASSISTANT_4B);
+        let b2 = Runs::Builtin(&ASSISTANT_2B);
+        static BOTH: [&[ModelFile; 2]; 2] = [&ASSISTANT_4B.files, &ASSISTANT_2B.files];
+        static ONLY4: [&[ModelFile; 2]; 1] = [&ASSISTANT_4B.files];
+        static ONLY2: [&[ModelFile; 2]; 1] = [&ASSISTANT_2B.files];
+        static OLD: [&[ModelFile; 2]; 1] = [&EARLIER[0].files];
+        static NONE: [&[ModelFile; 2]; 0] = [];
+        // Both here: the wanted one.
+        assert_eq!(runs_with(C::Automatic, small, has(&BOTH)), Some(b2));
+        assert_eq!(runs_with(C::Automatic, big, has(&BOTH)), Some(b4));
+        assert_eq!(runs_with(C::Automatic, None, has(&BOTH)), Some(b4));
+        assert_eq!(runs_with(C::Assistant2B, big, has(&BOTH)), Some(b2));
+        assert_eq!(runs_with(C::Assistant4B, small, has(&BOTH)), Some(b4));
+        // The wanted one missing: the other one runs.
+        assert_eq!(runs_with(C::Automatic, small, has(&ONLY4)), Some(b4));
+        assert_eq!(runs_with(C::Assistant2B, big, has(&ONLY4)), Some(b4));
+        assert_eq!(runs_with(C::Automatic, big, has(&ONLY2)), Some(b2));
+        assert_eq!(runs_with(C::Assistant4B, small, has(&ONLY2)), Some(b2));
+        // Neither: an earlier one, else nothing.
+        assert_eq!(
+            runs_with(C::Assistant2B, small, has(&OLD)),
+            Some(Runs::Earlier(&EARLIER[0]))
+        );
+        assert_eq!(runs_with(C::Automatic, small, has(&NONE)), None);
+    }
+
+    /// AS-81, AS-138: the memory advice is about the 4B: it applies when
+    /// the 4B is wanted, so on a small computer only when chosen.
+    #[test]
+    fn the_memory_advice_is_for_a_chosen_4b() {
+        use crate::assistant::BuiltinChoice as C;
+        assert!(!advice_applies(C::Automatic, Some(8 * GB)));
+        assert!(advice_applies(C::Assistant4B, Some(8 * GB)));
+        assert!(!advice_applies(C::Assistant2B, Some(8 * GB)));
+        // Where it applies on a big or unknown computer, the advice itself
+        // says nothing.
+        assert!(advice_applies(C::Automatic, Some(16 * GB)));
+        assert_eq!(hardware_advice(Some(16 * GB), 8), None);
+        assert_eq!(hardware_advice(None, 8), None);
+        let a = hardware_advice(Some(8 * GB), 8).unwrap();
+        assert!(a.contains("Pixtorium Assistant 4B"), "{a}");
+    }
+
+    /// AS-138: removing the built-in assistant removes both built-in models
+    /// and the earlier ones, and nothing else; a download of one leaves
+    /// the other.
+    #[test]
+    fn removing_removes_every_built_in_model() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        for f in all_files() {
+            std::fs::write(d.join(f.name), b"xx").unwrap();
+        }
+        std::fs::write(d.join("another-model.bin"), b"keep").unwrap();
+        let n = all_files().count() as u64;
+        assert_eq!(n, 8);
+        assert_eq!(remove_in(d, all_files()), 2 * n);
+        assert!(all_files().all(|f| !d.join(f.name).exists()));
+        assert!(d.join("another-model.bin").exists());
+        // A built-in model's arrival takes the earlier ones only.
+        for f in builtin_files().chain(earlier_files()) {
+            std::fs::write(d.join(f.name), b"x").unwrap();
+        }
+        remove_earlier_in(d);
+        assert!(files_in(d, &ASSISTANT_4B.files) && files_in(d, &ASSISTANT_2B.files));
+        assert!(earlier_files().all(|f| !d.join(f.name).exists()));
+    }
+
+    /// AS-138: Automatic is the default, and each choice has its word.
+    #[test]
+    fn each_choice_has_its_word() {
+        use crate::assistant::BuiltinChoice as C;
+        assert_eq!(C::default(), C::Automatic);
+        for c in C::ALL {
+            assert_eq!(C::from_id(c.id()), Some(c));
+        }
+        assert_eq!(C::from_id("7b"), None);
     }
 
     #[test]
     fn folders_follow_the_platform_and_the_override() {
+        let _env = DATA_ENV.lock().unwrap_or_else(|e| e.into_inner());
         // SAFETY: test-only, read immediately.
         unsafe { std::env::set_var("PIXTORIUM_DATA", "/tmp/pixtorium-data-test") };
         assert_eq!(

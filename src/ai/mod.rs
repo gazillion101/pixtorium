@@ -1560,9 +1560,8 @@ mod license_page_tests {
             "the assistant's models"
         );
         let local = &crate::assistant::local::EARLIER;
-        for name in
-            std::iter::once(crate::assistant::local::MODEL_NAME).chain(local.iter().map(|e| e.name))
-        {
+        let builtin = crate::assistant::local::BUILTIN.iter().map(|b| b.name);
+        for name in builtin.chain(local.iter().map(|e| e.name)) {
             assert!(
                 rows.iter().any(|r| r["name"].as_str() == Some(name)),
                 "{name}"
