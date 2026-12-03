@@ -659,14 +659,16 @@ never looking at what it had done:
 - **AS-81 The built-in model's hardware is checked before the download, and
   the benchmark has a floor.** The Assistant panel, where it offers
   the 3 GB download of the built-in model, first looks at this computer:
-  with less than 12 GB of memory it says so ("This computer has 8 GB of
+  with less than 11 GB of memory it says so ("This computer has 8 GB of
   memory; the built-in model needs about 6 GB free to run well, so it will
   be slow here. Use Ollama on a stronger computer, or your own key with a
   hosted model, under Settings."), and with fewer than 4 processor cores
   that replies will take minutes. The download stays available: the choice
   is the person's. Where the memory cannot be read nothing is said. The
-  threshold (12 GB) is ours: the model's weights and context take about 4 GB and the
-  rest of the editor a few more, and an 8 GB laptop swaps. The release
+  threshold (11 GB) is ours: the model's weights and context take about 4 GB and the
+  rest of the editor a few more, and an 8 GB laptop swaps; a computer sold
+  with 12 GB reads as about 11.5 GB and runs it (12 GB until 2026-12-03,
+  AS-138). The release
   checklist runs `scripts/assistant_bench.py` with `BENCH_FLOOR=38` (the
   floor is below the full runs of the 22 cases of AS-71, AS-99 and OM-13
   with all the finding models downloaded (40 to 42 of 44 in two runs; each
@@ -1466,8 +1468,10 @@ choice of model turns them off, and none needs them.
     Automatic (the default), Pixtorium Assistant 4B and Pixtorium
     Assistant 2B; Automatic names the model it means here, "Automatic
     (Pixtorium Assistant 2B)". Automatic wants the 2B on a computer with
-    less than 12 GB of memory (AS-81's comfortable memory) and the 4B on
-    others, and when the memory cannot be read. The choice is kept in
+    less than 11 GB of memory (AS-81's comfortable memory) and the 4B on
+    others (owner, 2026-12-03: 8 GB computers get the 2B, 12 GB ones the
+    4B; the 2B's server peaks at 2.5 GB on the processor with a 16k
+    context), and when the memory cannot be read. The choice is kept in
     the settings file (`[ASSISTANT] BUILTIN=4b` or `2b`; Automatic is not
     written). Model names are not translated.
   - **What runs.** The wanted model when it is downloaded; else the other
@@ -1486,9 +1490,9 @@ choice of model turns them off, and none needs them.
     removes both built-in models and the earlier ones, and the models list
     says how much of the disk the built-in models take together.
   - **The memory advice** (AS-81, about the 4B) is shown only where the 4B
-    is wanted: on a computer with less than 12 GB, only when the person
+    is wanted: on a computer with less than 11 GB, only when the person
     chose the 4B.
-  - **Tests.** Unit tests: Automatic under 12 GB, from 12 GB and with the
+  - **Tests.** Unit tests: Automatic under 11 GB, at 11.5 GB (a 12 GB computer) and with the
     memory unknown; each explicit choice; the other downloaded built-in
     model running in place of the chosen one, then an earlier one; the
     advice only for a chosen 4B on a small computer; removal of all the

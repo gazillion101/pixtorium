@@ -68,7 +68,7 @@ pub struct ModelSettings {
 }
 
 /// AS-138: the built-in model a person chose: Automatic (the 2B on a
-/// computer with less than 12 GB of memory, else the 4B) or one of them.
+/// computer with less than 11 GB of memory, else the 4B) or one of them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BuiltinChoice {
     #[default]

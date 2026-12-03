@@ -1377,10 +1377,11 @@ pub fn memory_bytes() -> Option<u64> {
     }
 }
 
-/// AS-81: below this much memory the built-in model swaps and crawls (its
-/// weights and the context take about 4 GB, the editor a few more; an
-/// 8 GB laptop swaps).
-pub const COMFORTABLE_MEMORY: u64 = 12 * 1024 * 1024 * 1024;
+/// AS-81: below this much memory the 4B swaps and crawls (its weights and
+/// the context take about 4 GB, the editor a few more; an 8 GB laptop
+/// swaps). AS-138: 11 GB, so a computer sold with 12 GB (which reads as
+/// about 11.5 GB) counts as enough.
+pub const COMFORTABLE_MEMORY: u64 = 11 * 1024 * 1024 * 1024;
 
 /// AS-81: what to tell the person before the download, if anything, for a
 /// computer with `memory` bytes (None: unknown, nothing said) and `cores`.
@@ -1538,7 +1539,7 @@ mod removal_tests {
 
 #[cfg(test)]
 mod hardware_tests {
-    /// AS-81: the advice appears below 12 GB, names the memory and the
+    /// AS-81: the advice appears below 11 GB, names the memory and the
     /// cores, and is silent when the memory is unknown or enough.
     #[test]
     fn hardware_advice_is_given_only_when_memory_is_short() {
@@ -1546,7 +1547,9 @@ mod hardware_tests {
         const GB: u64 = 1024 * 1024 * 1024;
         assert_eq!(hardware_advice(None, 2), None);
         assert_eq!(hardware_advice(Some(16 * GB), 2), None);
-        assert_eq!(hardware_advice(Some(12 * GB), 8), None);
+        assert_eq!(hardware_advice(Some(11 * GB), 8), None);
+        // A computer sold with 12 GB reads as a little less.
+        assert_eq!(hardware_advice(Some(11 * GB + GB / 2), 8), None);
         let a = hardware_advice(Some(8 * GB), 8).unwrap();
         assert!(a.starts_with("This computer has 8 GB of memory"), "{a}");
         assert!(
@@ -1838,7 +1841,7 @@ mod tests {
 
     const GB: u64 = 1024 * 1024 * 1024;
 
-    /// AS-138: Automatic wants the 2B below 12 GB and the 4B from 12 GB or
+    /// AS-138: Automatic wants the 2B below 11 GB and the 4B from 11 GB or
     /// when the memory is unknown; a choice of one is that one anywhere.
     #[test]
     fn automatic_takes_the_2b_on_a_small_computer() {
@@ -1848,11 +1851,11 @@ mod tests {
             "Pixtorium Assistant 2B"
         );
         assert_eq!(
-            wanted(C::Automatic, Some(12 * GB - 1)).name,
+            wanted(C::Automatic, Some(11 * GB - 1)).name,
             "Pixtorium Assistant 2B"
         );
         assert_eq!(
-            wanted(C::Automatic, Some(12 * GB)).name,
+            wanted(C::Automatic, Some(11 * GB + GB / 2)).name,
             "Pixtorium Assistant 4B"
         );
         assert_eq!(
