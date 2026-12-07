@@ -14471,6 +14471,11 @@ fn start_tilted(ini: &str) -> Run {
 /// which shows them empty, is not taken as the result.
 #[test]
 fn fill_in_without_a_model_fills_the_corners_on_apply() {
+    // Without the filling model Apply offers its download instead.
+    if !pixtorium::ai::ready(&pixtorium::ai::LAMA) {
+        eprintln!("skipped: the filling model is not downloaded");
+        return;
+    }
     let mut r = start_tilted(ONBOARDED);
     let (w0, h0) = {
         let o = r.h.state().observe();
@@ -14499,10 +14504,6 @@ fn fill_in_without_a_model_fills_the_corners_on_apply() {
         o.tabs[0].1 > w0 && o.tabs[0].2 > h0,
         "the canvas grew: {o:?}"
     );
-    if !pixtorium::ai::ready(&pixtorium::ai::LAMA) && !pixtorium::ai::ready(&pixtorium::ai::INPAINT)
-    {
-        return;
-    }
     assert_ne!(
         r.h.state().pixel(0, 0),
         Some([255, 255, 255]),

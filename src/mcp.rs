@@ -3048,7 +3048,10 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             let layered = formats::is_layered_path(&path);
             let format = Format::from_path(&path);
             if format.is_none() && !layered {
-                return Err("unknown file type; use .ora (keeps layers), .png, .webp, .jpg, .tif, .exr, .bmp, .gif, .tga or .pcx".into());
+                return Err(format!(
+                    "unknown file type; use .ora (keeps layers), {}",
+                    saved_extensions()
+                ));
             }
             if path.exists()
                 && d.path().as_deref() != Some(path.as_path())
@@ -3670,6 +3673,20 @@ fn part_as_shape(a: &Map<String, Value>) -> Option<(Map<String, Value>, String)>
         fixed,
         format!(" (Read shape \"{shape}\" as person_part, part {part}{more}.)"),
     ))
+}
+
+/// The file types a flat picture is saved as, for a refusal: each type's
+/// first extension once, as ".png, .webp or .jpg".
+fn saved_extensions() -> String {
+    let mut exts: Vec<String> = Vec::new();
+    for f in Format::ALL {
+        let ext = format!(".{}", f.extensions()[0]);
+        if !exts.contains(&ext) {
+            exts.push(ext);
+        }
+    }
+    let last = exts.pop().unwrap_or_default();
+    format!("{} or {last}", exts.join(", "))
 }
 
 /// #672: a file or folder a tool writes is named by a full path. A relative
@@ -5963,6 +5980,11 @@ mod tests {
             json!({"path": dir.path().join("c.xyz")}),
         );
         assert!(said(&r).contains("unknown file type"), "{}", said(&r));
+        // Every type that is written is named, each once.
+        for f in Format::ALL {
+            let ext = format!(".{}", f.extensions()[0]);
+            assert_eq!(said(&r).matches(&ext).count(), 1, "{ext}: {}", said(&r));
+        }
 
         let r = tool(&mut s, "layer", json!({"action": "merge_down"}));
         assert_ne!(r["isError"], json!(true), "{}", said(&r));
