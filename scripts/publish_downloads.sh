@@ -26,7 +26,7 @@ version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 # first, so the container runs as root and hands what it wrote back after.
 cache="$HOME/.cache/pixtorium-docker"
 mkdir -p "$cache/cargo" "$cache/rustup" target-compat
-docker run --rm -e HOME=/tmp -e RUSTUP_HOME=/cache/rustup \
+docker run --rm --platform linux/amd64 -e HOME=/tmp -e RUSTUP_HOME=/cache/rustup \
   -e CARGO_HOME=/cache/cargo -e CARGO_TARGET_DIR=/src/target-compat \
   -v "$cache":/cache -v "$PWD":/src -w /src quay.io/pypa/manylinux_2_28_x86_64 bash -c '
     dnf -q -y install alsa-lib-devel clang-devel >/dev/null
@@ -78,13 +78,13 @@ for f in "${files[@]}"; do
   name=$(basename "$path")
   aws s3 cp "$path" "s3://pixtorium-website/downloads/$name" \
     --cache-control "public, max-age=300" --content-disposition "attachment; filename=\"$name\""
-  sha=$(sha256sum "$path" | cut -d' ' -f1)
-  size=$(stat -c %s "$path")
+  sha=$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$path")
+  size=$(($(wc -c < "$path")))
   entries+=("{\"name\": \"$name\", \"system\": \"$system\", \"label\": \"$label\", \"size\": $size, \"sha256\": \"$sha\"${is_signed:+, \"signed\": $is_signed}}")
 done
 {
   echo "{\"version\": \"$version\", \"files\": ["
-  (IFS=,; echo "${entries[*]}" | sed 's/},{/},\n{/g')
+  (IFS=,; echo "${entries[*]}" | python3 -c 'import sys; print(sys.stdin.read().strip().replace("},{", "},\n{"))')
   echo "]}"
 } > deploy/downloads.json
 python3 -m json.tool deploy/downloads.json > /dev/null

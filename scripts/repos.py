@@ -206,7 +206,7 @@ def rpm(out):
     dest = os.path.join(out, name)
     shutil.copy2(src, dest)
     run('rpmsign', '--addsign', '--define', f'_gpg_name {key_id()}',
-        '--define', f'_gpg_path {GNUPGHOME}', '--define', '__gpg /usr/bin/gpg', dest, env=dict(os.environ, GNUPGHOME=GNUPGHOME))
+        '--define', f'_gpg_path {GNUPGHOME}', '--define', f'__gpg {shutil.which("gpg") or "/usr/bin/gpg"}', dest, env=dict(os.environ, GNUPGHOME=GNUPGHOME))
     meta = repodata(out, name)
     gpg('--local-user', key_id(), '--armor', '--detach-sign', '--output',
         os.path.join(meta, 'repomd.xml.asc'), os.path.join(meta, 'repomd.xml'))

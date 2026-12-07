@@ -20,6 +20,26 @@ if [ "${1:-}" = "--draft" ]; then
 fi
 new=${1:?"usage: scripts/release.sh X.Y.Z (or --draft)"}
 [[ $new =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $new" >&2; exit 1; }
+# Everything the release needs on this computer (Linux or macOS), asked for
+# before anything is changed: all that is missing is said in one go.
+missing=0
+need() { # need WHAT COMMAND...: WHAT is said when the command fails
+  local what=$1; shift
+  "$@" >/dev/null 2>&1 || { echo "missing: $what" >&2; missing=1; }
+}
+need "nix, for the Agda spec check (https://nixos.org/download)" command -v nix
+need "a GitHub sign-in (gh auth login -h github.com)" gh auth status
+need "Docker, running, for the Linux build" docker info
+need "AWS credentials, for the upload (aws sts get-caller-identity)" aws sts get-caller-identity
+need "dpkg-deb, for the .deb (on macOS: brew install dpkg)" command -v dpkg-deb
+need "rpmbuild and rpmsign, for the .rpm (on macOS: brew install rpm)" command -v rpmbuild rpmsign
+need "makensis, for the Windows installers (on macOS: brew install makensis)" command -v makensis
+need "the site's settings in ~/.config/pixtorium/deploy.env (CLOUDFRONT_DISTRIBUTION_ID), for the deploy" \
+  grep -q '^CLOUDFRONT_DISTRIBUTION_ID=' "$HOME/.config/pixtorium/deploy.env"
+need "trunk, for the site (cargo install trunk)" command -v trunk
+need "the repository key, for the package channels (PIXTORIUM_GNUPGHOME, or ~/.config/pixtorium/repo-gnupg)" \
+  sh -c 'GNUPGHOME="${PIXTORIUM_GNUPGHOME:-$HOME/.config/pixtorium/repo-gnupg}" gpg --list-secret-keys --with-colons | grep -q "^sec"'
+[ $missing = 0 ] || { echo "not released: nothing was changed" >&2; exit 1; }
 [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || { echo "not on main" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "uncommitted changes" >&2; exit 1; }
 git fetch -q origin main --tags
@@ -54,7 +74,15 @@ if bad:
     sys.exit(f'CHANGELOG.md {v}: "{bad.group(0)}" must not be shown')
 PY
 
-sed -i "0,/^version = \"$old\"/s//version = \"$new\"/" Cargo.toml
+# The package's own version: the first one in Cargo.toml.
+python3 - "$old" "$new" <<'PY'
+import sys
+old, new = sys.argv[1:]
+t = open('Cargo.toml').read()
+line = f'version = "{old}"'
+assert line in t, line
+open('Cargo.toml', 'w').write(t.replace(line, f'version = "{new}"', 1))
+PY
 cargo update -p pixtorium --offline -q
 git diff --quiet || git commit -q -am "Pixtorium $new"
 git tag -a "v$new" -m "Pixtorium $new"
