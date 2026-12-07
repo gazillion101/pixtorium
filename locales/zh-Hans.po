@@ -33,43 +33,43 @@ msgstr "此页面从浏览器获得的内存已几乎满（还需要约 {mb} MB�
 msgid "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need."
 msgstr "这台电脑的可用内存不足以完成此操作（还需要约 {mb} MB，可用 {free} MB）。请关闭不需要的图片或图层。"
 
-#: src/resources.rs:253
+#: src/resources.rs:258
 msgid "Making room: the assistant was unloaded while the picture is made, and loads again when you ask it something."
 msgstr "正在腾出空间：生成图片期间助手已卸载，您再向它提问时会重新加载。"
 
-#: src/resources.rs:256
+#: src/resources.rs:261
 msgid "Making room: the picture model was unloaded for the assistant, and loads again when you make a picture."
 msgstr "正在腾出空间：图片模型已为助手卸载，您生成图片时会重新加载。"
 
-#: src/resources.rs:259
+#: src/resources.rs:264
 msgid "The graphics memory is nearly full, so the assistant uses less of it and runs more slowly."
 msgstr "显存快满了，所以助手占用更少，运行也更慢。"
 
-#: src/resources.rs:262
+#: src/resources.rs:267
 msgid "The graphics memory is nearly full, so the picture model uses less of it and runs more slowly."
 msgstr "显存快满了，所以图片模型占用更少，运行也更慢。"
 
-#: src/resources.rs:265
+#: src/resources.rs:270
 msgid "There is no graphics card, so the assistant runs on the processor, which is slow."
 msgstr "没有显卡，所以助手在处理器上运行，速度很慢。"
 
-#: src/resources.rs:268
+#: src/resources.rs:273
 msgid "There is no graphics card, so the picture model runs on the processor, which is slow."
 msgstr "没有显卡，所以图片模型在处理器上运行，速度很慢。"
 
-#: src/resources.rs:271
+#: src/resources.rs:276
 msgid "The graphics card is too small for the assistant, so it runs on the processor, which is slow."
 msgstr "显卡太小，容不下助手，所以它在处理器上运行，速度很慢。"
 
-#: src/resources.rs:274
+#: src/resources.rs:279
 msgid "The graphics card is too small for the picture model, so it runs on the processor, which is slow."
 msgstr "显卡太小，容不下图片模型，所以它在处理器上运行，速度很慢。"
 
-#: src/resources.rs:277
+#: src/resources.rs:282
 msgid "Other programs are using the graphics memory, so the assistant runs on the processor, which is slow."
 msgstr "其他程序正在占用显存，所以助手在处理器上运行，速度很慢。"
 
-#: src/resources.rs:280
+#: src/resources.rs:285
 msgid "Other programs are using the graphics memory, so the picture model runs on the processor, which is slow."
 msgstr "其他程序正在占用显存，所以图片模型在处理器上运行，速度很慢。"
 
@@ -349,32 +349,32 @@ msgstr "纵向"
 msgid "Wide"
 msgstr "宽幅"
 
-#: src/assistant/local.rs:389
+#: src/assistant/local.rs:393
 msgid "Ready on this computer; it starts when you ask (a few seconds the first time)"
 msgstr "已在此电脑上就绪；提出要求时启动（首次需要几秒）"
 
-#: src/assistant/local.rs:392
+#: src/assistant/local.rs:396
 msgid "Starting the model…"
 msgstr "正在启动模型…"
 
-#: src/assistant/local.rs:393
+#: src/assistant/local.rs:397
 msgid "Running on this computer"
 msgstr "正在此电脑上运行"
 
-#: src/assistant/local.rs:629
+#: src/assistant/local.rs:633
 msgid "Download canceled."
 msgstr "下载已取消。"
 
-#: src/assistant/local.rs:1398
+#: src/assistant/local.rs:1403
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "这台电脑有 {gb} GB 内存；{model} 需要约 6 GB 可用内存才能流畅运行，所以在这里会很慢。"
 
-#: src/assistant/local.rs:1405
+#: src/assistant/local.rs:1410
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "处理器只有 {n} 个核心，回复可能要几分钟。"
 
-#: src/assistant/local.rs:1414
+#: src/assistant/local.rs:1419
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "请在“设置”中使用更强电脑上的 Ollama，或使用您自己的密钥和云端模型。"
 
@@ -542,7 +542,7 @@ msgstr "正在为您打开面板"
 msgid "That didn't work; trying another way."
 msgstr "没有成功，正在换种方式。"
 
-#: src/assistant/mod.rs:1666 src/assistant/web.rs:640
+#: src/assistant/mod.rs:1681 src/assistant/web.rs:640
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "执行 {steps} 步后停止；再次提问即可继续。已完成的操作会保留：如果不需要，请在“历史记录”标签页中撤销。"
 
@@ -2659,12 +2659,12 @@ msgstr "{done} / {total} MB"
 msgid "Cancel"
 msgstr "取消"
 
-#: src/ui/ai_ui.rs:413 src/ui/assistant_ui.rs:530 src/ui/assistant_ui.rs:724
-#: src/ui/assistant_ui.rs:784 src/ui/assistant_ui.rs:821 src/ui/mod.rs:8146
+#: src/ui/ai_ui.rs:413 src/ui/assistant_ui.rs:535 src/ui/assistant_ui.rs:738
+#: src/ui/assistant_ui.rs:798 src/ui/assistant_ui.rs:835 src/ui/mod.rs:8146
 msgid "Download"
 msgstr "下载"
 
-#: src/ui/ai_ui.rs:426 src/ui/ai_ui.rs:428 src/ui/assistant_ui.rs:539
+#: src/ui/ai_ui.rs:426 src/ui/ai_ui.rs:428 src/ui/assistant_ui.rs:544
 msgid "Not now"
 msgstr "暂不"
 
@@ -3057,267 +3057,271 @@ msgstr "内置模型"
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
 msgstr "{model} 在这台电脑上运行：私密、免费、无需账号。需要一次性下载约 {gb} GB。"
 
-#: src/ui/assistant_ui.rs:304
+#: src/ui/assistant_ui.rs:306
 msgid "The model is here, but llama-server (which runs it) was not found."
 msgstr "模型已就绪，但找不到运行它的 llama-server。"
 
-#: src/ui/assistant_ui.rs:321
+#: src/ui/assistant_ui.rs:323
 msgid "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed."
 msgstr "{new} 现在是内置模型：专为 Pixtorium 打造，回答更好。下载完成后，{old} 将被移除。"
 
-#: src/ui/assistant_ui.rs:331
+#: src/ui/assistant_ui.rs:333
 msgid "{old} runs until {new} is downloaded (about {gb} GB). Both stay on this computer, so you can switch back in the settings."
 msgstr "在 {new} 下载完成之前（约 {gb} GB），由 {old} 运行。两者都会保留在这台电脑上，因此你可以在设置中切换回来。"
 
-#: src/ui/assistant_ui.rs:358
+#: src/ui/assistant_ui.rs:360
 msgid "Download {model}"
 msgstr "下载 {model}"
 
-#: src/ui/assistant_ui.rs:476
+#: src/ui/assistant_ui.rs:481
 msgid "Turning your words into text…"
 msgstr "正在把你的话转成文字…"
 
-#: src/ui/assistant_ui.rs:484
+#: src/ui/assistant_ui.rs:489
 msgid "Listening: stops when you pause or let go of F8, or click to stop"
 msgstr "正在听：你停顿或松开 F8 时会停止，也可以点击停止"
 
-#: src/ui/assistant_ui.rs:486
+#: src/ui/assistant_ui.rs:491
 msgid "Speak (or hold F8): your words go into the box, to read before you send them"
 msgstr "说话（或按住 F8）：你的话会进入输入框，发送前可以先看一遍"
 
-#: src/ui/assistant_ui.rs:491
+#: src/ui/assistant_ui.rs:496
 msgid "Speak"
 msgstr "说话"
 
-#: src/ui/assistant_ui.rs:526
+#: src/ui/assistant_ui.rs:531
 msgid "Speaking needs a speech model ({mb} MB) that runs on this computer; your voice never leaves it."
 msgstr "说话需要一个在这台电脑上运行的语音模型（{mb} MB）；你的声音不会离开这台电脑。"
 
-#: src/ui/assistant_ui.rs:554
+#: src/ui/assistant_ui.rs:559
 msgid "Speaking did not work: {why}"
 msgstr "语音输入失败：{why}"
 
-#: src/ui/assistant_ui.rs:556 src/ui/mod.rs:8194 src/ui/mod.rs:8247
+#: src/ui/assistant_ui.rs:561 src/ui/mod.rs:8194 src/ui/mod.rs:8247
 #: src/ui/mod.rs:8283 src/ui/mod.rs:8355 src/ui/mod.rs:8385 src/ui/mod.rs:8423
 #: src/ui/mod.rs:8513 src/ui/snapshots_ui.rs:130 src/ui/text_ui.rs:361
 msgid "OK"
 msgstr "确定"
 
-#: src/ui/assistant_ui.rs:595
+#: src/ui/assistant_ui.rs:600
 msgid "Models on this computer"
 msgstr "此电脑上的模型"
 
-#: src/ui/assistant_ui.rs:602
+#: src/ui/assistant_ui.rs:607
 msgid "{name}: {used} of {total} GB of graphics memory in use."
 msgstr "{name}：已使用 {used} / {total} GB 显存。"
 
-#: src/ui/assistant_ui.rs:616
+#: src/ui/assistant_ui.rs:623 src/ui/onboarding.rs:334
+msgid "The graphics device could not be read yet."
+msgstr "尚未读取到图形设备。"
+
+#: src/ui/assistant_ui.rs:630
 msgid "No graphics card was found."
 msgstr "未找到显卡。"
 
-#: src/ui/assistant_ui.rs:629 src/ui/assistant_ui.rs:672
+#: src/ui/assistant_ui.rs:643 src/ui/assistant_ui.rs:686
 #: src/ui/provider_ui.rs:301
 msgid "Picture model"
 msgstr "图片模型"
 
-#: src/ui/assistant_ui.rs:631 src/ui/shell.rs:1488
+#: src/ui/assistant_ui.rs:645 src/ui/shell.rs:1488
 msgid "Assistant"
 msgstr "助手"
 
-#: src/ui/assistant_ui.rs:640
+#: src/ui/assistant_ui.rs:654
 msgid "Nothing is loaded in memory now."
 msgstr "目前内存中没有加载任何模型。"
 
-#: src/ui/assistant_ui.rs:642
+#: src/ui/assistant_ui.rs:656
 msgid "In memory now: {list}."
 msgstr "当前在内存中：{list}。"
 
-#: src/ui/assistant_ui.rs:652
+#: src/ui/assistant_ui.rs:666
 msgid "Built-in assistant"
 msgstr "内置助手"
 
-#: src/ui/assistant_ui.rs:665
+#: src/ui/assistant_ui.rs:679
 msgid "Finding models"
 msgstr "查找模型"
 
-#: src/ui/assistant_ui.rs:685
+#: src/ui/assistant_ui.rs:699
 msgid "Downloading…"
 msgstr "正在下载…"
 
-#: src/ui/assistant_ui.rs:687
+#: src/ui/assistant_ui.rs:701
 msgid "On this computer (about {gb} GB)"
 msgstr "在此电脑上（约 {gb} GB）"
 
-#: src/ui/assistant_ui.rs:692
+#: src/ui/assistant_ui.rs:706
 msgid "Remove {what}?"
 msgstr "要移除{what}吗？"
 
-#: src/ui/assistant_ui.rs:693
+#: src/ui/assistant_ui.rs:707
 msgid "Yes, remove"
 msgstr "是，移除"
 
-#: src/ui/assistant_ui.rs:699
+#: src/ui/assistant_ui.rs:713
 msgid "Removed {what}: {gb} GB of disk space freed."
 msgstr "已移除{what}：释放了 {gb} GB 磁盘空间。"
 
-#: src/ui/assistant_ui.rs:708 src/ui/macros_ui.rs:508
+#: src/ui/assistant_ui.rs:722 src/ui/macros_ui.rs:508
 msgid "Keep"
 msgstr "保留"
 
-#: src/ui/assistant_ui.rs:712
+#: src/ui/assistant_ui.rs:726
 msgid "Remove"
 msgstr "移除"
 
-#: src/ui/assistant_ui.rs:713
+#: src/ui/assistant_ui.rs:727
 msgid "Remove {what}"
 msgstr "移除{what}"
 
-#: src/ui/assistant_ui.rs:719
+#: src/ui/assistant_ui.rs:733
 msgid "Not downloaded (about {gb} GB)"
 msgstr "未下载（约 {gb} GB）"
 
-#: src/ui/assistant_ui.rs:725
+#: src/ui/assistant_ui.rs:739
 msgid "Download {what}"
 msgstr "下载{what}"
 
-#: src/ui/assistant_ui.rs:759
+#: src/ui/assistant_ui.rs:773
 msgid "FLUX.2 klein 4B (free, Apache-2.0) runs on this computer when you ask for a picture: your pictures never leave it. It uses graphics memory only while it works, and the assistant steps aside for it if they do not fit together."
 msgstr "您要图片时，FLUX.2 klein 4B（免费，Apache-2.0）在此电脑上运行：您的图片不会离开它。它只在工作时占用显存，如果两者放不下，助手会为它让路。"
 
-#: src/ui/assistant_ui.rs:766 src/ui/onboarding.rs:410
+#: src/ui/assistant_ui.rs:780 src/ui/onboarding.rs:441
 msgid "The picture model is on this computer."
 msgstr "图片模型已在此电脑上。"
 
-#: src/ui/assistant_ui.rs:769
+#: src/ui/assistant_ui.rs:783
 msgid "The picture server is not part of this build, or this system cannot run it: picture making on this computer is not available here."
 msgstr "此版本不含图片服务器，或此系统无法运行它：此处无法在此电脑上生成图片。"
 
-#: src/ui/assistant_ui.rs:778
+#: src/ui/assistant_ui.rs:792
 msgid "Download the picture model: about {gb} GB, once."
 msgstr "下载图片模型：约 {gb} GB，仅一次。"
 
-#: src/ui/assistant_ui.rs:785
+#: src/ui/assistant_ui.rs:799
 msgid "Download the picture model"
 msgstr "下载图片模型"
 
-#: src/ui/assistant_ui.rs:816
+#: src/ui/assistant_ui.rs:830
 msgid "Find things by name on this computer: about 1 GB, once."
 msgstr "在这台电脑上按名称查找内容：约 1 GB，只需下载一次。"
 
-#: src/ui/assistant_ui.rs:822
+#: src/ui/assistant_ui.rs:836
 msgid "Download the finding models"
 msgstr "下载查找模型"
 
-#: src/ui/assistant_ui.rs:1061 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:1075 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "询问助手"
 
-#: src/ui/assistant_ui.rs:1064 src/ui/assistant_ui.rs:1386
+#: src/ui/assistant_ui.rs:1078 src/ui/assistant_ui.rs:1400
 msgid "Working…"
 msgstr "处理中…"
 
-#: src/ui/assistant_ui.rs:1068
+#: src/ui/assistant_ui.rs:1082
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "问问 Pixtorium：“调暖一点”“去除红眼”“裁剪成正方形”…"
 
-#: src/ui/assistant_ui.rs:1075 src/ui/assistant_ui.rs:1133
+#: src/ui/assistant_ui.rs:1089 src/ui/assistant_ui.rs:1147
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "提问"
 
-#: src/ui/assistant_ui.rs:1076 src/ui/assistant_ui.rs:1127 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:1090 src/ui/assistant_ui.rs:1141 src/ui/batch.rs:670
 #: src/ui/mod.rs:8049 src/ui/shell.rs:1912 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "停止"
 
-#: src/ui/assistant_ui.rs:1161 src/ui/assistant_ui.rs:1162
+#: src/ui/assistant_ui.rs:1175 src/ui/assistant_ui.rs:1176
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr "新对话"
 
-#: src/ui/assistant_ui.rs:1168 src/ui/assistant_ui.rs:1169
+#: src/ui/assistant_ui.rs:1182 src/ui/assistant_ui.rs:1183
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr "模型设置"
 
-#: src/ui/assistant_ui.rs:1216
+#: src/ui/assistant_ui.rs:1230
 msgid "Look again"
 msgstr "再看一次"
 
-#: src/ui/assistant_ui.rs:1226 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:1240 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "模型"
 
-#: src/ui/assistant_ui.rs:1234
+#: src/ui/assistant_ui.rs:1248
 msgid "{model} (loaded)"
 msgstr "{model}（已加载）"
 
-#: src/ui/assistant_ui.rs:1268
+#: src/ui/assistant_ui.rs:1282
 msgid "Looking for Ollama…"
 msgstr "正在查找 Ollama…"
 
-#: src/ui/assistant_ui.rs:1272
+#: src/ui/assistant_ui.rs:1286
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "使用 Ollama 中的 {model}，已加载。"
 
-#: src/ui/assistant_ui.rs:1274
+#: src/ui/assistant_ui.rs:1288
 msgid "Uses {model} in Ollama."
 msgstr "使用 Ollama 中的 {model}。"
 
-#: src/ui/assistant_ui.rs:1280
+#: src/ui/assistant_ui.rs:1294
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "Ollama 中没有 Gemma 模型：使用内置模型。"
 
-#: src/ui/assistant_ui.rs:1282
+#: src/ui/assistant_ui.rs:1296
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama 没有在本机运行：使用内置模型。"
 
-#: src/ui/assistant_ui.rs:1289
+#: src/ui/assistant_ui.rs:1303
 msgid "No Ollama answers at {url}."
 msgstr "{url} 没有 Ollama 响应。"
 
-#: src/ui/assistant_ui.rs:1298
+#: src/ui/assistant_ui.rs:1312
 msgid "Ollama has no model {model}."
 msgstr "Ollama 中没有模型 {model}。"
 
-#: src/ui/assistant_ui.rs:1318 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:1332 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr "用您自己的话提问"
 
-#: src/ui/assistant_ui.rs:1320 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:1334 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "在图片下方输入。助手使用与您相同的工具来编辑；每一步都在历史记录中，可以撤销。"
 
-#: src/ui/assistant_ui.rs:1373 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:1387 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr "完成。"
 
-#: src/ui/assistant_ui.rs:1399
+#: src/ui/assistant_ui.rs:1413
 msgid "Use the graphics card for the on-device models (experimental)"
 msgstr "使用显卡运行本机模型（实验性）"
 
-#: src/ui/assistant_ui.rs:1405
+#: src/ui/assistant_ui.rs:1419
 msgid "Models run on the graphics card ({device})."
 msgstr "模型在显卡上运行（{device}）。"
 
-#: src/ui/assistant_ui.rs:1410
+#: src/ui/assistant_ui.rs:1424
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr "模型在处理器上运行（无法使用显卡）。"
 
-#: src/ui/assistant_ui.rs:1413
+#: src/ui/assistant_ui.rs:1427
 msgid "The NVIDIA driver is too old for the graphics card (CUDA {found}; 12 or later is needed). Update the driver to use it."
 msgstr "NVIDIA 驱动版本过旧，无法使用显卡（CUDA {found}；需要 12 或更高版本）。请更新驱动后再使用。"
 
-#: src/ui/assistant_ui.rs:1417
+#: src/ui/assistant_ui.rs:1431
 msgid "The graphics card needs the graphics card pack (about 3 GB)."
 msgstr "使用显卡需要显卡组件包（约 3 GB）。"
 
-#: src/ui/assistant_ui.rs:1419
+#: src/ui/assistant_ui.rs:1433
 msgid "The graphics card pack is here; it is used from the next start."
 msgstr "显卡组件包已就绪，将从下次启动开始使用。"
 
-#: src/ui/assistant_ui.rs:1421
+#: src/ui/assistant_ui.rs:1435
 msgid "Models run on the processor."
 msgstr "模型在处理器上运行。"
 
@@ -5662,7 +5666,7 @@ msgstr "配置文件…"
 msgid "The monitor profile was not used: {why}"
 msgstr "未使用显示器配置文件：{why}"
 
-#: src/ui/mod.rs:7055 src/ui/onboarding.rs:230
+#: src/ui/mod.rs:7055 src/ui/onboarding.rs:245
 msgid "Language"
 msgstr "语言"
 
@@ -6680,239 +6684,243 @@ msgstr "无法生成预览；点“应用”或许能看到原因。"
 msgid "{name} value"
 msgstr "{name}数值"
 
-#: src/ui/onboarding.rs:104
+#: src/ui/onboarding.rs:116
 msgid "Welcome to Pixtorium"
 msgstr "欢迎使用 Pixtorium"
 
-#: src/ui/onboarding.rs:110
+#: src/ui/onboarding.rs:122
 msgid "Step {n} of {total}"
 msgstr "第 {n} 步，共 {total} 步"
 
-#: src/ui/onboarding.rs:153
+#: src/ui/onboarding.rs:165
 msgid "Skip setup"
 msgstr "跳过设置"
 
-#: src/ui/onboarding.rs:163
+#: src/ui/onboarding.rs:175
 msgid "Next"
 msgstr "下一步"
 
-#: src/ui/onboarding.rs:166
+#: src/ui/onboarding.rs:178
 msgid "Start editing"
 msgstr "开始编辑"
 
-#: src/ui/onboarding.rs:169
+#: src/ui/onboarding.rs:181
 msgid "Back"
 msgstr "上一步"
 
-#: src/ui/onboarding.rs:234
+#: src/ui/onboarding.rs:249
 msgid "An image editor you can talk to"
 msgstr "可以对话的图像编辑器"
 
-#: src/ui/onboarding.rs:236
+#: src/ui/onboarding.rs:251
 msgid "Layers, real photo adjustments and retouching, with every step undoable. A few things worth knowing:"
 msgstr "图层、专业的照片调整和修饰，每一步都可以撤销。有几点值得了解："
 
-#: src/ui/onboarding.rs:242
+#: src/ui/onboarding.rs:257
 msgid "Find anything"
 msgstr "随心搜索"
 
-#: src/ui/onboarding.rs:243
+#: src/ui/onboarding.rs:258
 msgid "Ctrl+K searches every command and operation."
 msgstr "Ctrl+K 可搜索所有命令和操作。"
 
-#: src/ui/onboarding.rs:246
+#: src/ui/onboarding.rs:261
 msgid "One-click looks"
 msgstr "一键风格"
 
-#: src/ui/onboarding.rs:247
+#: src/ui/onboarding.rs:262
 msgid "The Gallery tab has styles for your photo: film, moody, pastel and more, each with a strength."
 msgstr "“图库”标签页中有适合您照片的风格：胶片、忧郁、粉彩等，每种都可调整强度。"
 
-#: src/ui/onboarding.rs:252
+#: src/ui/onboarding.rs:267
 msgid "Ask in words"
 msgstr "用文字提问"
 
-#: src/ui/onboarding.rs:253
+#: src/ui/onboarding.rs:268
 msgid "Type under the picture, for example \"make it warmer\". The assistant uses the same tools you have."
 msgstr "在图片下方输入，例如“调暖一点”。助手使用与您相同的工具。"
 
-#: src/ui/onboarding.rs:258
+#: src/ui/onboarding.rs:273
 msgid "Nothing is final"
 msgstr "没有不可挽回"
 
-#: src/ui/onboarding.rs:259
+#: src/ui/onboarding.rs:274
 msgid "Ctrl+Z undoes; the History tab goes back to any step."
 msgstr "Ctrl+Z 撤销；在“历史记录”标签页中可回到任何一步。"
 
-#: src/ui/onboarding.rs:262
+#: src/ui/onboarding.rs:277
 msgid "Bring pictures in"
 msgstr "导入图片"
 
-#: src/ui/onboarding.rs:263
+#: src/ui/onboarding.rs:278
 msgid "Drop a file on the window, or paste with Ctrl+V."
 msgstr "把文件拖到窗口上，或用 Ctrl+V 粘贴。"
 
-#: src/ui/onboarding.rs:303
+#: src/ui/onboarding.rs:318
 msgid "Your computer"
 msgstr "您的电脑"
 
-#: src/ui/onboarding.rs:309
+#: src/ui/onboarding.rs:330
+msgid "The graphics device could not be read yet; {ram} GB of memory."
+msgstr "尚未读取到图形设备；内存 {ram} GB。"
+
+#: src/ui/onboarding.rs:337
 msgid "{name}, with {gb} GB of graphics memory; {ram} GB of memory in all."
 msgstr "{name}，{gb} GB 显存；内存共 {ram} GB。"
 
-#: src/ui/onboarding.rs:317
+#: src/ui/onboarding.rs:345
 msgid "{name}, with {gb} GB of graphics memory."
 msgstr "{name}，{gb} GB 显存。"
 
-#: src/ui/onboarding.rs:324
+#: src/ui/onboarding.rs:352
 msgid "No graphics card was found; {ram} GB of memory. Everything runs on the processor."
 msgstr "未找到显卡；内存 {ram} GB。一切都在处理器上运行。"
 
-#: src/ui/onboarding.rs:329
+#: src/ui/onboarding.rs:357
 msgid "No graphics card was found. Everything runs on the processor."
 msgstr "未找到显卡。一切都在处理器上运行。"
 
-#: src/ui/onboarding.rs:335
+#: src/ui/onboarding.rs:365
 msgid "This is well suited: the assistant and picture making can both stay ready at once."
 msgstr "非常合适：助手和图片生成可以同时就绪。"
 
-#: src/ui/onboarding.rs:338
+#: src/ui/onboarding.rs:368
 msgid "This runs the assistant well. Picture making will pause the assistant for a moment while it works."
 msgstr "助手运行良好。生成图片时，助手会暂停片刻。"
 
-#: src/ui/onboarding.rs:341
+#: src/ui/onboarding.rs:371
 msgid "The graphics memory is limited: the assistant works, but not at the same time as picture making, and more slowly."
 msgstr "显存有限：助手可以运行，但不能与图片生成同时进行，速度也较慢。"
 
-#: src/ui/onboarding.rs:344
+#: src/ui/onboarding.rs:374
 msgid "With no graphics card the assistant answers slowly, about a minute or more. An online model, or Ollama on a stronger computer, is faster (below)."
 msgstr "没有显卡时助手回答较慢，约需一分钟或更久。在线模型，或更强电脑上的 Ollama，会更快（见下）。"
 
-#: src/ui/onboarding.rs:354
+#: src/ui/onboarding.rs:385
 msgid "The built-in assistant is on this computer."
 msgstr "此电脑上已有内置助手。"
 
-#: src/ui/onboarding.rs:356
+#: src/ui/onboarding.rs:387
 msgid "Downloading the built-in assistant: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr "正在下载内置助手：关闭此窗口后会继续，进度在“助手”标签页。"
 
-#: src/ui/onboarding.rs:362
+#: src/ui/onboarding.rs:393
 msgid "Built-in assistant (about {gb} GB)"
 msgstr "内置助手（约 {gb} GB）"
 
-#: src/ui/onboarding.rs:368
+#: src/ui/onboarding.rs:399
 msgid "Understands requests like “make it warmer” and does them, on this computer. Without it the assistant needs an online provider or Ollama; everything else works."
 msgstr "能听懂“让它更暖”这类请求并在此电脑上完成。没有它，助手需要在线提供商或 Ollama；其他功能都正常。"
 
-#: src/ui/onboarding.rs:380
+#: src/ui/onboarding.rs:411
 msgid "The finding models are on this computer."
 msgstr "此电脑上已有查找模型。"
 
-#: src/ui/onboarding.rs:383
+#: src/ui/onboarding.rs:414
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr "正在下载查找模型：关闭此窗口后会继续下载，进度显示在“助手”标签页中。"
 
-#: src/ui/onboarding.rs:390
+#: src/ui/onboarding.rs:421
 msgid "Finding models (about {gb} GB)"
 msgstr "查找模型（约 {gb} GB）"
 
-#: src/ui/onboarding.rs:396
+#: src/ui/onboarding.rs:427
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, such as the sky or the person on the left (Select › Find › By words), for any assistant. Without them those commands are unavailable."
 msgstr "Florence-2 和 SAM 2.1 可在图片中找到您说出的内容，例如天空或左边的人（选择 › 查找 › 按文字），适用于任何助手。没有它们，这些命令不可用。"
 
-#: src/ui/onboarding.rs:412
+#: src/ui/onboarding.rs:443
 msgid "Downloading the picture model: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr "正在下载图片模型：关闭此窗口后会继续，进度在“助手”标签页。"
 
-#: src/ui/onboarding.rs:418
+#: src/ui/onboarding.rs:449
 msgid "Picture model (about {gb} GB)"
 msgstr "图片模型（约 {gb} GB）"
 
-#: src/ui/onboarding.rs:427
+#: src/ui/onboarding.rs:458
 msgid "Adds, replaces and changes things in a picture on this computer (FLUX.2 klein): your pictures never leave it. Without it, picture making needs an online service with your own key."
 msgstr "在此电脑上为图片添加、替换和修改内容（FLUX.2 klein）：您的图片不会离开它。没有它，生成图片需要使用您自己密钥的在线服务。"
 
-#: src/ui/onboarding.rs:445
+#: src/ui/onboarding.rs:476
 msgid "Free disk space: {free} GB. These downloads need about {need} GB."
 msgstr "可用磁盘空间：{free} GB。这些下载需要约 {need} GB。"
 
-#: src/ui/onboarding.rs:458
+#: src/ui/onboarding.rs:489
 msgid "There is not enough free space for what is ticked. Free some space or untick a part."
 msgstr "可用空间不足以容纳已勾选的内容。请释放空间或取消勾选某一部分。"
 
-#: src/ui/onboarding.rs:464
+#: src/ui/onboarding.rs:495
 msgid "Download selected (about {gb} GB)"
 msgstr "下载所选内容（约 {gb} GB）"
 
-#: src/ui/onboarding.rs:485
+#: src/ui/onboarding.rs:516
 msgid "Kept on this computer, in {place}. Once downloaded, everything works without an internet connection."
 msgstr "保存在此电脑上的 {place}。下载后，一切无需联网即可使用。"
 
-#: src/ui/onboarding.rs:497
+#: src/ui/onboarding.rs:528
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
 msgstr "在图片中按名称查找内容，在桌面版应用中由您的电脑运行，适用于任何模型；在浏览器中，模型必须自己看到图片。"
 
-#: src/ui/onboarding.rs:510
+#: src/ui/onboarding.rs:541
 msgid "Set up the assistant (optional)"
 msgstr "设置助手（可选）"
 
-#: src/ui/onboarding.rs:512
+#: src/ui/onboarding.rs:543
 msgid "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab."
 msgstr "助手需要语言模型。Pixtorium 的其他功能无需模型即可使用，您也可以稍后在“助手”标签页中设置。"
 
-#: src/ui/onboarding.rs:519
+#: src/ui/onboarding.rs:550
 msgid "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."
 msgstr "“自动”已开启：如果这台电脑上运行着 Ollama 的 Gemma，就使用它，否则使用内置模型（需一次性下载，之后可离线运行）。若想改用自己的密钥访问某个服务商，请在这里选择。"
 
-#: src/ui/onboarding.rs:523
+#: src/ui/onboarding.rs:554
 msgid "Automatic is off: the provider chosen below is used. Choose Automatic to use Ollama's Gemma if it runs on this computer, otherwise a built-in model."
 msgstr "“自动”已关闭：将使用下方所选的提供商。选择“自动”可使用本机上运行的 Ollama 的 Gemma，否则使用内置模型。"
 
-#: src/ui/onboarding.rs:534
+#: src/ui/onboarding.rs:565
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
 msgstr "在浏览器中，请选择服务商并粘贴您自己的密钥，或使用这台电脑上的模型服务器。"
 
-#: src/ui/onboarding.rs:549
+#: src/ui/onboarding.rs:580
 msgid "{icon} Connected: {n} models available."
 msgstr "{icon} 已连接：有 {n} 个模型可用。"
 
-#: src/ui/onboarding.rs:560
+#: src/ui/onboarding.rs:591
 msgid "Checking the connection…"
 msgstr "正在检查连接…"
 
-#: src/ui/onboarding.rs:564
+#: src/ui/onboarding.rs:595
 msgid "Paste your key, then click away: it is checked at once."
 msgstr "粘贴密钥后点一下别处：会立即检查。"
 
-#: src/ui/onboarding.rs:576
+#: src/ui/onboarding.rs:607
 msgid "You're set"
 msgstr "设置完成"
 
-#: src/ui/onboarding.rs:578
+#: src/ui/onboarding.rs:609
 msgid "Open a picture with File › Open, drop one on the window, or try the sample photo."
 msgstr "用“文件 › 打开”打开图片，把图片拖到窗口上，或试试示例照片。"
 
-#: src/ui/onboarding.rs:582
+#: src/ui/onboarding.rs:613
 msgid "The assistant will use Ollama or the built-in model."
 msgstr "助手将使用 Ollama 或内置模型。"
 
-#: src/ui/onboarding.rs:583
+#: src/ui/onboarding.rs:614
 msgid "The assistant will use the built-in model."
 msgstr "助手将使用内置模型。"
 
-#: src/ui/onboarding.rs:589
+#: src/ui/onboarding.rs:620
 msgid "The assistant is waiting for a key (Assistant tab)."
 msgstr "助手正在等待密钥（“助手”标签页）。"
 
-#: src/ui/onboarding.rs:591
+#: src/ui/onboarding.rs:622
 msgid "The assistant will use {model}."
 msgstr "助手将使用 {model}。"
 
-#: src/ui/onboarding.rs:598
+#: src/ui/onboarding.rs:629
 msgid "Open the sample photo"
 msgstr "打开示例照片"
 
-#: src/ui/onboarding.rs:603
+#: src/ui/onboarding.rs:634
 msgid "Welcome and setup is always in the Help menu."
 msgstr "“欢迎与设置”始终在“帮助”菜单中。"
 

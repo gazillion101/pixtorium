@@ -75,6 +75,11 @@ impl Manager {
         }
     }
 
+    /// The card's memory in all, once it has been read (0: no card).
+    pub fn set_total(&mut self, total_mib: u64) {
+        self.total_mib = total_mib;
+    }
+
     /// The components loaded with what each holds, MiB.
     pub fn loaded_mib(&self) -> Vec<(&'static str, u64)> {
         self.loaded.iter().map(|l| (l.c.id, l.c.mib)).collect()

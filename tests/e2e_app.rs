@@ -8833,6 +8833,18 @@ fn the_setup_step_describes_this_computer_and_offers_what_fits() {
         r.h.query_by_label_contains("answers slowly").is_some(),
         "said before the download"
     );
+    drop(r);
+    // The devices have not been read yet: said so, and not as "no card".
+    let r = setup("ram=16384/12000;cores=8;devices=unread");
+    assert!(
+        r.h.query_by_label_contains("The graphics device could not be read yet; 16 GB of memory")
+            .is_some()
+    );
+    assert!(
+        r.h.query_by_label_contains("No graphics card").is_none()
+            && r.h.query_by_label_contains("answers slowly").is_none(),
+        "nothing is concluded before the devices are read"
+    );
     unsafe { std::env::remove_var("PIXTORIUM_HARDWARE") };
 }
 

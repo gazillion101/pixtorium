@@ -33,43 +33,43 @@ msgstr "La memoria que esta página ha tomado del navegador está casi llena (se
 msgid "There isn't enough free memory on this computer for this (about {mb} MB more is needed, {free} MB is free). Close other images or layers you don't need."
 msgstr "No hay suficiente memoria libre en este equipo para esto (se necesitan unos {mb} MB más, hay {free} MB libres). Cierra las imágenes o capas que no necesites."
 
-#: src/resources.rs:253
+#: src/resources.rs:258
 msgid "Making room: the assistant was unloaded while the picture is made, and loads again when you ask it something."
 msgstr "Haciendo sitio: el asistente se descargó de la memoria mientras se crea la imagen, y vuelve a cargarse cuando le preguntes algo."
 
-#: src/resources.rs:256
+#: src/resources.rs:261
 msgid "Making room: the picture model was unloaded for the assistant, and loads again when you make a picture."
 msgstr "Haciendo sitio: el modelo de imágenes se descargó de la memoria para el asistente, y vuelve a cargarse cuando crees una imagen."
 
-#: src/resources.rs:259
+#: src/resources.rs:264
 msgid "The graphics memory is nearly full, so the assistant uses less of it and runs more slowly."
 msgstr "La memoria gráfica está casi llena, así que el asistente usa menos y va más despacio."
 
-#: src/resources.rs:262
+#: src/resources.rs:267
 msgid "The graphics memory is nearly full, so the picture model uses less of it and runs more slowly."
 msgstr "La memoria gráfica está casi llena, así que el modelo de imágenes usa menos y va más despacio."
 
-#: src/resources.rs:265
+#: src/resources.rs:270
 msgid "There is no graphics card, so the assistant runs on the processor, which is slow."
 msgstr "No hay tarjeta gráfica, así que el asistente se ejecuta en el procesador, que es lento."
 
-#: src/resources.rs:268
+#: src/resources.rs:273
 msgid "There is no graphics card, so the picture model runs on the processor, which is slow."
 msgstr "No hay tarjeta gráfica, así que el modelo de imágenes se ejecuta en el procesador, que es lento."
 
-#: src/resources.rs:271
+#: src/resources.rs:276
 msgid "The graphics card is too small for the assistant, so it runs on the processor, which is slow."
 msgstr "La tarjeta gráfica es demasiado pequeña para el asistente, así que se ejecuta en el procesador, que es lento."
 
-#: src/resources.rs:274
+#: src/resources.rs:279
 msgid "The graphics card is too small for the picture model, so it runs on the processor, which is slow."
 msgstr "La tarjeta gráfica es demasiado pequeña para el modelo de imágenes, así que se ejecuta en el procesador, que es lento."
 
-#: src/resources.rs:277
+#: src/resources.rs:282
 msgid "Other programs are using the graphics memory, so the assistant runs on the processor, which is slow."
 msgstr "Otros programas están usando la memoria gráfica, así que el asistente se ejecuta en el procesador, que es lento."
 
-#: src/resources.rs:280
+#: src/resources.rs:285
 msgid "Other programs are using the graphics memory, so the picture model runs on the processor, which is slow."
 msgstr "Otros programas están usando la memoria gráfica, así que el modelo de imágenes se ejecuta en el procesador, que es lento."
 
@@ -349,33 +349,33 @@ msgstr "Vertical"
 msgid "Wide"
 msgstr "Panorámico"
 
-#: src/assistant/local.rs:389
+#: src/assistant/local.rs:393
 msgid "Ready on this computer; it starts when you ask (a few seconds the first time)"
 msgstr "Listo en este equipo; se inicia cuando lo pides (unos segundos la primera vez)"
 
-#: src/assistant/local.rs:392
+#: src/assistant/local.rs:396
 msgid "Starting the model…"
 msgstr "Iniciando el modelo…"
 
-#: src/assistant/local.rs:393
+#: src/assistant/local.rs:397
 msgid "Running on this computer"
 msgstr "Se ejecuta en este equipo"
 
-#: src/assistant/local.rs:629
+#: src/assistant/local.rs:633
 msgid "Download canceled."
 msgstr "Descarga cancelada."
 
-#: src/assistant/local.rs:1398
+#: src/assistant/local.rs:1403
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "Este equipo tiene {gb} GB de memoria; {model} necesita unos 6 GB libres para funcionar bien, así que aquí irá lento."
 
-#: src/assistant/local.rs:1405
+#: src/assistant/local.rs:1410
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "Con {n} núcleo de procesador, las respuestas tardarán minutos."
 msgstr[1] "Con {n} núcleos de procesador, las respuestas tardarán minutos."
 
-#: src/assistant/local.rs:1414
+#: src/assistant/local.rs:1419
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "Usa Ollama en un equipo más potente, o tu propia clave con un modelo en la nube, en Ajustes."
 
@@ -543,7 +543,7 @@ msgstr "Abriendo un panel para ti"
 msgid "That didn't work; trying another way."
 msgstr "Eso no funcionó; probando de otra forma."
 
-#: src/assistant/mod.rs:1666 src/assistant/web.rs:640
+#: src/assistant/mod.rs:1681 src/assistant/web.rs:640
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "Se detuvo tras {steps} pasos; pídelo de nuevo para continuar. Lo que ya hizo se queda: deshazlo en la pestaña Historial si no lo quieres."
 
@@ -2662,12 +2662,12 @@ msgstr "{done} de {total} MB"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: src/ui/ai_ui.rs:413 src/ui/assistant_ui.rs:530 src/ui/assistant_ui.rs:724
-#: src/ui/assistant_ui.rs:784 src/ui/assistant_ui.rs:821 src/ui/mod.rs:8146
+#: src/ui/ai_ui.rs:413 src/ui/assistant_ui.rs:535 src/ui/assistant_ui.rs:738
+#: src/ui/assistant_ui.rs:798 src/ui/assistant_ui.rs:835 src/ui/mod.rs:8146
 msgid "Download"
 msgstr "Descargar"
 
-#: src/ui/ai_ui.rs:426 src/ui/ai_ui.rs:428 src/ui/assistant_ui.rs:539
+#: src/ui/ai_ui.rs:426 src/ui/ai_ui.rs:428 src/ui/assistant_ui.rs:544
 msgid "Not now"
 msgstr "Ahora no"
 
@@ -3060,267 +3060,271 @@ msgstr "Modelo integrado"
 msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
 msgstr "{model} se ejecuta en este equipo: privado, gratuito y sin cuenta. Necesita una descarga única de unos {gb} GB."
 
-#: src/ui/assistant_ui.rs:304
+#: src/ui/assistant_ui.rs:306
 msgid "The model is here, but llama-server (which runs it) was not found."
 msgstr "El modelo está aquí, pero no se encontró llama-server (que lo ejecuta)."
 
-#: src/ui/assistant_ui.rs:321
+#: src/ui/assistant_ui.rs:323
 msgid "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed."
 msgstr "{new} es ahora el modelo integrado: está hecho para Pixtorium y responde mejor. Cuando se descargue, se quitará {old}."
 
-#: src/ui/assistant_ui.rs:331
+#: src/ui/assistant_ui.rs:333
 msgid "{old} runs until {new} is downloaded (about {gb} GB). Both stay on this computer, so you can switch back in the settings."
 msgstr "{old} funciona hasta que se descargue {new} (unos {gb} GB). Los dos se quedan en este ordenador, así que puede volver al otro en los ajustes."
 
-#: src/ui/assistant_ui.rs:358
+#: src/ui/assistant_ui.rs:360
 msgid "Download {model}"
 msgstr "Descargar {model}"
 
-#: src/ui/assistant_ui.rs:476
+#: src/ui/assistant_ui.rs:481
 msgid "Turning your words into text…"
 msgstr "Convirtiendo tus palabras en texto…"
 
-#: src/ui/assistant_ui.rs:484
+#: src/ui/assistant_ui.rs:489
 msgid "Listening: stops when you pause or let go of F8, or click to stop"
 msgstr "Escuchando: se detiene cuando haces una pausa o sueltas F8, o haz clic para parar"
 
-#: src/ui/assistant_ui.rs:486
+#: src/ui/assistant_ui.rs:491
 msgid "Speak (or hold F8): your words go into the box, to read before you send them"
 msgstr "Hablar (o mantén F8): tus palabras van al cuadro, para leerlas antes de enviarlas"
 
-#: src/ui/assistant_ui.rs:491
+#: src/ui/assistant_ui.rs:496
 msgid "Speak"
 msgstr "Hablar"
 
-#: src/ui/assistant_ui.rs:526
+#: src/ui/assistant_ui.rs:531
 msgid "Speaking needs a speech model ({mb} MB) that runs on this computer; your voice never leaves it."
 msgstr "Para hablar hace falta un modelo de voz ({mb} MB) que funciona en este equipo; tu voz nunca sale de él."
 
-#: src/ui/assistant_ui.rs:554
+#: src/ui/assistant_ui.rs:559
 msgid "Speaking did not work: {why}"
 msgstr "No se pudo usar la voz: {why}"
 
-#: src/ui/assistant_ui.rs:556 src/ui/mod.rs:8194 src/ui/mod.rs:8247
+#: src/ui/assistant_ui.rs:561 src/ui/mod.rs:8194 src/ui/mod.rs:8247
 #: src/ui/mod.rs:8283 src/ui/mod.rs:8355 src/ui/mod.rs:8385 src/ui/mod.rs:8423
 #: src/ui/mod.rs:8513 src/ui/snapshots_ui.rs:130 src/ui/text_ui.rs:361
 msgid "OK"
 msgstr "Aceptar"
 
-#: src/ui/assistant_ui.rs:595
+#: src/ui/assistant_ui.rs:600
 msgid "Models on this computer"
 msgstr "Modelos en este equipo"
 
-#: src/ui/assistant_ui.rs:602
+#: src/ui/assistant_ui.rs:607
 msgid "{name}: {used} of {total} GB of graphics memory in use."
 msgstr "{name}: {used} de {total} GB de memoria gráfica en uso."
 
-#: src/ui/assistant_ui.rs:616
+#: src/ui/assistant_ui.rs:623 src/ui/onboarding.rs:334
+msgid "The graphics device could not be read yet."
+msgstr "Aún no se ha podido leer el dispositivo gráfico."
+
+#: src/ui/assistant_ui.rs:630
 msgid "No graphics card was found."
 msgstr "No se encontró ninguna tarjeta gráfica."
 
-#: src/ui/assistant_ui.rs:629 src/ui/assistant_ui.rs:672
+#: src/ui/assistant_ui.rs:643 src/ui/assistant_ui.rs:686
 #: src/ui/provider_ui.rs:301
 msgid "Picture model"
 msgstr "Modelo de imágenes"
 
-#: src/ui/assistant_ui.rs:631 src/ui/shell.rs:1488
+#: src/ui/assistant_ui.rs:645 src/ui/shell.rs:1488
 msgid "Assistant"
 msgstr "Asistente"
 
-#: src/ui/assistant_ui.rs:640
+#: src/ui/assistant_ui.rs:654
 msgid "Nothing is loaded in memory now."
 msgstr "Ahora no hay nada cargado en memoria."
 
-#: src/ui/assistant_ui.rs:642
+#: src/ui/assistant_ui.rs:656
 msgid "In memory now: {list}."
 msgstr "En memoria ahora: {list}."
 
-#: src/ui/assistant_ui.rs:652
+#: src/ui/assistant_ui.rs:666
 msgid "Built-in assistant"
 msgstr "Asistente integrado"
 
-#: src/ui/assistant_ui.rs:665
+#: src/ui/assistant_ui.rs:679
 msgid "Finding models"
 msgstr "Modelos de búsqueda"
 
-#: src/ui/assistant_ui.rs:685
+#: src/ui/assistant_ui.rs:699
 msgid "Downloading…"
 msgstr "Descargando…"
 
-#: src/ui/assistant_ui.rs:687
+#: src/ui/assistant_ui.rs:701
 msgid "On this computer (about {gb} GB)"
 msgstr "En este equipo (unos {gb} GB)"
 
-#: src/ui/assistant_ui.rs:692
+#: src/ui/assistant_ui.rs:706
 msgid "Remove {what}?"
 msgstr "¿Quitar {what}?"
 
-#: src/ui/assistant_ui.rs:693
+#: src/ui/assistant_ui.rs:707
 msgid "Yes, remove"
 msgstr "Sí, quitar"
 
-#: src/ui/assistant_ui.rs:699
+#: src/ui/assistant_ui.rs:713
 msgid "Removed {what}: {gb} GB of disk space freed."
 msgstr "Se quitó {what}: se liberaron {gb} GB de espacio en disco."
 
-#: src/ui/assistant_ui.rs:708 src/ui/macros_ui.rs:508
+#: src/ui/assistant_ui.rs:722 src/ui/macros_ui.rs:508
 msgid "Keep"
 msgstr "Conservar"
 
-#: src/ui/assistant_ui.rs:712
+#: src/ui/assistant_ui.rs:726
 msgid "Remove"
 msgstr "Quitar"
 
-#: src/ui/assistant_ui.rs:713
+#: src/ui/assistant_ui.rs:727
 msgid "Remove {what}"
 msgstr "Quitar {what}"
 
-#: src/ui/assistant_ui.rs:719
+#: src/ui/assistant_ui.rs:733
 msgid "Not downloaded (about {gb} GB)"
 msgstr "Sin descargar (unos {gb} GB)"
 
-#: src/ui/assistant_ui.rs:725
+#: src/ui/assistant_ui.rs:739
 msgid "Download {what}"
 msgstr "Descargar {what}"
 
-#: src/ui/assistant_ui.rs:759
+#: src/ui/assistant_ui.rs:773
 msgid "FLUX.2 klein 4B (free, Apache-2.0) runs on this computer when you ask for a picture: your pictures never leave it. It uses graphics memory only while it works, and the assistant steps aside for it if they do not fit together."
 msgstr "FLUX.2 klein 4B (gratuito, Apache-2.0) se ejecuta en este equipo cuando pides una imagen: tus imágenes nunca salen de él. Usa memoria gráfica solo mientras trabaja, y el asistente se aparta si no caben juntos."
 
-#: src/ui/assistant_ui.rs:766 src/ui/onboarding.rs:410
+#: src/ui/assistant_ui.rs:780 src/ui/onboarding.rs:441
 msgid "The picture model is on this computer."
 msgstr "El modelo de imágenes está en este equipo."
 
-#: src/ui/assistant_ui.rs:769
+#: src/ui/assistant_ui.rs:783
 msgid "The picture server is not part of this build, or this system cannot run it: picture making on this computer is not available here."
 msgstr "El servidor de imágenes no forma parte de esta versión, o este sistema no puede ejecutarlo: crear imágenes en este equipo no está disponible aquí."
 
-#: src/ui/assistant_ui.rs:778
+#: src/ui/assistant_ui.rs:792
 msgid "Download the picture model: about {gb} GB, once."
 msgstr "Descargar el modelo de imágenes: unos {gb} GB, una sola vez."
 
-#: src/ui/assistant_ui.rs:785
+#: src/ui/assistant_ui.rs:799
 msgid "Download the picture model"
 msgstr "Descargar el modelo de imágenes"
 
-#: src/ui/assistant_ui.rs:816
+#: src/ui/assistant_ui.rs:830
 msgid "Find things by name on this computer: about 1 GB, once."
 msgstr "Encuentra cosas por su nombre en este equipo: unos 1 GB, una sola vez."
 
-#: src/ui/assistant_ui.rs:822
+#: src/ui/assistant_ui.rs:836
 msgid "Download the finding models"
 msgstr "Descargar los modelos de búsqueda"
 
-#: src/ui/assistant_ui.rs:1061 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:1075 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "Pregunta al asistente"
 
-#: src/ui/assistant_ui.rs:1064 src/ui/assistant_ui.rs:1386
+#: src/ui/assistant_ui.rs:1078 src/ui/assistant_ui.rs:1400
 msgid "Working…"
 msgstr "Trabajando…"
 
-#: src/ui/assistant_ui.rs:1068
+#: src/ui/assistant_ui.rs:1082
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "Pregunta a Pixtorium: «hazla más cálida», «quita los ojos rojos», «recorta a cuadrado»…"
 
-#: src/ui/assistant_ui.rs:1075 src/ui/assistant_ui.rs:1133
+#: src/ui/assistant_ui.rs:1089 src/ui/assistant_ui.rs:1147
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "Preguntar"
 
-#: src/ui/assistant_ui.rs:1076 src/ui/assistant_ui.rs:1127 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:1090 src/ui/assistant_ui.rs:1141 src/ui/batch.rs:670
 #: src/ui/mod.rs:8049 src/ui/shell.rs:1912 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "Detener"
 
-#: src/ui/assistant_ui.rs:1161 src/ui/assistant_ui.rs:1162
+#: src/ui/assistant_ui.rs:1175 src/ui/assistant_ui.rs:1176
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr "Conversación nueva"
 
-#: src/ui/assistant_ui.rs:1168 src/ui/assistant_ui.rs:1169
+#: src/ui/assistant_ui.rs:1182 src/ui/assistant_ui.rs:1183
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr "Ajustes del modelo"
 
-#: src/ui/assistant_ui.rs:1216
+#: src/ui/assistant_ui.rs:1230
 msgid "Look again"
 msgstr "Volver a mirar"
 
-#: src/ui/assistant_ui.rs:1226 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:1240 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "Modelo"
 
-#: src/ui/assistant_ui.rs:1234
+#: src/ui/assistant_ui.rs:1248
 msgid "{model} (loaded)"
 msgstr "{model} (cargado)"
 
-#: src/ui/assistant_ui.rs:1268
+#: src/ui/assistant_ui.rs:1282
 msgid "Looking for Ollama…"
 msgstr "Buscando Ollama…"
 
-#: src/ui/assistant_ui.rs:1272
+#: src/ui/assistant_ui.rs:1286
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "Usa {model} en Ollama, ya cargado."
 
-#: src/ui/assistant_ui.rs:1274
+#: src/ui/assistant_ui.rs:1288
 msgid "Uses {model} in Ollama."
 msgstr "Usa {model} en Ollama."
 
-#: src/ui/assistant_ui.rs:1280
+#: src/ui/assistant_ui.rs:1294
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "Ollama no tiene ningún modelo Gemma: usa el modelo integrado."
 
-#: src/ui/assistant_ui.rs:1282
+#: src/ui/assistant_ui.rs:1296
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama no se está ejecutando aquí: usa el modelo integrado."
 
-#: src/ui/assistant_ui.rs:1289
+#: src/ui/assistant_ui.rs:1303
 msgid "No Ollama answers at {url}."
 msgstr "Ninguna instancia de Ollama responde en {url}."
 
-#: src/ui/assistant_ui.rs:1298
+#: src/ui/assistant_ui.rs:1312
 msgid "Ollama has no model {model}."
 msgstr "Ollama no tiene el modelo {model}."
 
-#: src/ui/assistant_ui.rs:1318 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:1332 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr "Pregunta con tus propias palabras"
 
-#: src/ui/assistant_ui.rs:1320 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:1334 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "Escribe debajo de la imagen. El asistente edita con las mismas herramientas que tú; cada paso queda en el Historial y se puede deshacer."
 
-#: src/ui/assistant_ui.rs:1373 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:1387 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr "Listo."
 
-#: src/ui/assistant_ui.rs:1399
+#: src/ui/assistant_ui.rs:1413
 msgid "Use the graphics card for the on-device models (experimental)"
 msgstr "Usar la tarjeta gráfica para los modelos del equipo (experimental)"
 
-#: src/ui/assistant_ui.rs:1405
+#: src/ui/assistant_ui.rs:1419
 msgid "Models run on the graphics card ({device})."
 msgstr "Los modelos se ejecutan en la tarjeta gráfica ({device})."
 
-#: src/ui/assistant_ui.rs:1410
+#: src/ui/assistant_ui.rs:1424
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr "Los modelos se ejecutan en el procesador (no se pudo usar ninguna tarjeta gráfica)."
 
-#: src/ui/assistant_ui.rs:1413
+#: src/ui/assistant_ui.rs:1427
 msgid "The NVIDIA driver is too old for the graphics card (CUDA {found}; 12 or later is needed). Update the driver to use it."
 msgstr "El controlador de NVIDIA es demasiado antiguo para la tarjeta gráfica (CUDA {found}; hace falta 12 o posterior). Actualiza el controlador para usarla."
 
-#: src/ui/assistant_ui.rs:1417
+#: src/ui/assistant_ui.rs:1431
 msgid "The graphics card needs the graphics card pack (about 3 GB)."
 msgstr "La tarjeta gráfica necesita el paquete para la tarjeta gráfica (unos 3 GB)."
 
-#: src/ui/assistant_ui.rs:1419
+#: src/ui/assistant_ui.rs:1433
 msgid "The graphics card pack is here; it is used from the next start."
 msgstr "El paquete para la tarjeta gráfica ya está aquí; se usará a partir del próximo inicio."
 
-#: src/ui/assistant_ui.rs:1421
+#: src/ui/assistant_ui.rs:1435
 msgid "Models run on the processor."
 msgstr "Los modelos se ejecutan en el procesador."
 
@@ -5673,7 +5677,7 @@ msgstr "Archivo de perfil…"
 msgid "The monitor profile was not used: {why}"
 msgstr "No se usó el perfil del monitor: {why}"
 
-#: src/ui/mod.rs:7055 src/ui/onboarding.rs:230
+#: src/ui/mod.rs:7055 src/ui/onboarding.rs:245
 msgid "Language"
 msgstr "Idioma"
 
@@ -6691,239 +6695,243 @@ msgstr "No se pudo crear la vista previa; puede que Aplicar explique el motivo."
 msgid "{name} value"
 msgstr "Valor de {name}"
 
-#: src/ui/onboarding.rs:104
+#: src/ui/onboarding.rs:116
 msgid "Welcome to Pixtorium"
 msgstr "Te damos la bienvenida a Pixtorium"
 
-#: src/ui/onboarding.rs:110
+#: src/ui/onboarding.rs:122
 msgid "Step {n} of {total}"
 msgstr "Paso {n} de {total}"
 
-#: src/ui/onboarding.rs:153
+#: src/ui/onboarding.rs:165
 msgid "Skip setup"
 msgstr "Omitir configuración"
 
-#: src/ui/onboarding.rs:163
+#: src/ui/onboarding.rs:175
 msgid "Next"
 msgstr "Siguiente"
 
-#: src/ui/onboarding.rs:166
+#: src/ui/onboarding.rs:178
 msgid "Start editing"
 msgstr "Empezar a editar"
 
-#: src/ui/onboarding.rs:169
+#: src/ui/onboarding.rs:181
 msgid "Back"
 msgstr "Atrás"
 
-#: src/ui/onboarding.rs:234
+#: src/ui/onboarding.rs:249
 msgid "An image editor you can talk to"
 msgstr "Un editor de imágenes con el que puedes hablar"
 
-#: src/ui/onboarding.rs:236
+#: src/ui/onboarding.rs:251
 msgid "Layers, real photo adjustments and retouching, with every step undoable. A few things worth knowing:"
 msgstr "Capas, ajustes fotográficos reales y retoque, con cada paso reversible. Algunas cosas que conviene saber:"
 
-#: src/ui/onboarding.rs:242
+#: src/ui/onboarding.rs:257
 msgid "Find anything"
 msgstr "Encuentra cualquier cosa"
 
-#: src/ui/onboarding.rs:243
+#: src/ui/onboarding.rs:258
 msgid "Ctrl+K searches every command and operation."
 msgstr "Ctrl+K busca en todos los comandos y operaciones."
 
-#: src/ui/onboarding.rs:246
+#: src/ui/onboarding.rs:261
 msgid "One-click looks"
 msgstr "Estilos de un clic"
 
-#: src/ui/onboarding.rs:247
+#: src/ui/onboarding.rs:262
 msgid "The Gallery tab has styles for your photo: film, moody, pastel and more, each with a strength."
 msgstr "La pestaña Galería tiene estilos para tu foto: película, sombrío, pastel y más, cada uno con su intensidad."
 
-#: src/ui/onboarding.rs:252
+#: src/ui/onboarding.rs:267
 msgid "Ask in words"
 msgstr "Pide con palabras"
 
-#: src/ui/onboarding.rs:253
+#: src/ui/onboarding.rs:268
 msgid "Type under the picture, for example \"make it warmer\". The assistant uses the same tools you have."
 msgstr "Escribe bajo la imagen, por ejemplo «hazla más cálida». El asistente usa las mismas herramientas que tú."
 
-#: src/ui/onboarding.rs:258
+#: src/ui/onboarding.rs:273
 msgid "Nothing is final"
 msgstr "Nada es definitivo"
 
-#: src/ui/onboarding.rs:259
+#: src/ui/onboarding.rs:274
 msgid "Ctrl+Z undoes; the History tab goes back to any step."
 msgstr "Ctrl+Z deshace; la pestaña Historial vuelve a cualquier paso."
 
-#: src/ui/onboarding.rs:262
+#: src/ui/onboarding.rs:277
 msgid "Bring pictures in"
 msgstr "Trae tus imágenes"
 
-#: src/ui/onboarding.rs:263
+#: src/ui/onboarding.rs:278
 msgid "Drop a file on the window, or paste with Ctrl+V."
 msgstr "Suelta un archivo en la ventana, o pega con Ctrl+V."
 
-#: src/ui/onboarding.rs:303
+#: src/ui/onboarding.rs:318
 msgid "Your computer"
 msgstr "Tu equipo"
 
-#: src/ui/onboarding.rs:309
+#: src/ui/onboarding.rs:330
+msgid "The graphics device could not be read yet; {ram} GB of memory."
+msgstr "Aún no se ha podido leer el dispositivo gráfico; {ram} GB de memoria."
+
+#: src/ui/onboarding.rs:337
 msgid "{name}, with {gb} GB of graphics memory; {ram} GB of memory in all."
 msgstr "{name}, con {gb} GB de memoria gráfica; {ram} GB de memoria en total."
 
-#: src/ui/onboarding.rs:317
+#: src/ui/onboarding.rs:345
 msgid "{name}, with {gb} GB of graphics memory."
 msgstr "{name}, con {gb} GB de memoria gráfica."
 
-#: src/ui/onboarding.rs:324
+#: src/ui/onboarding.rs:352
 msgid "No graphics card was found; {ram} GB of memory. Everything runs on the processor."
 msgstr "No se encontró ninguna tarjeta gráfica; {ram} GB de memoria. Todo se ejecuta en el procesador."
 
-#: src/ui/onboarding.rs:329
+#: src/ui/onboarding.rs:357
 msgid "No graphics card was found. Everything runs on the processor."
 msgstr "No se encontró ninguna tarjeta gráfica. Todo se ejecuta en el procesador."
 
-#: src/ui/onboarding.rs:335
+#: src/ui/onboarding.rs:365
 msgid "This is well suited: the assistant and picture making can both stay ready at once."
 msgstr "Es muy adecuado: el asistente y la creación de imágenes pueden estar listos a la vez."
 
-#: src/ui/onboarding.rs:338
+#: src/ui/onboarding.rs:368
 msgid "This runs the assistant well. Picture making will pause the assistant for a moment while it works."
 msgstr "Ejecuta bien el asistente. Al crear imágenes, el asistente se pausa un momento mientras trabaja."
 
-#: src/ui/onboarding.rs:341
+#: src/ui/onboarding.rs:371
 msgid "The graphics memory is limited: the assistant works, but not at the same time as picture making, and more slowly."
 msgstr "La memoria gráfica es limitada: el asistente funciona, pero no a la vez que la creación de imágenes, y con más lentitud."
 
-#: src/ui/onboarding.rs:344
+#: src/ui/onboarding.rs:374
 msgid "With no graphics card the assistant answers slowly, about a minute or more. An online model, or Ollama on a stronger computer, is faster (below)."
 msgstr "Sin tarjeta gráfica el asistente responde despacio, un minuto o más. Un modelo en línea, u Ollama en un equipo más potente, es más rápido (abajo)."
 
-#: src/ui/onboarding.rs:354
+#: src/ui/onboarding.rs:385
 msgid "The built-in assistant is on this computer."
 msgstr "El asistente integrado está en este equipo."
 
-#: src/ui/onboarding.rs:356
+#: src/ui/onboarding.rs:387
 msgid "Downloading the built-in assistant: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr "Descargando el asistente integrado: continúa después de cerrar esta ventana, y su progreso está en la pestaña Asistente."
 
-#: src/ui/onboarding.rs:362
+#: src/ui/onboarding.rs:393
 msgid "Built-in assistant (about {gb} GB)"
 msgstr "Asistente integrado (unos {gb} GB)"
 
-#: src/ui/onboarding.rs:368
+#: src/ui/onboarding.rs:399
 msgid "Understands requests like “make it warmer” and does them, on this computer. Without it the assistant needs an online provider or Ollama; everything else works."
 msgstr "Entiende peticiones como «hazla más cálida» y las ejecuta, en este equipo. Sin él, el asistente necesita un proveedor en línea u Ollama; todo lo demás funciona."
 
-#: src/ui/onboarding.rs:380
+#: src/ui/onboarding.rs:411
 msgid "The finding models are on this computer."
 msgstr "Los modelos de búsqueda están en este equipo."
 
-#: src/ui/onboarding.rs:383
+#: src/ui/onboarding.rs:414
 msgid "Downloading the finding models: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr "Descargando los modelos de búsqueda: continúa al cerrar esta ventana y su avance está en la pestaña Asistente."
 
-#: src/ui/onboarding.rs:390
+#: src/ui/onboarding.rs:421
 msgid "Finding models (about {gb} GB)"
 msgstr "Modelos de búsqueda (unos {gb} GB)"
 
-#: src/ui/onboarding.rs:396
+#: src/ui/onboarding.rs:427
 msgid "Florence-2 and SAM 2.1 find what you name in a picture, such as the sky or the person on the left (Select › Find › By words), for any assistant. Without them those commands are unavailable."
 msgstr "Florence-2 y SAM 2.1 encuentran lo que nombras en una imagen, como el cielo o la persona de la izquierda (Seleccionar › Buscar › Por palabras), para cualquier asistente. Sin ellos esos comandos no están disponibles."
 
-#: src/ui/onboarding.rs:412
+#: src/ui/onboarding.rs:443
 msgid "Downloading the picture model: it goes on after this window closes, and its progress is in the Assistant tab."
 msgstr "Descargando el modelo de imágenes: continúa después de cerrar esta ventana, y su progreso está en la pestaña Asistente."
 
-#: src/ui/onboarding.rs:418
+#: src/ui/onboarding.rs:449
 msgid "Picture model (about {gb} GB)"
 msgstr "Modelo de imágenes (unos {gb} GB)"
 
-#: src/ui/onboarding.rs:427
+#: src/ui/onboarding.rs:458
 msgid "Adds, replaces and changes things in a picture on this computer (FLUX.2 klein): your pictures never leave it. Without it, picture making needs an online service with your own key."
 msgstr "Añade, sustituye y cambia cosas en una imagen en este equipo (FLUX.2 klein): tus imágenes nunca salen de él. Sin él, crear imágenes necesita un servicio en línea con tu propia clave."
 
-#: src/ui/onboarding.rs:445
+#: src/ui/onboarding.rs:476
 msgid "Free disk space: {free} GB. These downloads need about {need} GB."
 msgstr "Espacio libre en disco: {free} GB. Estas descargas necesitan unos {need} GB."
 
-#: src/ui/onboarding.rs:458
+#: src/ui/onboarding.rs:489
 msgid "There is not enough free space for what is ticked. Free some space or untick a part."
 msgstr "No hay espacio libre suficiente para lo marcado. Libera espacio o desmarca una parte."
 
-#: src/ui/onboarding.rs:464
+#: src/ui/onboarding.rs:495
 msgid "Download selected (about {gb} GB)"
 msgstr "Descargar lo marcado (unos {gb} GB)"
 
-#: src/ui/onboarding.rs:485
+#: src/ui/onboarding.rs:516
 msgid "Kept on this computer, in {place}. Once downloaded, everything works without an internet connection."
 msgstr "Se guarda en este equipo, en {place}. Una vez descargado, todo funciona sin conexión a internet."
 
-#: src/ui/onboarding.rs:497
+#: src/ui/onboarding.rs:528
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
 msgstr "Encontrar cosas en una imagen por su nombre se ejecuta en tu equipo en la aplicación de escritorio, con cualquier modelo; en el navegador, el propio modelo tiene que ver la imagen."
 
-#: src/ui/onboarding.rs:510
+#: src/ui/onboarding.rs:541
 msgid "Set up the assistant (optional)"
 msgstr "Configura el asistente (opcional)"
 
-#: src/ui/onboarding.rs:512
+#: src/ui/onboarding.rs:543
 msgid "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab."
 msgstr "El asistente necesita un modelo de lenguaje. Todo lo demás en Pixtorium funciona sin uno, y puedes hacerlo más tarde desde la pestaña Asistente."
 
-#: src/ui/onboarding.rs:519
+#: src/ui/onboarding.rs:550
 msgid "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."
 msgstr "Automático está activado: usa Gemma de Ollama si se ejecuta en este equipo; si no, un modelo integrado (con una descarga única y después funciona sin conexión). Para usar en su lugar un proveedor con tu propia clave, elígelo aquí."
 
-#: src/ui/onboarding.rs:523
+#: src/ui/onboarding.rs:554
 msgid "Automatic is off: the provider chosen below is used. Choose Automatic to use Ollama's Gemma if it runs on this computer, otherwise a built-in model."
 msgstr "Automático está desactivado: se usa el proveedor elegido abajo. Elige Automático para usar Gemma de Ollama si se ejecuta en este equipo, o si no un modelo integrado."
 
-#: src/ui/onboarding.rs:534
+#: src/ui/onboarding.rs:565
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
 msgstr "En el navegador, elige un proveedor y pega tu propia clave, o usa un servidor de modelos en este equipo."
 
-#: src/ui/onboarding.rs:549
+#: src/ui/onboarding.rs:580
 msgid "{icon} Connected: {n} models available."
 msgstr "{icon} Conectado: {n} modelos disponibles."
 
-#: src/ui/onboarding.rs:560
+#: src/ui/onboarding.rs:591
 msgid "Checking the connection…"
 msgstr "Comprobando la conexión…"
 
-#: src/ui/onboarding.rs:564
+#: src/ui/onboarding.rs:595
 msgid "Paste your key, then click away: it is checked at once."
 msgstr "Pega tu clave y haz clic fuera: se comprueba al instante."
 
-#: src/ui/onboarding.rs:576
+#: src/ui/onboarding.rs:607
 msgid "You're set"
 msgstr "Todo listo"
 
-#: src/ui/onboarding.rs:578
+#: src/ui/onboarding.rs:609
 msgid "Open a picture with File › Open, drop one on the window, or try the sample photo."
 msgstr "Abre una imagen con Archivo › Abrir, suelta una en la ventana o prueba la foto de ejemplo."
 
-#: src/ui/onboarding.rs:582
+#: src/ui/onboarding.rs:613
 msgid "The assistant will use Ollama or the built-in model."
 msgstr "El asistente usará Ollama o el modelo integrado."
 
-#: src/ui/onboarding.rs:583
+#: src/ui/onboarding.rs:614
 msgid "The assistant will use the built-in model."
 msgstr "El asistente usará el modelo integrado."
 
-#: src/ui/onboarding.rs:589
+#: src/ui/onboarding.rs:620
 msgid "The assistant is waiting for a key (Assistant tab)."
 msgstr "El asistente está esperando una clave (pestaña Asistente)."
 
-#: src/ui/onboarding.rs:591
+#: src/ui/onboarding.rs:622
 msgid "The assistant will use {model}."
 msgstr "El asistente usará {model}."
 
-#: src/ui/onboarding.rs:598
+#: src/ui/onboarding.rs:629
 msgid "Open the sample photo"
 msgstr "Abrir la foto de ejemplo"
 
-#: src/ui/onboarding.rs:603
+#: src/ui/onboarding.rs:634
 msgid "Welcome and setup is always in the Help menu."
 msgstr "Bienvenida y configuración siempre está en el menú Ayuda."
 

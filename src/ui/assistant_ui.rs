@@ -289,7 +289,9 @@ impl Assist {
                     std::thread::available_parallelism().map_or(1, |n| n.get()),
                 )
             });
-            if crate::hardware::detect().tier() >= crate::hardware::Tier::C
+            let hw = crate::hardware::detect();
+            if hw.devices_known
+                && hw.tier() >= crate::hardware::Tier::C
                 && local::advice_applies(choice, memory)
                 && let Some(a) = local::hardware_advice_shown(memory, cores)
             {
@@ -612,6 +614,15 @@ impl Assist {
                     ))
                     .weak()
                     .small(),
+                );
+            }
+            _ if !hw.devices_known => {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(200));
+                ui.label(
+                    RichText::new(tr("The graphics device could not be read yet."))
+                        .weak()
+                        .small(),
                 );
             }
             _ => {

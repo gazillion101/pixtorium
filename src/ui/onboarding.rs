@@ -85,10 +85,21 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         let (generator_shipped, generator_here, generator_downloading) = (false, false, false);
         #[cfg(not(target_arch = "wasm32"))]
-        let mut parts = *self
-            .onboarding
-            .parts
-            .get_or_insert_with(|| crate::hardware::detect().tier().default_offer());
+        let mut parts = {
+            // What is ticked to begin with follows the computer: decided
+            // when its devices have been read, and the least until then.
+            let hw = crate::hardware::detect();
+            match self.onboarding.parts {
+                Some(p) => p,
+                None if hw.devices_known => hw.tier().default_offer(),
+                None => crate::hardware::Tier::D.default_offer(),
+            }
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let parts_decided =
+            self.onboarding.parts.is_some() || crate::hardware::detect().devices_known;
+        #[cfg(not(target_arch = "wasm32"))]
+        let parts_at_first = parts;
         // AS-138: the download of the built-in model chosen.
         #[cfg(not(target_arch = "wasm32"))]
         let assistant_gb =
@@ -175,7 +186,10 @@ impl App {
         });
         #[cfg(not(target_arch = "wasm32"))]
         {
-            self.onboarding.parts = Some(parts);
+            // Kept once it follows the computer, or the person changed it.
+            if parts_decided || download || parts != parts_at_first {
+                self.onboarding.parts = Some(parts);
+            }
             if download {
                 // OM-26: what is ticked, in one go.
                 if parts.finding {
@@ -307,6 +321,19 @@ fn computer_block(ui: &mut egui::Ui, local: &mut Local) {
         .ram_total_mib
         .map(|m| format!("{:.0}", m as f32 / 1024.0));
     let found = match (hw.best(), &ram) {
+        // The model server has not listed the devices yet: said as it is,
+        // and looked at again shortly.
+        _ if !hw.devices_known => {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(200));
+            match &ram {
+                Some(ram) => tr_args(
+                    "The graphics device could not be read yet; {ram} GB of memory.",
+                    &[("ram", ram)],
+                ),
+                None => tr("The graphics device could not be read yet.").to_string(),
+            }
+        }
         (Some(d), Some(ram)) => tr_args(
             "{name}, with {gb} GB of graphics memory; {ram} GB of memory in all.",
             &[
@@ -331,7 +358,9 @@ fn computer_block(ui: &mut egui::Ui, local: &mut Local) {
         }
     };
     ui.label(found);
-    ui.label(
+    // What it means is said when the devices are known.
+    if hw.devices_known {
+        ui.label(
         RichText::new(match hw.tier() {
             Tier::A => tr(
                 "This is well suited: the assistant and picture making can both stay ready at once.",
@@ -348,6 +377,7 @@ fn computer_block(ui: &mut egui::Ui, local: &mut Local) {
         })
         .weak(),
     );
+    }
     ui.add_space(6.0);
     // The parts. A part that is here says so; the others are ticked boxes.
     let mut need_gb = 0.0f32;

@@ -53,6 +53,10 @@ pub struct Hardware {
     pub cores: usize,
     /// Real compute devices only (the processor is not one).
     pub devices: Vec<Device>,
+    /// Whether the devices have been read. While the model server has not
+    /// answered yet this is false and `devices` is empty: that is not the
+    /// same as a computer with no card, and nothing is decided from it.
+    pub devices_known: bool,
 }
 
 /// What a computer of this size runs (the table of the design document).
@@ -189,12 +193,14 @@ pub fn parse_devices(text: &str) -> Vec<Device> {
 /// `PIXTORIUM_HARDWARE`, for tests and to try a tier on any machine:
 /// `ram=16384/12000;cores=8;cuda:RTX 3060:8192:7000;metal:Apple M2:5461:5000`
 /// (memory in MiB: total, then free; devices as kind:name:total:free).
+/// `devices=unread` is a computer whose devices have not been read yet.
 pub fn parse_override(text: &str) -> Option<Hardware> {
     let mut h = Hardware {
         ram_total_mib: None,
         ram_free_mib: None,
         cores: 4,
         devices: Vec::new(),
+        devices_known: true,
     };
     for part in text.split(';').map(str::trim).filter(|p| !p.is_empty()) {
         if let Some(v) = part.strip_prefix("ram=") {
@@ -203,6 +209,8 @@ pub fn parse_override(text: &str) -> Option<Hardware> {
             h.ram_free_mib = Some(f.trim().parse().ok()?);
         } else if let Some(v) = part.strip_prefix("cores=") {
             h.cores = v.trim().parse().ok()?;
+        } else if part == "devices=unread" {
+            h.devices_known = false;
         } else {
             let f: Vec<&str> = part.split(':').collect();
             let [kind, name, total, free] = f[..] else {
@@ -220,26 +228,104 @@ pub fn parse_override(text: &str) -> Option<Hardware> {
     Some(h)
 }
 
-/// This computer. `PIXTORIUM_HARDWARE` decides over what is found. The model
-/// server is asked once (about a tenth of a second) and the answer kept.
+/// This computer, as far as it is known now: never waits. `PIXTORIUM_HARDWARE`
+/// decides over what is found. The devices are read in the background (the
+/// model server's first answer can take many seconds); until they are,
+/// `devices_known` is false.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn detect() -> Hardware {
     use std::sync::OnceLock;
-    static FOUND: OnceLock<Hardware> = OnceLock::new();
+    static BASE: OnceLock<Hardware> = OnceLock::new();
     if let Some(h) = std::env::var("PIXTORIUM_HARDWARE")
         .ok()
         .and_then(|v| parse_override(&v))
     {
         return h;
     }
-    FOUND.get_or_init(read_this_computer).clone()
+    let mut h = BASE
+        .get_or_init(|| {
+            let mib = |b: u64| b / (1024 * 1024);
+            Hardware {
+                ram_total_mib: crate::assistant::local::memory_bytes().map(mib),
+                ram_free_mib: crate::mem::available_bytes().map(mib),
+                cores: std::thread::available_parallelism().map_or(1, |n| n.get()),
+                devices: Vec::new(),
+                devices_known: false,
+            }
+        })
+        .clone();
+    if let Some(d) = devices_read() {
+        h.devices = d;
+        h.devices_known = true;
+    }
+    h
+}
+
+/// How long the model server is given to list its devices, in seconds, try
+/// after try: its first run on a computer can be slow, and a listing that
+/// did not come is asked for again, not taken as "no card".
+#[cfg(not(target_arch = "wasm32"))]
+const LISTING_WAITS: [u64; 3] = [10, 20, 30];
+
+/// The devices once a reading has an answer: `tries` are made in turn, and
+/// the first that answers decides; when none does there are no devices.
+#[cfg(not(target_arch = "wasm32"))]
+fn read_with_retries(tries: impl IntoIterator<Item = Option<String>>) -> Vec<Device> {
+    tries
+        .into_iter()
+        .flatten()
+        .next()
+        .map(|t| parse_devices(&t))
+        .unwrap_or_default()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+static DEVICES: std::sync::Mutex<Option<Vec<Device>>> = std::sync::Mutex::new(None);
+
+/// The devices when they have been read; the first call starts the reading
+/// on a thread of its own.
+#[cfg(not(target_arch = "wasm32"))]
+fn devices_read() -> Option<Vec<Device>> {
+    static START: std::sync::Once = std::sync::Once::new();
+    START.call_once(|| {
+        std::thread::spawn(|| {
+            let found = match crate::assistant::local::find_server() {
+                Some(s) => read_with_retries(
+                    LISTING_WAITS
+                        .iter()
+                        .map(|&secs| list_devices(&s, std::time::Duration::from_secs(secs))),
+                ),
+                None => Vec::new(),
+            };
+            // The manager of the card learns its size before anyone is told
+            // the devices are known (an override decides for itself).
+            if std::env::var_os("PIXTORIUM_HARDWARE").is_none()
+                && let Ok(mut m) = crate::resources::shared().lock()
+            {
+                m.set_total(found.iter().map(|d| d.total_mib).max().unwrap_or(0));
+            }
+            if let Ok(mut g) = DEVICES.lock() {
+                *g = Some(found);
+            }
+        });
+    });
+    DEVICES.lock().ok().and_then(|g| g.clone())
+}
+
+/// Waits until the devices have been read (at most the listing's tries):
+/// for the workers that load a model, never for the window.
+#[cfg(not(target_arch = "wasm32"))]
+fn wait_for_devices() {
+    while devices_read().is_none() {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
 }
 
 /// The devices as the model server lists them now.
 #[cfg(not(target_arch = "wasm32"))]
 fn read_devices() -> Vec<Device> {
     crate::assistant::local::find_server()
-        .and_then(|s| list_devices(&s))
+        .and_then(|s| list_devices(&s, std::time::Duration::from_secs(LISTING_WAITS[0])))
         .map(|t| parse_devices(&t))
         .unwrap_or_default()
 }
@@ -247,6 +333,7 @@ fn read_devices() -> Vec<Device> {
 /// The best device's memory free right now, MiB (the picture generator and
 /// the assistant ask it before they load, OM-27): read again each time, as
 /// other programs come and go; the override's number when there is one.
+/// Waits for the first reading of the devices: call it from a worker.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn best_free_mib() -> Option<u64> {
     if let Some(h) = std::env::var("PIXTORIUM_HARDWARE")
@@ -255,6 +342,7 @@ pub fn best_free_mib() -> Option<u64> {
     {
         return h.best().map(|d| d.free_mib);
     }
+    wait_for_devices();
     read_devices()
         .into_iter()
         .max_by_key(|d| d.total_mib)
@@ -263,7 +351,8 @@ pub fn best_free_mib() -> Option<u64> {
 
 /// [`best_free_mib`] for a panel that is drawn every frame: the last answer
 /// when it is under three seconds old (reading it starts the model server's
-/// device listing, which takes a moment).
+/// device listing, which takes a moment), and None, without waiting, while
+/// the devices have not been read yet.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn best_free_mib_recent() -> Option<u64> {
     use std::sync::Mutex;
@@ -273,6 +362,7 @@ pub fn best_free_mib_recent() -> Option<u64> {
     if std::env::var_os("PIXTORIUM_HARDWARE").is_some() {
         return best_free_mib();
     }
+    devices_read()?;
     if let Ok(mut g) = LAST.lock() {
         if let Some((at, v)) = *g
             && at.elapsed() < Duration::from_secs(3)
@@ -286,22 +376,10 @@ pub fn best_free_mib_recent() -> Option<u64> {
     best_free_mib()
 }
 
+/// The server's device listing, or None when it cannot be started or does
+/// not answer within `wait`.
 #[cfg(not(target_arch = "wasm32"))]
-fn read_this_computer() -> Hardware {
-    let mib = |b: u64| b / (1024 * 1024);
-    let devices = read_devices();
-    Hardware {
-        ram_total_mib: crate::assistant::local::memory_bytes().map(mib),
-        ram_free_mib: crate::mem::available_bytes().map(mib),
-        cores: std::thread::available_parallelism().map_or(1, |n| n.get()),
-        devices,
-    }
-}
-
-/// The server's device listing, or None when it cannot run (a missing
-/// library, a damaged file) or does not answer in 10 seconds.
-#[cfg(not(target_arch = "wasm32"))]
-fn list_devices(server: &std::path::Path) -> Option<String> {
+fn list_devices(server: &std::path::Path, wait: std::time::Duration) -> Option<String> {
     use std::io::Read;
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
@@ -320,7 +398,7 @@ fn list_devices(server: &std::path::Path) -> Option<String> {
     loop {
         match child.try_wait().ok()? {
             Some(_) => break,
-            None if t.elapsed() > Duration::from_secs(10) => {
+            None if t.elapsed() > wait => {
                 let _ = child.kill();
                 let _ = child.wait();
                 return None;
@@ -372,6 +450,7 @@ mod tests {
             ram_total_mib: Some(16384),
             ram_free_mib: Some(10000),
             cores: 8,
+            devices_known: true,
             devices: gb
                 .iter()
                 .map(|&m| Device {
@@ -457,6 +536,27 @@ mod tests {
         assert_eq!(h.devices[0].free_mib, 1000);
     }
 
+    /// OD-1: devices that have not been read are not "no card": the override
+    /// can say so, and a listing that did not come is asked for again.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn a_listing_that_did_not_come_is_not_no_card() {
+        let h = parse_override("ram=16384/12000;devices=unread").unwrap();
+        assert!(!h.devices_known);
+        assert!(h.devices.is_empty());
+        assert!(parse_override("ram=16384").unwrap().devices_known);
+        // The first try timed out, the second answered.
+        let d = read_with_retries([None, Some(LISTING.to_string()), None]);
+        assert_eq!(d.len(), 1, "{d:?}");
+        // The listing of an Apple chip, with the entry that is not a device.
+        let apple = "Available devices:\n  MTL0: Apple M5 (12124 MiB, 12123 MiB free)\n  BLAS: Accelerate (0 MiB, 0 MiB free)\n";
+        let d = read_with_retries([Some(apple.to_string())]);
+        assert_eq!(d.len(), 1, "{d:?}");
+        assert_eq!((d[0].name.as_str(), d[0].total_mib), ("Apple M5", 12124));
+        // No try answered: no devices.
+        assert!(read_with_retries([None, None, None]).is_empty());
+    }
+
     /// OD-1: detecting never fails, and the override decides.
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
@@ -467,5 +567,7 @@ mod tests {
         // best device.
         let _ = h.tier();
         assert_eq!(h.best().is_none(), h.devices.is_empty());
+        // Devices that are not read yet are none, and never the reverse.
+        assert!(h.devices_known || h.devices.is_empty());
     }
 }

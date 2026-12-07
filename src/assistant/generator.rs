@@ -397,7 +397,14 @@ fn launch_server(server: &Path, launch: Launch) -> Result<String, String> {
 
 /// Marks a picture just made (the quiet minute starts again).
 pub fn used() {
-    let _ = BUSY.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
+    // One fewer picture in the making, never below none.
+    let mut n = BUSY.load(Ordering::SeqCst);
+    while n > 0 {
+        match BUSY.compare_exchange_weak(n, n - 1, Ordering::SeqCst, Ordering::SeqCst) {
+            Ok(_) => break,
+            Err(now) => n = now,
+        }
+    }
     if let Ok(mut g) = shared().lock()
         && let Some(r) = g.as_mut()
     {
