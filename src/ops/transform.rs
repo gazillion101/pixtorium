@@ -613,12 +613,26 @@ pub fn rotate(src: &Image, degrees: f64, bg: Rgb) -> Option<Image> {
     // G-1: bicubic, at the 1/16 pixel position the mapping gives
     // (multiples of 90 degrees land on pixels and stay exact).
     let px = |x: i64, y: i64| get(x, y).unwrap_or(bg);
-    for y in 0..nh {
-        for x in 0..nw {
-            let (sx, sy) = m(x << 4, y << 4);
-            let v = crate::ops::develop::geometry::bicubic(sx as f32 / 16.0, sy as f32 / 16.0, px);
-            out.set(x as usize, y as usize, v);
-        }
+    // A row at a time, the rows side by side; a position on a pixel is
+    // that pixel, with no weighing.
+    let row = |y: i64| -> Vec<Rgb> {
+        (0..nw)
+            .map(|x| {
+                let (sx, sy) = m(x << 4, y << 4);
+                if sx & 15 == 0 && sy & 15 == 0 {
+                    px(sx >> 4, sy >> 4)
+                } else {
+                    crate::ops::develop::geometry::bicubic(sx as f32 / 16.0, sy as f32 / 16.0, px)
+                }
+            })
+            .collect()
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    let rows: Vec<Vec<Rgb>> = (0..nh).into_par_iter().map(row).collect();
+    #[cfg(target_arch = "wasm32")]
+    let rows: Vec<Vec<Rgb>> = (0..nh).map(row).collect();
+    for (y, px) in rows.into_iter().enumerate() {
+        out.row_mut(y).copy_from_slice(&px);
     }
     Some(from_wa(&out))
 }
@@ -1616,6 +1630,39 @@ mod tests {
             assert_eq!((r2.w, r2.h), (r.w, r.h), "{a}");
         }
         assert!(rotate(&img, f64::NAN, [0; 3]).is_none());
+    }
+
+    /// G-1: every pixel is the bicubic sample at the place the turn maps it
+    /// from, whether the rows are worked side by side or the place lands
+    /// on a pixel.
+    #[test]
+    fn rotate_is_the_bicubic_sample_at_every_pixel() {
+        let img = ramp(37, 23);
+        let wa = to_wa(&img);
+        let bg = [9, 8, 7];
+        for degrees in [17.0, 90.0, 180.0, 233.5] {
+            let r = to_wa(&rotate(&img, degrees, bg).unwrap());
+            let (c, s) = rot_coeffs(degrees);
+            let m = rot_map(c, s, r.w as i64, r.h as i64, 37, 23);
+            let px = |x: i64, y: i64| {
+                if x >= 0 && y >= 0 && x < 37 && y < 23 {
+                    wa.get(x as usize, y as usize)
+                } else {
+                    bg
+                }
+            };
+            for y in 0..r.h {
+                for x in 0..r.w {
+                    let (sx, sy) = m((x as i64) << 4, (y as i64) << 4);
+                    let want = crate::ops::develop::geometry::bicubic(
+                        sx as f32 / 16.0,
+                        sy as f32 / 16.0,
+                        px,
+                    );
+                    assert_eq!(r.get(x, y), want, "{degrees} at {x},{y}");
+                }
+            }
+        }
     }
 
     #[test]
