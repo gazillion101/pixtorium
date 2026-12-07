@@ -3,6 +3,14 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.8.1 — 2026-12-07
+
+- A second, smaller built-in assistant (desktop): Pixtorium Assistant 2B, used by default on computers with less than 11 GB of memory. Settings has a Built-in model choice (Automatic, 4B, 2B); a model already downloaded keeps working until the chosen one is here.
+- The welcome no longer says "No graphics card was found" when the graphics device simply has not answered yet, as could happen at the first start on a Mac: it says the device could not be read yet, asks again, and decides what to offer once it knows. The window no longer waits while it asks.
+- The assistant copies a person or a thing from another open photo onto a new layer, sized like the people already there, matched to the picture below and given a shadow, and says what it cannot do.
+- A folder job or a save that was asked politely and wrote its files is no longer repeated as if nothing had changed, and a folder path the assistant cut short is completed from your request.
+- Everything new is translated in all eight languages.
+
 ## 0.8.0 — 2026-11-28
 
 - A new built-in assistant, made for Pixtorium (desktop): Pixtorium Assistant 4B, a small model tuned on Pixtorium's own editing conversations in nine languages, about 3 GB, downloaded once and run on your computer with no account. On editing tasks it had never seen, it does as well as a leading cloud model. If you have the earlier built-in model it keeps working; the Assistant tab offers the new one and removes the old files once it is downloaded. The model is also on Hugging Face (pixtorium/pixtorium-assistant-4b).
