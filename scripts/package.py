@@ -315,6 +315,55 @@ def windows(args):
     return out
 
 
+def macho_min_os(path):
+    """The oldest macOS a Mach-O file says it runs on, as (major, minor,
+    patch); None for a file that is not Mach-O. A universal file answers
+    with the newest of its parts."""
+    import struct
+    with open(path, 'rb') as f:
+        data = f.read()
+
+    def one(at):
+        if data[at:at + 4] != b'\xcf\xfa\xed\xfe':  # 64-bit, little-endian
+            return None
+        ncmds = struct.unpack_from('<I', data, at + 16)[0]
+        pos, found = at + 32, None
+        for _ in range(ncmds):
+            cmd, size = struct.unpack_from('<II', data, pos)
+            v = None
+            if cmd == 0x32:    # LC_BUILD_VERSION: platform, minos
+                v = struct.unpack_from('<I', data, pos + 12)[0]
+            elif cmd == 0x24:  # LC_VERSION_MIN_MACOSX: version
+                v = struct.unpack_from('<I', data, pos + 8)[0]
+            if v is not None:
+                found = max(found or (0, 0, 0), (v >> 16, (v >> 8) & 255, v & 255))
+            pos += size
+        return found
+
+    if data[:4] == b'\xca\xfe\xba\xbe':  # universal: big-endian table of parts
+        n = struct.unpack_from('>I', data, 4)[0]
+        parts = [one(struct.unpack_from('>I', data, 8 + 20 * i + 8)[0]) for i in range(n)]
+        parts = [p for p in parts if p]
+        return max(parts) if parts else None
+    return one(0)
+
+
+def bundle_min_os(app, floor='12.0'):
+    """D-4: the macOS the app asks for is the newest any program or library
+    in it needs, so an older macOS refuses the app plainly instead of
+    starting it with a model server that cannot run. Never below `floor`."""
+    need = tuple(int(n) for n in floor.split('.')) + (0,)
+    for base, _dirs, files in os.walk(app):
+        for name in files:
+            path = os.path.join(base, name)
+            if os.path.islink(path):
+                continue
+            v = macho_min_os(path)
+            if v and v > need:
+                need = v
+    return '.'.join(str(n) for n in (need if need[2] else need[:2]))
+
+
 def macos(args):
     arch = args[0]
     assert arch in ('arm64', 'x64'), 'macos arm64|x64'
@@ -350,7 +399,8 @@ def macos(args):
         'CFBundleIdentifier': 'ai.yovico.pixtorium', 'CFBundleExecutable': 'pixtorium',
         'CFBundleShortVersionString': version(), 'CFBundleVersion': version(),
         'CFBundleIconFile': 'pixtorium', 'CFBundlePackageType': 'APPL',
-        'LSMinimumSystemVersion': '12.0', 'NSHighResolutionCapable': True,
+        'LSMinimumSystemVersion': bundle_min_os(os.path.dirname(app)),
+        'NSHighResolutionCapable': True,
         'LSApplicationCategoryType': 'public.app-category.photography',
         # AS-112: macOS asks before the microphone opens, with these words.
         'NSMicrophoneUsageDescription': 'Pixtorium listens only while you speak to its assistant; '
