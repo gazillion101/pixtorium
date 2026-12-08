@@ -3219,6 +3219,20 @@ issues closed).
       within a level or two nearly everywhere. A test checks that each
       really changes each color alone (not its neighbors, its place or the
       picture's statistics).
+    - Deblur, Radial blur and Tilt-shift (owner, 2026-12-08: "previews
+      only, go ahead"), on a whole picture: the card follows the
+      processor's own steps from the same settings (Deblur's rounds on the
+      lightness alone; Radial blur's smaller copies of the picture, kept one
+      after another in one buffer, and its samples along each smear;
+      Tilt-shift's four blurred copies, the wide ones made smaller and
+      scaled back up, mixed by each pixel's own blur), so they agree within
+      a level or two (Radial blur nearly everywhere: a pixel whose smear is
+      at the length where the number of samples or the copy changes may
+      take the other). With a selection the processor makes these previews:
+      they are laid out by the area they work on, which is then the
+      selection's bounds. On a 24-megapixel picture the card makes Radial
+      blur and Tilt-shift in about 0.15 s and Deblur in 0.5 s (a streak) to
+      2.3 s (a soft blur), on a busy Apple M5.
   - The picture that is applied is always the processor's: Apply makes the
     result as it always did and the history is the same on any computer. The
     card only draws the preview.

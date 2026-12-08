@@ -25,6 +25,21 @@ pub enum Job {
     /// Every color replaced by what an operation made of it (the operation
     /// run on the table of colors).
     Colors(Image),
+    /// Deblur, with its settings.
+    Deblur(crate::ops::sharpen_tools::DeblurParams),
+    /// Radial blur, with its settings.
+    Radial(crate::ops::blur_gallery::RadialParams),
+    /// Tilt-shift, with its settings.
+    Tilt(crate::ops::blur_gallery::TiltParams),
+}
+
+impl Job {
+    /// Whether the job is laid out by the area it works on (its center, its
+    /// edges): the card works on the whole picture, so with a selection,
+    /// whose bounds are then the area, the processor makes the preview.
+    pub fn whole_picture_only(&self) -> bool {
+        matches!(self, Job::Deblur(_) | Job::Radial(_) | Job::Tilt(_))
+    }
 }
 
 /// A number setting, as given or else at its default (whole or fractional).
@@ -153,6 +168,15 @@ impl GpuPreview {
                 number(op, params, "threshold")?.clamp(0.0, 255.0) as u8,
             ));
         }
+        if matches!(op.name, "deblur" | "radial_blur" | "tilt_shift") {
+            let images = crate::engine::catalog::Images::new();
+            let a = crate::engine::catalog::Args::new(op, params, &images).ok()?;
+            return match op.name {
+                "deblur" => crate::engine::fx::deblur_settings(&a).ok().map(Job::Deblur),
+                "radial_blur" => crate::engine::fx::radial_settings(&a).ok().map(Job::Radial),
+                _ => crate::engine::fx::tilt_settings(&a).ok().map(Job::Tilt),
+            };
+        }
         if !pointwise(op, params) {
             return None;
         }
@@ -207,6 +231,9 @@ impl GpuPreview {
                 self.compute.set_colors(made);
                 self.compute.apply_colors(&resident.img)
             }
+            Job::Deblur(settings) => self.compute.deblur(&resident.img, settings),
+            Job::Radial(settings) => self.compute.radial_blur(&resident.img, settings)?,
+            Job::Tilt(settings) => self.compute.tilt_shift(&resident.img, settings),
         };
         // At an opacity, through the selection.
         if opacity < 100 || mask.is_some() {
@@ -313,6 +340,7 @@ impl super::App {
         let mask = self
             .selection()
             .map(|s| s.coverage(super::edge(self.tools.edge)));
+        let job = job.filter(|j| mask.is_none() || !j.whole_picture_only());
         let made = match (&job, picture, self.gpu.as_mut(), self.docs.get(self.active)) {
             (Some(job), Some((doc, version, smooth)), Some(gpu), Some(d)) => gpu
                 .make(
@@ -495,6 +523,38 @@ mod tests {
                 _ => panic!("{name} not taken"),
             }
         }
+    }
+
+    /// Deblur, Radial blur and Tilt-shift are taken with their settings,
+    /// and only for a whole picture.
+    #[test]
+    fn deblur_radial_blur_and_tilt_shift_are_taken() {
+        let op = catalog::find("deblur").unwrap();
+        match GpuPreview::job(op, &params(json!({"kind": "gaussian", "size": 5}))) {
+            Some(Job::Deblur(p)) => {
+                assert_eq!(p.kind, crate::ops::sharpen_tools::Blur::Gaussian);
+                assert_eq!((p.size, p.strength), (5, 40));
+            }
+            _ => panic!("deblur not taken"),
+        }
+        let op = catalog::find("radial_blur").unwrap();
+        match GpuPreview::job(op, &params(json!({"method": "zoom", "amount": 70}))) {
+            Some(Job::Radial(p)) => {
+                assert_eq!(p.method, crate::ops::blur_gallery::Radial::Zoom);
+                assert_eq!((p.amount, p.center_x), (70, 50));
+            }
+            _ => panic!("radial blur not taken"),
+        }
+        let op = catalog::find("tilt_shift").unwrap();
+        let job = GpuPreview::job(op, &params(json!({"angle": 20, "pop": 0})));
+        match &job {
+            Some(Job::Tilt(p)) => assert_eq!((p.angle, p.pop, p.amount), (20, 0, 24)),
+            _ => panic!("tilt-shift not taken"),
+        }
+        assert!(job.unwrap().whole_picture_only());
+        let blur = catalog::find("blur").unwrap();
+        let job = GpuPreview::job(blur, &params(json!({"method": "gaussian"}))).unwrap();
+        assert!(!job.whole_picture_only());
     }
 
     /// Motion blur is taken with its angle and distance.

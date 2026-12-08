@@ -51,7 +51,7 @@ impl Default for DeblurParams {
 }
 
 /// A blur's kernel.
-enum Kernel {
+pub(crate) enum Kernel {
     /// A set of taps (dx, dy, weight), adding up to one.
     Taps(Vec<(i32, i32, f32)>),
     /// A Gaussian, as its one-dimensional half-width taps (separable).
@@ -260,15 +260,22 @@ fn richardson_lucy(
     guess
 }
 
+/// What a deblur with these settings does: the blur it undoes, over how
+/// many rounds, and how much of each correction it takes.
+pub(crate) fn plan(p: &DeblurParams) -> (Kernel, usize, f32) {
+    let kernel = Kernel::new(p.kind, p.size, p.angle);
+    let rounds = 4 + (p.strength.clamp(1, 100) as f32 * 0.4) as usize;
+    let damp = 1.0 - p.noise.min(100) as f32 / 160.0;
+    (kernel, rounds, damp)
+}
+
 /// Deblurs `roi` of `src`; pixels outside are unchanged.
 pub fn deblur(src: &Image, roi: Rect, p: &DeblurParams) -> Image {
     let mut out = src.clone();
     let Some((roi, w, h, c, _)) = prepared(src, roi, 0, 1.0) else {
         return out;
     };
-    let kernel = Kernel::new(p.kind, p.size, p.angle);
-    let rounds = 4 + (p.strength.clamp(1, 100) as f32 * 0.4) as usize;
-    let damp = 1.0 - p.noise.min(100) as f32 / 160.0;
+    let (kernel, rounds, damp) = plan(p);
     // The floor keeps the ratios of dark pixels sane.
     let y: Vec<f32> = c.iter().map(|&q| lightness(q).max(0.004)).collect();
     let better = richardson_lucy(&y, w, h, &kernel, rounds, damp);

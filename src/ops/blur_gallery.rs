@@ -56,16 +56,29 @@ fn planes(c: &[[f32; 3]]) -> [Vec<f32>; 3] {
     [0, 1, 2].map(|k| c.iter().map(|q| q[k]).collect())
 }
 
-/// Paints `roi` of `src` with a tilt-shift blur; pixels outside are
-/// unchanged.
-pub fn tilt_shift(src: &Image, roi: Rect, p: &TiltParams) -> Image {
-    let mut out = src.clone();
-    let Some((roi, w, h, c, _)) = prepared(src, roi, 0, 1.0) else {
-        return out;
-    };
+/// A tilt-shift on an area, worked out from its settings.
+pub(crate) struct TiltPlan {
+    /// The band runs along (cos, sin); its normal is (-sin, cos).
+    pub sin: f32,
+    pub cos: f32,
+    /// A point on the band, pixels.
+    pub cx: f32,
+    pub cy: f32,
+    /// Half the band's width, and how far the blur takes to grow, pixels.
+    pub half: f32,
+    pub reach: f32,
+    /// The strongest blur, as a standard deviation.
+    pub sigma_max: f32,
+    /// The blurs of the copies the result is mixed from: none, then four.
+    pub levels: [f32; 5],
+    /// Saturation and contrast added, 0..=1.
+    pub pop: f32,
+}
+
+/// The plan of a tilt-shift on an area `w` by `h`.
+pub(crate) fn tilt_plan(p: &TiltParams, w: usize, h: usize) -> TiltPlan {
     let side = w.min(h) as f32;
     let (sin, cos) = (p.angle as f32).to_radians().sin_cos();
-    // The band runs along (cos, sin); its normal is (-sin, cos).
     let (cx, cy) = (
         p.center_x.min(100) as f32 / 100.0 * w as f32,
         p.center_y.min(100) as f32 / 100.0 * h as f32,
@@ -73,11 +86,37 @@ pub fn tilt_shift(src: &Image, roi: Rect, p: &TiltParams) -> Image {
     let half = p.focus.min(100) as f32 / 100.0 * side / 2.0;
     let reach = p.transition.clamp(1, 100) as f32 / 100.0 * side * 0.75 + 1.0;
     let sigma_max = (p.amount.max(1) as f32 / 2.0).max(0.5);
-    // Copies at growing blur: none, then four.
-    let levels: Vec<f32> = [0.0, 0.15, 0.3, 0.55, 1.0]
-        .iter()
-        .map(|f| f * sigma_max)
-        .collect();
+    TiltPlan {
+        sin,
+        cos,
+        cx,
+        cy,
+        half,
+        reach,
+        sigma_max,
+        levels: [0.0, 0.15, 0.3, 0.55, 1.0].map(|f| f * sigma_max),
+        pop: p.pop.min(100) as f32 / 100.0,
+    }
+}
+
+/// Paints `roi` of `src` with a tilt-shift blur; pixels outside are
+/// unchanged.
+pub fn tilt_shift(src: &Image, roi: Rect, p: &TiltParams) -> Image {
+    let mut out = src.clone();
+    let Some((roi, w, h, c, _)) = prepared(src, roi, 0, 1.0) else {
+        return out;
+    };
+    let TiltPlan {
+        sin,
+        cos,
+        cx,
+        cy,
+        half,
+        reach,
+        sigma_max,
+        levels,
+        pop,
+    } = tilt_plan(p, w, h);
     let src_planes = planes(&c);
     let copies: Vec<[Vec<f32>; 3]> = levels
         .iter()
@@ -89,7 +128,6 @@ pub fn tilt_shift(src: &Image, roi: Rect, p: &TiltParams) -> Image {
             }
         })
         .collect();
-    let pop = p.pop.min(100) as f32 / 100.0;
     let pixels = rows(h, |y| {
         (0..w)
             .map(|x| {
@@ -182,7 +220,7 @@ fn sample(pl: &[Vec<f32>; 3], w: usize, h: usize, x: f32, y: f32) -> [f32; 3] {
 /// The most samples a pixel's smear takes; a longer smear takes them from
 /// a smaller copy of the picture, whose pixel is about as wide as the step
 /// between them, so it is not stepped (UX-353).
-const MOST_SAMPLES: usize = 32;
+pub(crate) const MOST_SAMPLES: usize = 32;
 
 /// How a smear `length` pixels long is sampled: how many samples, and from
 /// which copy of the picture (0 the picture itself, each next one half as
@@ -233,6 +271,48 @@ fn pyramid(
     v
 }
 
+/// How many smaller copies of the picture a radial blur keeps at most.
+pub(crate) const COPIES: usize = 8;
+
+/// A radial blur on an area, worked out from its settings.
+pub(crate) struct RadialPlan {
+    /// The center, pixels.
+    pub cx: f32,
+    pub cy: f32,
+    /// The sharp circle's radius, pixels.
+    pub clear: f32,
+    /// The area's shorter side.
+    pub side: f32,
+    /// 0..=1.
+    pub strength: f32,
+}
+
+/// The plan of a radial blur on an area `w` by `h`.
+pub(crate) fn radial_plan(p: &RadialParams, w: usize, h: usize) -> RadialPlan {
+    let side = w.min(h) as f32;
+    RadialPlan {
+        cx: p.center_x.min(100) as f32 / 100.0 * w as f32,
+        cy: p.center_y.min(100) as f32 / 100.0 * h as f32,
+        clear: p.clear.min(100) as f32 / 100.0 * side / 2.0,
+        side,
+        strength: p.amount.min(100) as f32 / 100.0,
+    }
+}
+
+/// The sizes of the picture and its smaller copies, as [`pyramid`] makes
+/// them.
+pub(crate) fn pyramid_sizes(w: usize, h: usize, levels: usize) -> Vec<(usize, usize)> {
+    let mut v = vec![(w, h)];
+    for _ in 0..levels {
+        let (pw, ph) = *v.last().unwrap();
+        if pw < 2 && ph < 2 {
+            break;
+        }
+        v.push((pw.div_ceil(2), ph.div_ceil(2)));
+    }
+    v
+}
+
 /// Paints `roi` of `src` with a radial blur; pixels outside are unchanged.
 pub fn radial_blur(src: &Image, roi: Rect, p: &RadialParams) -> Image {
     radial_blur_with(src, roi, p, MOST_SAMPLES)
@@ -245,14 +325,14 @@ fn radial_blur_with(src: &Image, roi: Rect, p: &RadialParams, most: usize) -> Im
     let Some((roi, w, h, c, _)) = prepared(src, roi, 0, 1.0) else {
         return out;
     };
-    let side = w.min(h) as f32;
-    let (cx, cy) = (
-        p.center_x.min(100) as f32 / 100.0 * w as f32,
-        p.center_y.min(100) as f32 / 100.0 * h as f32,
-    );
-    let clear = p.clear.min(100) as f32 / 100.0 * side / 2.0;
-    let strength = p.amount.min(100) as f32 / 100.0;
-    let levels = pyramid(planes(&c), w, h, 8);
+    let RadialPlan {
+        cx,
+        cy,
+        clear,
+        side,
+        strength,
+    } = radial_plan(p, w, h);
+    let levels = pyramid(planes(&c), w, h, COPIES);
     let pixels = rows(h, |y| {
         (0..w)
             .map(|x| {

@@ -3034,6 +3034,51 @@ pub const OPERATIONS: &[Operation] = &[
     ),
 ];
 
+/// Deblur's settings as given.
+pub(crate) fn deblur_settings(p: &Args) -> Result<crate::ops::sharpen_tools::DeblurParams, String> {
+    use crate::ops::sharpen_tools::{Blur, DeblurParams};
+    Ok(DeblurParams {
+        kind: if p.choice("kind")? == "gaussian" {
+            Blur::Gaussian
+        } else {
+            Blur::Motion
+        },
+        size: p.int("size")? as u32,
+        angle: p.int("angle")? as i32,
+        strength: p.int("strength")? as u32,
+        noise: p.int("noise")? as u32,
+    })
+}
+
+/// Tilt-shift's settings as given.
+pub(crate) fn tilt_settings(p: &Args) -> Result<crate::ops::blur_gallery::TiltParams, String> {
+    Ok(crate::ops::blur_gallery::TiltParams {
+        angle: p.int("angle")? as i32,
+        center_x: p.int("center_x")? as u32,
+        center_y: p.int("center_y")? as u32,
+        focus: p.int("focus")? as u32,
+        transition: p.int("transition")? as u32,
+        amount: p.int("amount")? as u32,
+        pop: p.int("pop")? as u32,
+    })
+}
+
+/// Radial blur's settings as given.
+pub(crate) fn radial_settings(p: &Args) -> Result<crate::ops::blur_gallery::RadialParams, String> {
+    use crate::ops::blur_gallery::{Radial, RadialParams};
+    Ok(RadialParams {
+        method: if p.choice("method")? == "zoom" {
+            Radial::Zoom
+        } else {
+            Radial::Spin
+        },
+        amount: p.int("amount")? as u32,
+        center_x: p.int("center_x")? as u32,
+        center_y: p.int("center_y")? as u32,
+        clear: p.int("clear")? as u32,
+    })
+}
+
 /// Runs an effects operation; `None` if `op` isn't one.
 pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Image, String>> {
     Some((|| -> Result<Image, String> {
@@ -4588,21 +4633,7 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 },
             ),
             // UX-354.
-            "deblur" => crate::ops::sharpen_tools::deblur(
-                src,
-                roi,
-                &crate::ops::sharpen_tools::DeblurParams {
-                    kind: if p.choice("kind")? == "gaussian" {
-                        crate::ops::sharpen_tools::Blur::Gaussian
-                    } else {
-                        crate::ops::sharpen_tools::Blur::Motion
-                    },
-                    size: p.int("size")? as u32,
-                    angle: p.int("angle")? as i32,
-                    strength: p.int("strength")? as u32,
-                    noise: p.int("noise")? as u32,
-                },
-            ),
+            "deblur" => crate::ops::sharpen_tools::deblur(src, roi, &deblur_settings(p)?),
             "high_pass" => crate::ops::sharpen_tools::high_pass(
                 src,
                 roi,
@@ -4618,34 +4649,10 @@ pub fn run(op: &Operation, p: &Args, src: &Image, roi: Rect) -> Option<Result<Im
                 },
             ),
             // UX-353.
-            "tilt_shift" => crate::ops::blur_gallery::tilt_shift(
-                src,
-                roi,
-                &crate::ops::blur_gallery::TiltParams {
-                    angle: p.int("angle")? as i32,
-                    center_x: p.int("center_x")? as u32,
-                    center_y: p.int("center_y")? as u32,
-                    focus: p.int("focus")? as u32,
-                    transition: p.int("transition")? as u32,
-                    amount: p.int("amount")? as u32,
-                    pop: p.int("pop")? as u32,
-                },
-            ),
-            "radial_blur" => crate::ops::blur_gallery::radial_blur(
-                src,
-                roi,
-                &crate::ops::blur_gallery::RadialParams {
-                    method: if p.choice("method")? == "zoom" {
-                        crate::ops::blur_gallery::Radial::Zoom
-                    } else {
-                        crate::ops::blur_gallery::Radial::Spin
-                    },
-                    amount: p.int("amount")? as u32,
-                    center_x: p.int("center_x")? as u32,
-                    center_y: p.int("center_y")? as u32,
-                    clear: p.int("clear")? as u32,
-                },
-            ),
+            "tilt_shift" => crate::ops::blur_gallery::tilt_shift(src, roi, &tilt_settings(p)?),
+            "radial_blur" => {
+                crate::ops::blur_gallery::radial_blur(src, roi, &radial_settings(p)?)
+            }
             "soft_focus" => {
                 let q = b::soft_focus::SoftFocusParams {
                     inner: p.int("inner")? as i32,

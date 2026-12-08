@@ -5,6 +5,8 @@
 //! processor does the work as before.
 
 use crate::core::Image;
+use crate::ops::blur_gallery::{RadialParams, TiltParams};
+use crate::ops::sharpen_tools::{DeblurParams, Kernel};
 use eframe::egui_wgpu::wgpu;
 use std::sync::{Arc, Mutex};
 
@@ -60,6 +62,18 @@ struct Pipes {
     glow_screen: wgpu::ComputePipeline,
     kernel: wgpu::ComputePipeline,
     boxes: wgpu::ComputePipeline,
+    rl_start: wgpu::ComputePipeline,
+    taps: wgpu::ComputePipeline,
+    kernel_lone: wgpu::ComputePipeline,
+    rl_ratio: wgpu::ComputePipeline,
+    rl_correct: wgpu::ComputePipeline,
+    rl_finish: wgpu::ComputePipeline,
+    halve: wgpu::ComputePipeline,
+    radial: wgpu::ComputePipeline,
+    shrink: wgpu::ComputePipeline,
+    kernel_packed: wgpu::ComputePipeline,
+    tilt_mix: wgpu::ComputePipeline,
+    tilt_finish: wgpu::ComputePipeline,
 }
 
 /// A texture the window can draw, which a picture on the card is written
@@ -96,6 +110,8 @@ struct P { w: u32, h: u32, r: i32, horizontal: u32 };
 @group(0) @binding(9) var<storage, read_write> mask: array<u32>;
 struct Q { a: f32, b: f32, c: f32, d: f32 };
 @group(0) @binding(10) var<uniform> q: Q;
+@group(0) @binding(11) var<storage, read> lone: array<f32>;
+@group(0) @binding(12) var<storage, read_write> lone_dst: array<f32>;
 
 fn unpack(v: u32) -> vec4<f32> {
     return vec4<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32((v >> 16u) & 255u), 0.0);
@@ -289,6 +305,275 @@ fn kernel_pass(@builtin(global_invocation_id) id: vec3<u32>) {
     dst[id.y * p.w + id.x] = acc;
 }
 
+// The lightness a deblur works on: a packed pixel's, 0..1, with a floor
+// that keeps the ratios of dark pixels sane.
+fn light_of(v: u32) -> f32 {
+    let c = unpack(v).xyz / 255.0;
+    return max(0.3 * c.x + 0.59 * c.y + 0.11 * c.z, 0.004);
+}
+
+// A deblur's first guess: the lightness itself. The deblur works on one
+// plane of numbers (bindings 11 and 12), a quarter of what the colors take.
+@compute @workgroup_size(16, 16)
+fn rl_start(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    lone_dst[i] = light_of(packed[i]);
+}
+
+// A weighted sum over taps anywhere near (`kern`: x, y and weight of each
+// of the `r` taps), the picture's edge repeated; with `horizontal` 1 the
+// taps are turned around.
+@compute @workgroup_size(16, 16)
+fn taps_pass(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    var way = -1;
+    if (p.horizontal == 1u) { way = 1; }
+    var acc = 0.0;
+    for (var j = 0; j < p.r; j = j + 1) {
+        let at = u32(3 * j);
+        let sx = clamp(i32(id.x) + way * i32(kern[at]), 0, i32(p.w) - 1);
+        let sy = clamp(i32(id.y) + way * i32(kern[at + 1u]), 0, i32(p.h) - 1);
+        acc = acc + kern[at + 2u] * lone[u32(sy) * p.w + u32(sx)];
+    }
+    lone_dst[id.y * p.w + id.x] = acc;
+}
+
+// A weighted sum along a line of the one plane, the edge repeated.
+@compute @workgroup_size(16, 16)
+fn kernel_lone(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    var acc = 0.0;
+    for (var j = -p.r; j <= p.r; j = j + 1) {
+        var sx = i32(id.x);
+        var sy = i32(id.y);
+        if (p.horizontal == 1u) {
+            sx = clamp(sx + j, 0, i32(p.w) - 1);
+        } else {
+            sy = clamp(sy + j, 0, i32(p.h) - 1);
+        }
+        acc = acc + kern[u32(j + p.r)] * lone[u32(sy) * p.w + u32(sx)];
+    }
+    lone_dst[id.y * p.w + id.x] = acc;
+}
+
+// How far the blurred guess (binding 11) is from the picture, as a ratio,
+// damped by `q.a`.
+@compute @workgroup_size(16, 16)
+fn rl_ratio(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let ratio = light_of(packed[i]) / max(lone[i], 0.001);
+    lone_dst[i] = clamp(1.0 + (ratio - 1.0) * q.a, 0.5, 2.0);
+}
+
+// The guess (binding 12) corrected by the blurred ratios (binding 11).
+@compute @workgroup_size(16, 16)
+fn rl_correct(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    lone_dst[i] = clamp(lone_dst[i] * pow(lone[i], 1.6), 0.0, 1.0);
+}
+
+// The picture with its lightness replaced by the deblurred one (binding
+// 11), the colors following.
+@compute @workgroup_size(16, 16)
+fn rl_finish(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let scale = lone[i] / light_of(packed[i]);
+    let o = vec3<u32>(clamp(round(unpack(packed[i]).xyz * scale), vec3<f32>(0.0), vec3<f32>(255.0)));
+    packed_dst[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
+}
+
+// 0 below `a`, 1 above `b`, smooth between.
+fn eased(a: f32, b: f32, x: f32) -> f32 {
+    let t = clamp((x - a) / max(b - a, 0.000001), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+// A copy half the size (the output's size) of the copy `kern[0]` by
+// `kern[1]` (whole numbers, as bits) that starts at `kern[2]` in binding 2:
+// each pixel the mean of four, the last row and column repeated.
+@compute @workgroup_size(16, 16)
+fn halve(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let pw = bitcast<u32>(kern[0]);
+    let ph = bitcast<u32>(kern[1]);
+    let off = bitcast<u32>(kern[2]);
+    let x0 = 2u * id.x;
+    let y0 = 2u * id.y;
+    let x1 = min(x0 + 1u, pw - 1u);
+    let y1 = min(y0 + 1u, ph - 1u);
+    dst[id.y * p.w + id.x] = 0.25 * (src[off + y0 * pw + x0] + src[off + y0 * pw + x1]
+        + src[off + y1 * pw + x0] + src[off + y1 * pw + x1]);
+}
+
+// A copy of the picture (`lw` by `lh`, starting at `off` in binding 2) read
+// at a point, bilinear, the edge repeated.
+fn copy_at(off: u32, lw: u32, lh: u32, x: f32, y: f32) -> vec4<f32> {
+    let fx = clamp(x - 0.5, 0.0, f32(lw) - 1.0);
+    let fy = clamp(y - 0.5, 0.0, f32(lh) - 1.0);
+    let x0 = u32(fx);
+    let y0 = u32(fy);
+    let x1 = min(x0 + 1u, lw - 1u);
+    let y1 = min(y0 + 1u, lh - 1u);
+    let tx = fx - f32(x0);
+    let ty = fy - f32(y0);
+    let top = src[off + y0 * lw + x0] * (1.0 - tx) + src[off + y0 * lw + x1] * tx;
+    let bottom = src[off + y1 * lw + x0] * (1.0 - tx) + src[off + y1 * lw + x1] * tx;
+    return top * (1.0 - ty) + bottom * ty;
+}
+
+// Radial blur: each pixel the mean of samples along its circle around the
+// center (or, `kern[5]` 1, along the line to it), a long smear sampled from
+// a smaller copy. Binding 2 holds the picture and its `r` - 1 smaller
+// copies one after another; `kern`: the center, the sharp circle's radius,
+// the shorter side, the strength; `horizontal`: the most samples.
+@compute @workgroup_size(16, 16)
+fn radial(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let cx = kern[0];
+    let cy = kern[1];
+    let dx = f32(id.x) + 0.5 - cx;
+    let dy = f32(id.y) + 0.5 - cy;
+    let far = sqrt(dx * dx + dy * dy);
+    let f = eased(kern[2], kern[2] + 0.2 * kern[3], far) * kern[4];
+    var color = src[i];
+    if (f > 0.0) {
+        let zoom = kern[5] > 0.5;
+        let turn = 1.0471976;
+        var smear = far * f * turn;
+        if (zoom) { smear = far * f * 0.5; }
+        let most = p.horizontal;
+        var n = clamp(u32(smear / 1.2), 8u, 160u);
+        var level = 0u;
+        if (n > most) {
+            n = most;
+            let between = smear / f32(most - 1u);
+            level = min(u32(max(floor(log2(between / 2.4)), 0.0)), 8u);
+        }
+        level = min(level, u32(p.r) - 1u);
+        var off = 0u;
+        var lw = p.w;
+        var lh = p.h;
+        for (var l = 0u; l < level; l = l + 1u) {
+            off = off + lw * lh;
+            lw = (lw + 1u) / 2u;
+            lh = (lh + 1u) / 2u;
+        }
+        let scale = 1.0 / f32(1u << level);
+        var sum = vec4<f32>(0.0);
+        for (var k = 0u; k < n; k = k + 1u) {
+            let u = f32(k) / f32(n - 1u) - 0.5;
+            var sx = cx + dx * (1.0 + u * f * 0.5);
+            var sy = cy + dy * (1.0 + u * f * 0.5);
+            if (!zoom) {
+                let a = u * f * turn;
+                sx = cx + dx * cos(a) - dy * sin(a);
+                sy = cy + dx * sin(a) + dy * cos(a);
+            }
+            sum = sum + copy_at(off, lw, lh, sx * scale, sy * scale);
+        }
+        color = sum / f32(n);
+    }
+    let o = vec3<u32>(clamp(round(color.xyz), vec3<f32>(0.0), vec3<f32>(255.0)));
+    packed[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
+}
+
+// A copy `r` times smaller (the output's size) of the packed picture
+// (`q.a` by `q.b`): each pixel the mean of its block, as much of it as is
+// in the picture.
+@compute @workgroup_size(16, 16)
+fn shrink(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let k = u32(p.r);
+    let fw = u32(q.a);
+    let fh = u32(q.b);
+    var acc = vec4<f32>(0.0);
+    var n = 0.0;
+    for (var y = id.y * k; y < min((id.y + 1u) * k, fh); y = y + 1u) {
+        for (var x = id.x * k; x < min((id.x + 1u) * k, fw); x = x + 1u) {
+            acc = acc + unpack(packed[y * fw + x]);
+            n = n + 1.0;
+        }
+    }
+    dst[id.y * p.w + id.x] = acc / max(n, 1.0);
+}
+
+// A weighted sum along a row of the packed picture, its edge repeated.
+@compute @workgroup_size(16, 16)
+fn kernel_packed(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    var acc = vec4<f32>(0.0);
+    for (var j = -p.r; j <= p.r; j = j + 1) {
+        let sx = clamp(i32(id.x) + j, 0, i32(p.w) - 1);
+        acc = acc + kern[u32(j + p.r)] * unpack(packed[id.y * p.w + u32(sx)]);
+    }
+    dst[id.y * p.w + id.x] = acc;
+}
+
+// Tilt-shift: one of the five copies of the picture at growing blur added
+// to the result (binding 3), each pixel taking as much of it as its own
+// blur asks. `r` is the copy (0: the packed picture itself, otherwise
+// binding 2), `horizontal` how many times smaller the copy is; `kern`: the
+// band's sine and cosine, a point on it, half its width, the transition,
+// the strongest blur, then the five copies' blurs.
+@compute @workgroup_size(16, 16)
+fn tilt_mix(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let d = abs((f32(id.x) + 0.5 - kern[2]) * -kern[0] + (f32(id.y) + 0.5 - kern[3]) * kern[1]);
+    let s = eased(kern[4], kern[4] + kern[5], d) * kern[6];
+    var lower = 0;
+    for (var j = 0; j < 5; j = j + 1) {
+        if (kern[u32(7 + j)] <= s) { lower = j; }
+    }
+    lower = min(lower, 3);
+    let a = kern[u32(7 + lower)];
+    let b = kern[u32(8 + lower)];
+    let t = clamp((s - a) / max(b - a, 0.000001), 0.0, 1.0);
+    var share = 0.0;
+    if (p.r == lower) { share = 1.0 - t; }
+    if (p.r == lower + 1) { share = t; }
+    if (share == 0.0) { return; }
+    var v = unpack(packed[i]);
+    let k = p.horizontal;
+    if (p.r > 0 && k <= 1u) {
+        v = src[i];
+    } else if (p.r > 0) {
+        let sw = (p.w + k - 1u) / k;
+        let sh = (p.h + k - 1u) / k;
+        let fy = max((f32(id.y) + 0.5) / f32(k) - 0.5, 0.0);
+        let fx = max((f32(id.x) + 0.5) / f32(k) - 0.5, 0.0);
+        let y0 = min(u32(fy), sh - 1u);
+        let x0 = min(u32(fx), sw - 1u);
+        let y1 = min(u32(fy) + 1u, sh - 1u);
+        let x1 = min(u32(fx) + 1u, sw - 1u);
+        let ty = fract(fy);
+        let tx = fract(fx);
+        let top = src[y0 * sw + x0] * (1.0 - tx) + src[y0 * sw + x1] * tx;
+        let bottom = src[y1 * sw + x0] * (1.0 - tx) + src[y1 * sw + x1] * tx;
+        v = top * (1.0 - ty) + bottom * ty;
+    }
+    dst[i] = dst[i] + share * v;
+}
+
+// The mixed copies (binding 2) as a miniature's colors: richer and a little
+// harder, by `q.a`.
+@compute @workgroup_size(16, 16)
+fn tilt_finish(@builtin(global_invocation_id) id: vec3<u32>) {
+    if (id.x >= p.w || id.y >= p.h) { return; }
+    let i = id.y * p.w + id.x;
+    let px = src[i].xyz / 255.0;
+    let luma = 0.3 * px.x + 0.59 * px.y + 0.11 * px.z;
+    let rich = vec3<f32>(luma) + (px - vec3<f32>(luma)) * (1.0 + 0.6 * q.a);
+    let hard = clamp((rich - vec3<f32>(0.5)) * (1.0 + 0.25 * q.a) + vec3<f32>(0.5), vec3<f32>(0.0), vec3<f32>(1.0));
+    let o = vec3<u32>(round(hard * 255.0));
+    packed[i] = o.x | (o.y << 8u) | (o.z << 16u) | (255u << 24u);
+}
+
 // The mean along a line, over what is there (clipped at the edges).
 @compute @workgroup_size(16, 16)
 fn box_pass(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -356,6 +641,18 @@ impl Compute {
             glow_screen: pipe("glow_screen"),
             kernel: pipe("kernel_pass"),
             boxes: pipe("box_pass"),
+            rl_start: pipe("rl_start"),
+            taps: pipe("taps_pass"),
+            kernel_lone: pipe("kernel_lone"),
+            rl_ratio: pipe("rl_ratio"),
+            rl_correct: pipe("rl_correct"),
+            rl_finish: pipe("rl_finish"),
+            halve: pipe("halve"),
+            radial: pipe("radial"),
+            shrink: pipe("shrink"),
+            kernel_packed: pipe("kernel_packed"),
+            tilt_mix: pipe("tilt_mix"),
+            tilt_finish: pipe("tilt_finish"),
         };
         let lut = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("color table"),
@@ -633,6 +930,311 @@ impl Compute {
                 (6, &out.buf),
                 (10, &q2),
             ],
+        );
+        self.queue.submit([enc.finish()]);
+        out
+    }
+
+    /// A buffer of these numbers for a shader to read.
+    fn numbers(&self, usage: wgpu::BufferUsages, v: &[f32]) -> wgpu::Buffer {
+        let bytes: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+        self.filled(usage, &bytes)
+    }
+
+    /// Deblur: the lightness deconvolved by the blur the settings name, in
+    /// the processor's own rounds (blur the guess, compare with the picture,
+    /// blur the ratios back, correct the guess), the colors following.
+    pub fn deblur(&self, src: &GpuImage, settings: &DeblurParams) -> GpuImage {
+        let (kernel, rounds, damp) = crate::ops::sharpen_tools::plan(settings);
+        let (w, h) = (src.w as u32, src.h as u32);
+        // One plane of numbers each: the guess and two to work in.
+        let plane = || {
+            self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("plane"),
+                size: (src.w * src.h * 4) as u64,
+                usage: wgpu::BufferUsages::STORAGE,
+                mapped_at_creation: false,
+            })
+        };
+        let (guess, a, b) = (plane(), plane(), plane());
+        // A Gaussian's two passes need one more when the ratios go back.
+        let third = matches!(kernel, Kernel::Gauss(_)).then(plane);
+        let p0 = self.params(w, h, 0, true);
+        let q = self.numbers(wgpu::BufferUsages::UNIFORM, &[damp, 0.0, 0.0, 0.0]);
+        // The kernel as the card reads it, and its uniforms: for a set of
+        // taps as it is and turned around, for a Gaussian (the same turned
+        // around) along the rows and down the columns.
+        let (taps, ways) = match &kernel {
+            Kernel::Taps(taps) => {
+                let flat: Vec<f32> = taps
+                    .iter()
+                    .flat_map(|&(x, y, wt)| [x as f32, y as f32, wt])
+                    .collect();
+                let n = taps.len() as i32;
+                (
+                    self.numbers(wgpu::BufferUsages::STORAGE, &flat),
+                    [self.params(w, h, n, false), self.params(w, h, n, true)],
+                )
+            }
+            Kernel::Gauss(k) => {
+                let r = (k.len() / 2) as i32;
+                (
+                    self.numbers(wgpu::BufferUsages::STORAGE, k),
+                    [self.params(w, h, r, true), self.params(w, h, r, false)],
+                )
+            }
+        };
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        self.pass(
+            &mut enc,
+            &self.pipes.rl_start,
+            (w, h),
+            &[(0, &p0), (4, &src.buf), (12, &guess)],
+        );
+        // `from` blurred by the kernel (turned around or not) into `to`,
+        // by way of `spare` for a Gaussian's two passes.
+        let blur = |enc: &mut wgpu::CommandEncoder,
+                    from: &wgpu::Buffer,
+                    to: &wgpu::Buffer,
+                    spare: &wgpu::Buffer,
+                    turned: bool| match &kernel {
+            Kernel::Taps(_) => self.pass(
+                enc,
+                &self.pipes.taps,
+                (w, h),
+                &[
+                    (0, &ways[turned as usize]),
+                    (1, &taps),
+                    (11, from),
+                    (12, to),
+                ],
+            ),
+            Kernel::Gauss(_) => {
+                self.pass(
+                    enc,
+                    &self.pipes.kernel_lone,
+                    (w, h),
+                    &[(0, &ways[0]), (1, &taps), (11, from), (12, spare)],
+                );
+                self.pass(
+                    enc,
+                    &self.pipes.kernel_lone,
+                    (w, h),
+                    &[(0, &ways[1]), (1, &taps), (11, spare), (12, to)],
+                );
+            }
+        };
+        for _ in 0..rounds {
+            blur(&mut enc, &guess, &a, &b, false);
+            self.pass(
+                &mut enc,
+                &self.pipes.rl_ratio,
+                (w, h),
+                &[(0, &p0), (4, &src.buf), (10, &q), (11, &a), (12, &b)],
+            );
+            // The ratios are in `b`; blurred back they are in `a` again.
+            blur(&mut enc, &b, &a, third.as_ref().unwrap_or(&guess), true);
+            self.pass(
+                &mut enc,
+                &self.pipes.rl_correct,
+                (w, h),
+                &[(0, &p0), (11, &a), (12, &guess)],
+            );
+        }
+        let out = self.empty(src.w, src.h);
+        self.pass(
+            &mut enc,
+            &self.pipes.rl_finish,
+            (w, h),
+            &[(0, &p0), (4, &src.buf), (6, &out.buf), (11, &guess)],
+        );
+        self.queue.submit([enc.finish()]);
+        out
+    }
+
+    /// Radial blur as the processor does it: the picture and its smaller
+    /// copies kept one after another in one buffer, each pixel averaged
+    /// along its smear from the copy its length asks for. `None` when the
+    /// copies do not fit in a buffer here.
+    pub fn radial_blur(&self, src: &GpuImage, settings: &RadialParams) -> Option<GpuImage> {
+        use crate::ops::blur_gallery::{COPIES, MOST_SAMPLES, Radial, pyramid_sizes, radial_plan};
+        let sizes = pyramid_sizes(src.w, src.h, COPIES);
+        let pixels: usize = sizes.iter().map(|(w, h)| w * h).sum();
+        if (pixels * 16) as u64 > self.max_bytes {
+            return None;
+        }
+        let (w, h) = (src.w as u32, src.h as u32);
+        let usage = wgpu::BufferUsages::STORAGE
+            | wgpu::BufferUsages::COPY_SRC
+            | wgpu::BufferUsages::COPY_DST;
+        let planes = |pixels: usize| {
+            self.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("copies"),
+                size: (pixels.max(1) * 16) as u64,
+                usage,
+                mapped_at_creation: false,
+            })
+        };
+        let all = planes(pixels);
+        let (hw, hh) = sizes.get(1).copied().unwrap_or((1, 1));
+        let half = planes(hw * hh);
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        let p0 = self.params(w, h, 0, true);
+        self.pass(
+            &mut enc,
+            &self.pipes.to_float,
+            (w, h),
+            &[(0, &p0), (3, &all), (4, &src.buf)],
+        );
+        // Each copy is made beside the others and then put after them.
+        let mut start = 0usize;
+        for pair in sizes.windows(2) {
+            let ((pw, ph), (nw, nh)) = (pair[0], pair[1]);
+            let from: Vec<f32> = [pw as u32, ph as u32, start as u32]
+                .iter()
+                .map(|v| f32::from_bits(*v))
+                .collect();
+            let from = self.numbers(wgpu::BufferUsages::STORAGE, &from);
+            let pn = self.params(nw as u32, nh as u32, 0, true);
+            self.pass(
+                &mut enc,
+                &self.pipes.halve,
+                (nw as u32, nh as u32),
+                &[(0, &pn), (1, &from), (2, &all), (3, &half)],
+            );
+            start += pw * ph;
+            enc.copy_buffer_to_buffer(&half, 0, &all, (start * 16) as u64, (nw * nh * 16) as u64);
+        }
+        let plan = radial_plan(settings, src.w, src.h);
+        let numbers = self.numbers(
+            wgpu::BufferUsages::STORAGE,
+            &[
+                plan.cx,
+                plan.cy,
+                plan.clear,
+                plan.side,
+                plan.strength,
+                (settings.method == Radial::Zoom) as u32 as f32,
+            ],
+        );
+        let p = self.raw_params(w, h, sizes.len() as u32, MOST_SAMPLES as u32);
+        let out = self.empty(src.w, src.h);
+        self.pass(
+            &mut enc,
+            &self.pipes.radial,
+            (w, h),
+            &[(0, &p), (1, &numbers), (2, &all), (4, &out.buf)],
+        );
+        self.queue.submit([enc.finish()]);
+        Some(out)
+    }
+
+    /// Tilt-shift as the processor does it: four copies of the picture at
+    /// growing blur (a wide blur on a smaller copy, scaled back up), each
+    /// pixel the mix of the two nearest its own blur, then the miniature's
+    /// richer colors.
+    pub fn tilt_shift(&self, src: &GpuImage, settings: &TiltParams) -> GpuImage {
+        use crate::ops::oil_paint::{blur_taps, reduction};
+        let plan = crate::ops::blur_gallery::tilt_plan(settings, src.w, src.h);
+        let (w, h) = (src.w as u32, src.h as u32);
+        let a = self.floats(src.w, src.h);
+        let b = self.floats(src.w, src.h);
+        let mixed = self.floats(src.w, src.h);
+        let mut numbers = vec![
+            plan.sin,
+            plan.cos,
+            plan.cx,
+            plan.cy,
+            plan.half,
+            plan.reach,
+            plan.sigma_max,
+        ];
+        numbers.extend(plan.levels);
+        let numbers = self.numbers(wgpu::BufferUsages::STORAGE, &numbers);
+        let mut enc = self.device.create_command_encoder(&Default::default());
+        for (level, &sigma) in plan.levels.iter().enumerate() {
+            let k = if level == 0 {
+                1
+            } else {
+                reduction(sigma, src.w, src.h)
+            };
+            // The copy at this blur: in `b` at full size, in `a` when it is
+            // a smaller one.
+            let copy = if level == 0 {
+                &a
+            } else if k == 1 {
+                let taps = blur_taps(sigma);
+                let r = (taps.len() / 2) as i32;
+                let taps = self.numbers(wgpu::BufferUsages::STORAGE, &taps);
+                let across = self.params(w, h, r, true);
+                let down = self.params(w, h, r, false);
+                self.pass(
+                    &mut enc,
+                    &self.pipes.kernel_packed,
+                    (w, h),
+                    &[(0, &across), (1, &taps), (3, &a), (4, &src.buf)],
+                );
+                self.pass(
+                    &mut enc,
+                    &self.pipes.kernel,
+                    (w, h),
+                    &[(0, &down), (1, &taps), (2, &a), (3, &b)],
+                );
+                &b
+            } else {
+                let (sw, sh) = (src.w.div_ceil(k) as u32, src.h.div_ceil(k) as u32);
+                let taps = blur_taps(sigma / k as f32);
+                let r = (taps.len() / 2) as i32;
+                let taps = self.numbers(wgpu::BufferUsages::STORAGE, &taps);
+                let whole = self.numbers(
+                    wgpu::BufferUsages::UNIFORM,
+                    &[src.w as f32, src.h as f32, 0.0, 0.0],
+                );
+                let small = self.params(sw, sh, k as i32, true);
+                self.pass(
+                    &mut enc,
+                    &self.pipes.shrink,
+                    (sw, sh),
+                    &[(0, &small), (3, &a), (4, &src.buf), (10, &whole)],
+                );
+                let across = self.params(sw, sh, r, true);
+                let down = self.params(sw, sh, r, false);
+                self.pass(
+                    &mut enc,
+                    &self.pipes.kernel,
+                    (sw, sh),
+                    &[(0, &across), (1, &taps), (2, &a), (3, &b)],
+                );
+                self.pass(
+                    &mut enc,
+                    &self.pipes.kernel,
+                    (sw, sh),
+                    &[(0, &down), (1, &taps), (2, &b), (3, &a)],
+                );
+                &a
+            };
+            let p = self.raw_params(w, h, level as u32, k as u32);
+            self.pass(
+                &mut enc,
+                &self.pipes.tilt_mix,
+                (w, h),
+                &[
+                    (0, &p),
+                    (1, &numbers),
+                    (2, copy),
+                    (3, &mixed),
+                    (4, &src.buf),
+                ],
+            );
+        }
+        let out = self.empty(src.w, src.h);
+        let p0 = self.params(w, h, 0, true);
+        let q = self.numbers(wgpu::BufferUsages::UNIFORM, &[plan.pop, 0.0, 0.0, 0.0]);
+        self.pass(
+            &mut enc,
+            &self.pipes.tilt_finish,
+            (w, h),
+            &[(0, &p0), (2, &mixed), (4, &out.buf), (10, &q)],
         );
         self.queue.submit([enc.finish()]);
         out
@@ -1193,6 +1795,126 @@ mod tests {
                 .unwrap();
             assert!(worst <= 1, "angle {angle}, distance {distance}: {worst}");
         }
+    }
+
+    /// How far two pictures are apart: the largest difference of a channel,
+    /// and the share of channels more than two levels apart.
+    fn apart(a: &Image, b: &Image) -> (i32, f64) {
+        let d: Vec<i32> =
+            a.px.iter()
+                .zip(&b.px)
+                .flat_map(|(a, b)| (0..3).map(move |k| (a[k] as i32 - b[k] as i32).abs()))
+                .collect();
+        (
+            *d.iter().max().unwrap(),
+            d.iter().filter(|v| **v > 2).count() as f64 / d.len() as f64,
+        )
+    }
+
+    /// The card's deblur agrees with the processor's: both kinds of blur,
+    /// several sizes, directions and strengths.
+    #[test]
+    fn the_cards_deblur_agrees_with_the_processors() {
+        use crate::ops::sharpen_tools::{Blur, DeblurParams, deblur};
+        let _serial = serial();
+        let Some(gpu) = Compute::headless() else {
+            eprintln!("no graphics card that computes: skipped");
+            return;
+        };
+        let img = photo(141, 97);
+        let on_card = gpu.upload(&img);
+        for (kind, size, angle, strength, noise) in [
+            (Blur::Motion, 8, 0, 40, 30),
+            (Blur::Motion, 15, 37, 100, 0),
+            (Blur::Motion, 1, 90, 1, 100),
+            (Blur::Gaussian, 8, 0, 40, 30),
+            (Blur::Gaussian, 3, 0, 100, 10),
+        ] {
+            let p = DeblurParams {
+                kind,
+                size,
+                angle,
+                strength,
+                noise,
+            };
+            let cpu = deblur(&img, img.rect(), &p);
+            let card = gpu.download(&gpu.deblur(&on_card, &p));
+            let (worst, _) = apart(&cpu, &card);
+            assert!(worst <= 2, "{p:?}: worst {worst}");
+        }
+        assert_eq!(gpu.trouble(), None);
+    }
+
+    /// The card's radial blur agrees with the processor's, spin and zoom,
+    /// weak and strong (a strong one samples the smaller copies), off
+    /// center, on a picture of odd size.
+    #[test]
+    fn the_cards_radial_blur_agrees_with_the_processors() {
+        use crate::ops::blur_gallery::{Radial, RadialParams, radial_blur};
+        let _serial = serial();
+        let Some(gpu) = Compute::headless() else {
+            eprintln!("no graphics card that computes: skipped");
+            return;
+        };
+        let img = photo(403, 291);
+        let on_card = gpu.upload(&img);
+        for (method, amount, center_x, center_y, clear) in [
+            (Radial::Spin, 30, 50, 50, 10),
+            (Radial::Zoom, 30, 50, 50, 10),
+            (Radial::Spin, 100, 20, 70, 0),
+            (Radial::Zoom, 100, 100, 0, 40),
+        ] {
+            let p = RadialParams {
+                method,
+                amount,
+                center_x,
+                center_y,
+                clear,
+            };
+            let cpu = radial_blur(&img, img.rect(), &p);
+            let card = gpu.download(&gpu.radial_blur(&on_card, &p).unwrap());
+            let (_, share) = apart(&cpu, &card);
+            assert!(share < 0.001, "{p:?}: {share} of the picture differs");
+        }
+        assert_eq!(gpu.trouble(), None);
+    }
+
+    /// The card's tilt-shift agrees with the processor's: weak blurs (made
+    /// at full size) and strong ones (made on smaller copies), at an angle.
+    #[test]
+    fn the_cards_tilt_shift_agrees_with_the_processors() {
+        use crate::ops::blur_gallery::{TiltParams, tilt_shift};
+        let _serial = serial();
+        let Some(gpu) = Compute::headless() else {
+            eprintln!("no graphics card that computes: skipped");
+            return;
+        };
+        let img = photo(203, 151);
+        let on_card = gpu.upload(&img);
+        for p in [
+            TiltParams::default(),
+            TiltParams {
+                angle: 35,
+                center_x: 30,
+                center_y: 70,
+                focus: 5,
+                transition: 15,
+                amount: 60,
+                pop: 100,
+            },
+            TiltParams {
+                angle: -90,
+                amount: 3,
+                pop: 0,
+                ..TiltParams::default()
+            },
+        ] {
+            let cpu = tilt_shift(&img, img.rect(), &p);
+            let card = gpu.download(&gpu.tilt_shift(&on_card, &p));
+            let (worst, _) = apart(&cpu, &card);
+            assert!(worst <= 2, "{p:?}: worst {worst}");
+        }
+        assert_eq!(gpu.trouble(), None);
     }
 
     /// The card's glow and halation agree with the processor's within a

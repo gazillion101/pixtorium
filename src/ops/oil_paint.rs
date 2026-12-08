@@ -61,6 +61,23 @@ pub(crate) fn each<T: Sync, U: Send>(items: &[T], f: impl Fn(&T) -> U + Sync + S
     items.iter().map(f).collect()
 }
 
+/// The taps of [`blurred`]'s Gaussian of `sigma`: out to two and a half
+/// sigma each way, adding up to one.
+pub(crate) fn blur_taps(sigma: f32) -> Vec<f32> {
+    let rad = (sigma * 2.5).ceil() as i64;
+    let k: Vec<f32> = (-rad..=rad)
+        .map(|i| (-(i * i) as f32 / (2.0 * sigma * sigma)).exp())
+        .collect();
+    let sum: f32 = k.iter().sum();
+    k.iter().map(|x| x / sum).collect()
+}
+
+/// How many times smaller the copy is that [`wide_blurred`] blurs for
+/// `sigma` (1: the picture itself).
+pub(crate) fn reduction(sigma: f32, w: usize, h: usize) -> usize {
+    ((sigma / 2.0) as usize).clamp(1, w.min(h).max(1))
+}
+
 /// `v` (w × h) blurred by a Gaussian of `sigma`, separably.
 ///
 /// Each pixel is the sum of its taps in order, first to last. The taps are
@@ -68,12 +85,8 @@ pub(crate) fn each<T: Sync, U: Send>(items: &[T], f: impl Fn(&T) -> U + Sync + S
 /// its term), which gives each pixel the same sum and lets the row be
 /// worked several pixels at once.
 pub(crate) fn blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
-    let rad = (sigma * 2.5).ceil() as i64;
-    let k: Vec<f32> = (-rad..=rad)
-        .map(|i| (-(i * i) as f32 / (2.0 * sigma * sigma)).exp())
-        .collect();
-    let sum: f32 = k.iter().sum();
-    let k: Vec<f32> = k.iter().map(|x| x / sum).collect();
+    let k = blur_taps(sigma);
+    let rad = (k.len() / 2) as i64;
     if w == 0 || h == 0 {
         return Vec::new();
     }
@@ -178,7 +191,7 @@ pub(crate) fn tensor(c: &[[f32; 3]], w: usize, h: usize) -> Tensor {
 /// `v` blurred by `sigma`; a wide blur runs on a copy reduced by about
 /// sigma / 2 and is scaled back up (bilinear), which looks the same.
 pub(crate) fn wide_blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
-    let k = ((sigma / 2.0) as usize).clamp(1, w.min(h).max(1));
+    let k = reduction(sigma, w, h);
     if k == 1 {
         return blurred(v, w, h, sigma);
     }
