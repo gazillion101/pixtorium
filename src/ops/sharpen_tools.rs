@@ -102,8 +102,59 @@ impl Kernel {
     }
 
     /// `v` blurred by the kernel (`adjoint`: by the kernel turned around,
-    /// which is what the corrections need), edges held.
+    /// which is what the corrections need), edges held. Each tap is added
+    /// to a whole row at once, in the taps' order, so every pixel's sum is
+    /// made in the same order as one pixel at a time would make it.
     fn apply(&self, v: &[f32], w: usize, h: usize, adjoint: bool) -> Vec<f32> {
+        let row = |y: i64| y.clamp(0, h as i64 - 1) as usize;
+        match self {
+            Kernel::Taps(taps) => {
+                let sign: i64 = if adjoint { 1 } else { -1 };
+                let reach = taps.iter().map(|t| t.0.unsigned_abs()).max().unwrap_or(0) as usize;
+                let (wide, across) = widened(v, w, h, reach);
+                rows(h, |y| {
+                    let mut acc = vec![-0.0f32; w];
+                    for &(dx, dy, wt) in taps {
+                        let from = row(y as i64 + sign * dy as i64) * across
+                            + (reach as i64 + sign * dx as i64) as usize;
+                        for (a, &p) in acc.iter_mut().zip(&wide[from..from + w]) {
+                            *a += wt * p;
+                        }
+                    }
+                    acc
+                })
+            }
+            Kernel::Gauss(k) => {
+                let r = k.len() / 2;
+                let (wide, across) = widened(v, w, h, r);
+                let level: Vec<f32> = rows(h, |y| {
+                    let mut acc = vec![-0.0f32; w];
+                    for (i, &ki) in k.iter().enumerate() {
+                        let from = y * across + i;
+                        for (a, &p) in acc.iter_mut().zip(&wide[from..from + w]) {
+                            *a += ki * p;
+                        }
+                    }
+                    acc
+                });
+                rows(h, |y| {
+                    let mut acc = vec![-0.0f32; w];
+                    for (i, &ki) in k.iter().enumerate() {
+                        let from = row(y as i64 + i as i64 - r as i64) * w;
+                        for (a, &p) in acc.iter_mut().zip(&level[from..from + w]) {
+                            *a += ki * p;
+                        }
+                    }
+                    acc
+                })
+            }
+        }
+    }
+
+    /// [`Kernel::apply`] worked out one pixel at a time, for the tests to
+    /// hold it to.
+    #[cfg(test)]
+    fn apply_plainly(&self, v: &[f32], w: usize, h: usize, adjoint: bool) -> Vec<f32> {
         let at = |x: i64, y: i64| {
             v[y.clamp(0, h as i64 - 1) as usize * w + x.clamp(0, w as i64 - 1) as usize]
         };
@@ -154,6 +205,20 @@ impl Kernel {
     }
 }
 
+/// `v` with each row's ends repeated `reach` times, and the width of a row
+/// of it: a tap `dx` to the side of column `x` is then at `reach + x + dx`
+/// with no test at the picture's sides.
+fn widened(v: &[f32], w: usize, h: usize, reach: usize) -> (Vec<f32>, usize) {
+    let across = w + 2 * reach;
+    let mut wide = Vec::with_capacity(across * h);
+    for line in v.chunks_exact(w).take(h) {
+        wide.extend(std::iter::repeat_n(line[0], reach));
+        wide.extend_from_slice(line);
+        wide.extend(std::iter::repeat_n(line[w - 1], reach));
+    }
+    (wide, across)
+}
+
 fn lightness(c: [f32; 3]) -> f32 {
     0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
 }
@@ -170,19 +235,27 @@ fn richardson_lucy(
     let mut guess = y.to_vec();
     for _ in 0..rounds {
         let blurred = kernel.apply(&guess, w, h, false);
-        let ratio: Vec<f32> = y
-            .iter()
-            .zip(&blurred)
-            .map(|(o, b)| (1.0 + (o / b.max(1e-3) - 1.0) * damp).clamp(0.5, 2.0))
-            .collect();
+        let ratio: Vec<f32> = rows(h, |r| {
+            let at = r * w..(r + 1) * w;
+            y[at.clone()]
+                .iter()
+                .zip(&blurred[at])
+                .map(|(o, b)| (1.0 + (o / b.max(1e-3) - 1.0) * damp).clamp(0.5, 2.0))
+                .collect()
+        });
         let correction = kernel.apply(&ratio, w, h, true);
-        for (g, c) in guess.iter_mut().zip(&correction) {
-            // Raised to a power, the corrections converge in fewer rounds.
-            // The power in double precision, rounded: the same on every
-            // system, where the single-precision one differs in its last bit
-            // and the rounds multiply that.
-            *g = (*g * (*c as f64).powf(1.6f32 as f64) as f32).clamp(0.0, 1.0);
-        }
+        // Raised to a power, the corrections converge in fewer rounds. The
+        // power in double precision, rounded: the same on every system,
+        // where the single-precision one differs in its last bit and the
+        // rounds multiply that.
+        guess = rows(h, |r| {
+            let at = r * w..(r + 1) * w;
+            guess[at.clone()]
+                .iter()
+                .zip(&correction[at])
+                .map(|(g, c)| (*g * (*c as f64).powf(1.6f32 as f64) as f32).clamp(0.0, 1.0))
+                .collect()
+        });
     }
     guess
 }
@@ -335,6 +408,36 @@ mod tests {
             .map(|(p, q)| (p[0] as f64 - q[0] as f64).powi(2))
             .sum::<f64>()
             / a.px.len() as f64
+    }
+
+    /// Each kernel, either way round, gives bit for bit what one pixel at
+    /// a time gives, on pictures narrower and shorter than its reach too.
+    #[test]
+    fn a_kernel_is_its_plain_sum_bit_for_bit() {
+        for (w, h) in [(53usize, 37usize), (3, 2), (1, 1), (2, 40)] {
+            let v: Vec<f32> = (0..w * h)
+                .map(|i| ((i * 2654435761) % 1009) as f32 / 1009.0)
+                .collect();
+            for kernel in [
+                Kernel::new(Blur::Motion, 9, 0),
+                Kernel::new(Blur::Motion, 14, 33),
+                Kernel::new(Blur::Motion, 6, -120),
+                Kernel::new(Blur::Motion, 1, 90),
+                Kernel::new(Blur::Gaussian, 1, 0),
+                Kernel::new(Blur::Gaussian, 7, 0),
+            ] {
+                for adjoint in [false, true] {
+                    let fast = kernel.apply(&v, w, h, adjoint);
+                    let plain = kernel.apply_plainly(&v, w, h, adjoint);
+                    assert!(
+                        fast.iter()
+                            .zip(&plain)
+                            .all(|(a, b)| a.to_bits() == b.to_bits()),
+                        "{w}x{h}, adjoint {adjoint}"
+                    );
+                }
+            }
+        }
     }
 
     /// A streak taken out of a picture is mostly put back.
