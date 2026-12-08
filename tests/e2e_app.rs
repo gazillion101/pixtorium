@@ -9384,6 +9384,57 @@ fn large_pictures_preview_quickly_then_in_full() {
 }
 
 #[test]
+fn a_slow_preview_waits_until_the_slider_is_let_go() {
+    // docs/requirements/usability.md UX-56.
+    for slow in [true, false] {
+        let mut r = start(&[("a.png", 120, 80)], "");
+        r.palette("Light");
+        r.settle();
+        let shown = |r: &mut Run| {
+            r.h.step();
+            std::thread::sleep(Duration::from_millis(5));
+            r.h.state().preview_pixel_for_test(60, 40)
+        };
+        let t = Instant::now();
+        let was = loop {
+            if let Some(px) = shown(&mut r) {
+                break px;
+            }
+            assert!(t.elapsed() < Duration::from_secs(60), "no preview");
+        };
+        r.h.state_mut()
+            .set_preview_took_for_test(if slow { 2.0 } else { 0.0 });
+        let slider =
+            r.h.get_by_role_and_label(egui::accesskit::Role::Slider, "Exposure")
+                .rect();
+        let (from, to) = (
+            slider.center(),
+            slider.right_center() - egui::vec2(4.0, 0.0),
+        );
+        r.h.hover_at(from);
+        r.h.run_steps(1);
+        r.h.drag_at(from);
+        r.h.run_steps(1);
+        r.h.hover_at(to);
+        // Dragged and held there: a slow preview is not made, a quick one is.
+        let t = Instant::now();
+        let mut during = was;
+        while t.elapsed() < Duration::from_millis(600) && during == was {
+            during = shown(&mut r).unwrap();
+        }
+        assert_eq!(r.h.state().preview_held_for_test(), slow);
+        assert_eq!(during == was, slow, "while dragging (slow: {slow})");
+        // Let go: the preview of where the slider stopped is made.
+        r.h.drop_at(to);
+        let t = Instant::now();
+        while shown(&mut r).unwrap() == was {
+            assert!(t.elapsed() < Duration::from_secs(60), "no preview after");
+        }
+        assert!(!r.h.state().preview_held_for_test());
+    }
+}
+
+#[test]
 fn emboss_from_the_menu_opens_its_panel() {
     // docs/requirements/usability.md UX-57.
     let mut r = start(&[("a.png", 64, 48)], "");

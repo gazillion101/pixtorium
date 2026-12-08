@@ -914,6 +914,22 @@ struct Preview {
     /// The preview is on the graphics card (UX-319): this is its texture;
     /// there is no `img`.
     native: Option<egui::TextureId>,
+    /// How long the last job took, seconds: a quick one (of a smaller
+    /// copy), and a full-size one; 0 before there was one (UX-56).
+    took: [f64; 2],
+    /// New settings are waiting for the pointer to be let go (UX-56).
+    held: bool,
+}
+
+/// UX-56: a preview that took longer than this (seconds) is not made again
+/// while a slider or a handle is being dragged, only when it is let go.
+const SLOW_PREVIEW: f64 = 0.3;
+
+/// UX-56: whether settings changed during a drag wait for its end: a
+/// preview that took `took` seconds last time would lag behind the drag
+/// and hold up the one wanted when it ends.
+fn waits_for_release(dragging: bool, took: f64) -> bool {
+    dragging && took > SLOW_PREVIEW
 }
 
 pub struct App {
@@ -5057,6 +5073,8 @@ impl App {
                     }
                     self.preview.proxy_of =
                         self.preview.computing_proxy.then_some((d.img.w, d.img.h));
+                    self.preview.took[!self.preview.computing_proxy as usize] =
+                        ctx.input(|i| i.time) - self.preview.started;
                     self.preview.img = Some(img);
                     self.preview.key = k;
                     self.preview.computing = None;
@@ -5103,9 +5121,20 @@ impl App {
             ctx.request_repaint_after(std::time::Duration::from_millis(50));
             return;
         }
+        // A slow preview is not made for settings on their way past: it
+        // waits until the slider or handle is let go (UX-56).
+        let proxy = exact && quick;
+        self.preview.held = exact
+            && self.preview.computing.is_none()
+            && waits_for_release(
+                ctx.input(|i| i.pointer.any_down()),
+                self.preview.took[!proxy as usize],
+            );
+        if self.preview.held {
+            return;
+        }
         if (exact || refine) && self.preview.computing.is_none() {
             let src = d.img.clone();
-            let proxy = exact && quick;
             self.preview.computing_proxy = proxy;
             // W-24: a catalog operation is a task, run away from the
             // page; the others still run here.
@@ -9852,6 +9881,19 @@ impl App {
     #[doc(hidden)]
     pub fn preview_is_quick_for_test(&self) -> bool {
         self.preview.proxy_of.is_some()
+    }
+
+    /// New settings are waiting for the pointer to be let go before their
+    /// preview is made, for tests.
+    #[doc(hidden)]
+    pub fn preview_held_for_test(&self) -> bool {
+        self.preview.held
+    }
+
+    /// Says the last previews took this long (seconds), for tests.
+    #[doc(hidden)]
+    pub fn set_preview_took_for_test(&mut self, secs: f64) {
+        self.preview.took = [secs; 2];
     }
 
     /// The size of the finished live preview, for tests.

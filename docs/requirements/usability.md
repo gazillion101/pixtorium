@@ -579,6 +579,17 @@ issues closed).
   for a new quick one. Apply always uses the full-size result. Filters
   with sizes in pixels, layered pictures and selections preview at full
   size only.
+  - A slow preview acts on release (owner, 2026-12-08: "make sure that the
+    parameter sliders act on release not on motion for them"): when the
+    last preview of the open panel took more than 0.3 seconds, settings
+    changed while the pointer is down (a slider or a handle on the canvas
+    being dragged) are not previewed on their way past; the preview is made
+    when the pointer is let go. What counts is the time the preview really
+    took here (the quick one of a smaller copy where that is what would be
+    made, the full-size one otherwise), so the same operation follows the
+    drag on a small picture or a fast computer and waits for release on a
+    large one. Typed values and keys are previewed at once, and so are
+    previews made on the graphics card (UX-319).
 
 - **UX-57 Settings mean a panel.** A menu item for an operation
   with settings ends in "…" and opens its panel with a preview; only
