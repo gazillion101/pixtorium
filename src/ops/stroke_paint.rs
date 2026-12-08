@@ -301,34 +301,62 @@ fn shape(r: f32, v: f32, jitter: f32, rng: &mut Rng) -> Shape {
     }
 }
 
-/// Paints the stroke along `pts` (a brush of radius `r`) in `color` with
-/// the shape `sh` (edges antialiased), and lays its thickness into
-/// `height`, over what was there.
-#[allow(clippy::too_many_arguments)]
-fn lay(
-    canvas: &mut [[f32; 3]],
-    height: &mut [f32],
-    w: usize,
-    h: usize,
-    pts: &[(f32, f32)],
-    r: f32,
-    color: [f32; 3],
-    sh: &Shape,
-) {
+/// How far from its path a stroke of the brush radius `r` can paint.
+fn reach_of(r: f32) -> f32 {
+    r * 1.3 + 2.0
+}
+
+/// A segment of a stroke's path: where it starts, its run, its length
+/// squared and plain, how far along the path it starts, and the pixels it
+/// can reach (x0, y0, x1, y1, the last two past the end).
+type Segment = (
+    (f32, f32),
+    f32,
+    f32,
+    f32,
+    f32,
+    f32,
+    usize,
+    usize,
+    usize,
+    usize,
+);
+
+/// Where a stroke can paint on a canvas.
+struct Outline {
+    /// x0, y0, x1, y1 (the last two past the end).
+    area: [usize; 4],
+    segments: Vec<Segment>,
+    /// The path's length (1 at least).
+    total: f32,
+    /// For each row of the area, the columns the stroke can reach (the
+    /// second past the end).
+    spans: Vec<(usize, usize)>,
+}
+
+impl Outline {
+    /// How many pixels the spans hold.
+    fn len(&self) -> usize {
+        self.spans.iter().map(|s| s.1 - s.0).sum()
+    }
+}
+
+/// Where a stroke along `pts` (a brush of radius `r`) can paint on a `w` ×
+/// `h` canvas; `None` when nowhere.
+fn outline(pts: &[(f32, f32)], r: f32, w: usize, h: usize) -> Option<Outline> {
     let (mut lo, mut hi) = ((f32::MAX, f32::MAX), (0.0f32, 0.0f32));
     for p in pts {
         lo = (lo.0.min(p.0), lo.1.min(p.1));
         hi = (hi.0.max(p.0), hi.1.max(p.1));
     }
-    let reach = r * 1.3 + 2.0;
+    let reach = reach_of(r);
     let x0 = (lo.0 - reach).floor().max(0.0) as usize;
     let y0 = (lo.1 - reach).floor().max(0.0) as usize;
     let x1 = ((hi.0 + reach).ceil() as usize).min(w);
     let y1 = ((hi.1 + reach).ceil() as usize).min(h);
     if x1 <= x0 || y1 <= y0 {
-        return;
+        return None;
     }
-    let bw = x1 - x0;
     // The path's segments, each with how far along the path it starts.
     let pairs: Vec<[(f32, f32); 2]> = if pts.len() == 1 {
         vec![[pts[0], pts[0]]]
@@ -336,6 +364,7 @@ fn lay(
         pts.windows(2).map(|s| [s[0], s[1]]).collect()
     };
     let mut segments = Vec::with_capacity(pairs.len());
+    let mut spans = vec![(x1, x0); y1 - y0];
     let mut along = 0.0f32;
     for [a, b] in pairs {
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
@@ -346,16 +375,49 @@ fn lay(
         let sx1 = ((a.0.max(b.0) + reach).ceil() as usize).min(x1);
         let sy1 = ((a.1.max(b.1) + reach).ceil() as usize).min(y1);
         segments.push((a, dx, dy, len2, len, along, sx0, sy0, sx1, sy1));
+        if sx0 < sx1 {
+            for span in &mut spans[sy0.min(y1) - y0..sy1.max(sy0.min(y1)) - y0] {
+                *span = (span.0.min(sx0), span.1.max(sx1));
+            }
+        }
         along += len;
     }
-    let total = along.max(1.0);
+    for span in &mut spans {
+        if span.0 >= span.1 {
+            *span = (x0, x0);
+        }
+    }
+    Some(Outline {
+        area: [x0, y0, x1, y1],
+        segments,
+        total: along.max(1.0),
+        spans,
+    })
+}
+
+/// Paints the stroke of the outline `o` (a brush of radius `r`) in `color`
+/// with the shape `sh` (edges antialiased), and lays its thickness into
+/// `height`, over what was there. `canvas` and `height` hold the outline's
+/// spans, one after another.
+fn lay(
+    canvas: &mut [[f32; 3]],
+    height: &mut [f32],
+    o: &Outline,
+    r: f32,
+    color: [f32; 3],
+    sh: &Shape,
+) {
+    let y0 = o.area[1];
+    let reach = reach_of(r);
+    let (segments, total) = (&o.segments, o.total);
     let nb = sh.bristles.len();
     // Each row on its own: for each pixel, its distance to the stroke's
     // path, how far along the path the nearest point is, and on which side
     // it lies; then the paint.
     let row = |py: usize, crow: &mut [[f32; 3]], hrow: &mut [f32]| {
-        let mut best = vec![(f32::MAX, 0.0f32, 1.0f32); bw];
-        for &(a, dx, dy, len2, len, start, sx0, sy0, sx1, sy1) in &segments {
+        let (x0, x1) = o.spans[py - y0];
+        let mut best = vec![(f32::MAX, 0.0f32, 1.0f32); x1 - x0];
+        for &(a, dx, dy, len2, len, start, sx0, sy0, sx1, sy1) in segments {
             if py < sy0 || py >= sy1 {
                 continue;
             }
@@ -412,7 +474,7 @@ fn lay(
                 continue;
             }
             let cover = lateral * lengthwise;
-            let px_canvas = &mut crow[px];
+            let px_canvas = &mut crow[px - x0];
             for k in 0..3 {
                 let c = (color[k] * sh.tone * (1.0 + b.tint) + sh.tilt[k]).clamp(0.0, 1.0);
                 px_canvas[k] += (c - px_canvas[k]) * cover;
@@ -420,15 +482,19 @@ fn lay(
             let t = thickness(u.abs(), s, total, r) * sh.paint * b.paint;
             // The paint's edge is a slope as wide as a fifth of the stroke.
             let slope = ((hw - l.abs() + 0.5) / (0.2 * hw + 1.0)).clamp(0.0, 1.0) * lengthwise;
-            hrow[px] += (t - hrow[px]) * slope;
+            hrow[px - x0] += (t - hrow[px - x0]) * slope;
         }
     };
-    let mut lines: Vec<(&mut [[f32; 3]], &mut [f32])> = canvas[y0 * w..y1 * w]
-        .chunks_mut(w)
-        .zip(height[y0 * w..y1 * w].chunks_mut(w))
-        .collect();
+    let mut lines: Vec<(&mut [[f32; 3]], &mut [f32])> = Vec::with_capacity(o.spans.len());
+    let (mut c, mut t) = (canvas, height);
+    for span in &o.spans {
+        let (c0, c1) = c.split_at_mut(span.1 - span.0);
+        let (t0, t1) = t.split_at_mut(span.1 - span.0);
+        lines.push((c0, t0));
+        (c, t) = (c1, t1);
+    }
     // A broad stroke's rows are shared out; a small one is not worth it.
-    if bw * (y1 - y0) >= 16_384 {
+    if o.len() >= 16_384 {
         crate::ops::develop::color::par_each_heavy(&mut lines, |j, (c, hgt)| row(y0 + j, c, hgt));
     } else {
         for (j, (c, hgt)) in lines.iter_mut().enumerate() {
@@ -437,8 +503,36 @@ fn lay(
     }
 }
 
+/// One stroke before it is painted: where it starts and what was drawn at
+/// random for it.
+struct Plan {
+    at: (usize, usize),
+    sh: Shape,
+    steps: usize,
+    waver: f32,
+}
+
+/// A painted part of the canvas and of the paint's thickness.
+struct Patch {
+    outline: Outline,
+    canvas: Vec<[f32; 3]>,
+    height: Vec<f32>,
+}
+
+/// How many strokes are planned at a time, and the most painted side by
+/// side.
+const AT_ONCE: usize = 16_384;
+const TOGETHER: usize = 2_048;
+
 /// Paints `roi` of `src` with strokes; pixels outside `roi` are unchanged.
 pub fn stroke_paint(src: &Image, roi: Rect, p: &Params) -> Image {
+    stroke_paint_by(src, roi, p, TOGETHER)
+}
+
+/// [`stroke_paint`] with at most `together` strokes painted side by side
+/// (1: one after another). The picture is the same for any number: two
+/// strokes that may touch are always painted in their order.
+fn stroke_paint_by(src: &Image, roi: Rect, p: &Params, together: usize) -> Image {
     let mut out = src.clone();
     let Some((roi, w, h, c, _)) = prepared(src, roi, 0, 25.0) else {
         return out;
@@ -492,39 +586,136 @@ pub fn stroke_paint(src: &Image, roi: Rect, p: &Params) -> Image {
             starts.swap(i, rng.next() as usize % (i + 1));
         }
         let step = (r * 0.5).max(1.0);
-        for (x, y) in starts {
-            // This stroke's own shape, length and color.
-            let sh = shape(r, variation, jitter, &mut rng);
-            let steps =
-                ((p.length.max(1) as f32 * (1.0 - 0.6 * variation * rng.unit())) as usize).max(2);
-            let color = reference[y * w + x];
-            let from = (x as f32 + 0.5, y as f32 + 0.5);
-            let waver = 0.3 * variation * rng.unit();
-            let mut back = trace(
-                &field, &canvas, color, from, -1.0, steps, step, bend, waver, sh.seed,
-            );
-            let ahead = trace(
-                &field,
-                &canvas,
-                color,
-                from,
-                1.0,
-                steps,
-                step,
-                bend,
-                waver,
-                sh.seed ^ 0x5555,
-            );
-            back.reverse();
-            back.push(from);
-            back.extend(ahead);
-            // A stroke much shorter than it is wide is a fleck or a blob,
-            // not a brush stroke: only the broadest layer keeps those.
-            let need = (4.0 * r).min(0.75 * p.length.max(1) as f32 * r);
-            if layer > 0 && (back.len() as f32 - 1.0) * step < need {
-                continue;
+        // Each stroke's own shape, length and waver, drawn in the strokes'
+        // order; then the strokes are painted, those that cannot touch
+        // each other side by side.
+        for some in starts.chunks(AT_ONCE) {
+            let plans: Vec<Plan> = some
+                .iter()
+                .map(|&(x, y)| {
+                    let sh = shape(r, variation, jitter, &mut rng);
+                    let steps = ((p.length.max(1) as f32 * (1.0 - 0.6 * variation * rng.unit()))
+                        as usize)
+                        .max(2);
+                    let waver = 0.3 * variation * rng.unit();
+                    Plan {
+                        at: (x, y),
+                        sh,
+                        steps,
+                        waver,
+                    }
+                })
+                .collect();
+            let one = |plan: &Plan, canvas: &[[f32; 3]], height: &[f32]| -> Option<Patch> {
+                let (x, y) = plan.at;
+                let color = reference[y * w + x];
+                let from = (x as f32 + 0.5, y as f32 + 0.5);
+                let mut back = trace(
+                    &field,
+                    canvas,
+                    color,
+                    from,
+                    -1.0,
+                    plan.steps,
+                    step,
+                    bend,
+                    plan.waver,
+                    plan.sh.seed,
+                );
+                let ahead = trace(
+                    &field,
+                    canvas,
+                    color,
+                    from,
+                    1.0,
+                    plan.steps,
+                    step,
+                    bend,
+                    plan.waver,
+                    plan.sh.seed ^ 0x5555,
+                );
+                back.reverse();
+                back.push(from);
+                back.extend(ahead);
+                // A stroke much shorter than it is wide is a fleck or a
+                // blob, not a brush stroke: only the broadest layer keeps
+                // those.
+                let need = (4.0 * r).min(0.75 * p.length.max(1) as f32 * r);
+                if layer > 0 && (back.len() as f32 - 1.0) * step < need {
+                    return None;
+                }
+                let outline = outline(&back, r, w, h)?;
+                let (y0, n) = (outline.area[1], outline.len());
+                let (mut pc, mut ph) = (Vec::with_capacity(n), Vec::with_capacity(n));
+                for (j, span) in outline.spans.iter().enumerate() {
+                    let at = (y0 + j) * w;
+                    pc.extend_from_slice(&canvas[at + span.0..at + span.1]);
+                    ph.extend_from_slice(&height[at + span.0..at + span.1]);
+                }
+                lay(&mut pc, &mut ph, &outline, r, color, &plan.sh);
+                let patch = Patch {
+                    outline,
+                    canvas: pc,
+                    height: ph,
+                };
+                Some(patch)
+            };
+            // How far from its start a stroke reads or paints: its longest
+            // path and its breadth.
+            let span = |plan: &Plan| plan.steps as f32 * step + reach_of(r) + 2.0;
+            let tile = ((2.0 * span(&plans[0])) as usize / 3).max(8);
+            let (tw, th) = (w.div_ceil(tile), h.div_ceil(tile));
+            let mut taken = vec![0u32; tw * th];
+            let mut round = 0u32;
+            let mut waiting: Vec<usize> = (0..plans.len()).collect();
+            while !waiting.is_empty() {
+                round += 1;
+                // A stroke goes in this round unless an earlier one still
+                // to paint may touch where it reads or paints; then it
+                // waits, and so does every later one that may touch it.
+                let (mut now, mut later) = (Vec::new(), Vec::new());
+                let mut seen = 0;
+                for &i in &waiting {
+                    if now.len() >= together {
+                        break;
+                    }
+                    seen += 1;
+                    let (x, y) = (plans[i].at.0 as f32, plans[i].at.1 as f32);
+                    let d = span(&plans[i]);
+                    let tx0 = ((x - d).max(0.0) as usize) / tile;
+                    let ty0 = ((y - d).max(0.0) as usize) / tile;
+                    let tx1 = (((x + d + 1.0) as usize) / tile).min(tw - 1);
+                    let ty1 = (((y + d + 1.0) as usize) / tile).min(th - 1);
+                    let mut free = true;
+                    for ty in ty0..=ty1 {
+                        for t in &mut taken[ty * tw + tx0..=ty * tw + tx1] {
+                            free &= *t != round;
+                            *t = round;
+                        }
+                    }
+                    if free {
+                        now.push(i);
+                    } else {
+                        later.push(i);
+                    }
+                }
+                later.extend_from_slice(&waiting[seen..]);
+                let patches: Vec<Option<Patch>> = if now.len() == 1 {
+                    vec![one(&plans[now[0]], &canvas, &height)]
+                } else {
+                    crate::ops::oil_paint::each(&now, |&i| one(&plans[i], &canvas, &height))
+                };
+                for patch in patches.into_iter().flatten() {
+                    let (y0, mut from) = (patch.outline.area[1], 0);
+                    for (j, span) in patch.outline.spans.iter().enumerate() {
+                        let (at, n) = ((y0 + j) * w + span.0, span.1 - span.0);
+                        canvas[at..at + n].copy_from_slice(&patch.canvas[from..from + n]);
+                        height[at..at + n].copy_from_slice(&patch.height[from..from + n]);
+                        from += n;
+                    }
+                }
+                waiting = later;
             }
-            lay(&mut canvas, &mut height, w, h, &back, r, color, &sh);
         }
     }
     // Paint is not a cliff: its edges are rounded a little.
@@ -598,6 +789,33 @@ mod tests {
             },
         );
         assert_ne!(a, c);
+    }
+
+    /// Painting strokes side by side gives the picture that painting them
+    /// one after another does.
+    #[test]
+    fn strokes_side_by_side_paint_the_same_picture() {
+        let img = picture(300, 220, |x, y| {
+            let v = ((x * 7) ^ (y * 13)) as u8;
+            [
+                v,
+                (x + y) as u8,
+                if (x / 40 + y / 30) % 2 == 0 { 220 } else { 30 },
+            ]
+        });
+        for p in [
+            Params::default(),
+            Params {
+                largest: 12,
+                length: 3,
+                seed: 9,
+                ..Params::default()
+            },
+        ] {
+            let one = stroke_paint_by(&img, img.rect(), &p, 1);
+            assert_eq!(one, stroke_paint_by(&img, img.rect(), &p, 2_048), "{p:?}");
+            assert_eq!(one, stroke_paint_by(&img, img.rect(), &p, 3), "{p:?}");
+        }
     }
 
     /// Pixels outside the area are not touched.
@@ -808,7 +1026,19 @@ mod tests {
             b.dry = 2.0;
         }
         let pts: Vec<(f32, f32)> = (0..=60).map(|i| (20.0 + i as f32, 20.0)).collect();
-        lay(&mut canvas, &mut height, w, h, &pts, 8.0, [1.0; 3], &sh);
+        // Laid on its spans, then put back on the canvas.
+        let o = outline(&pts, 8.0, w, h).unwrap();
+        let mut packed = vec![[0.0f32; 3]; o.len()];
+        let mut thick = vec![0.0f32; o.len()];
+        lay(&mut packed, &mut thick, &o, 8.0, [1.0; 3], &sh);
+        let mut from = 0;
+        for (j, span) in o.spans.iter().enumerate() {
+            let n = span.1 - span.0;
+            let at = (o.area[1] + j) * w + span.0;
+            canvas[at..at + n].copy_from_slice(&packed[from..from + n]);
+            height[at..at + n].copy_from_slice(&thick[from..from + n]);
+            from += n;
+        }
         let width_at = |x: usize| (0..h).filter(|&y| canvas[y * w + x][0] > 0.5).count();
         assert!(
             width_at(30) > width_at(78) + 3,

@@ -50,8 +50,64 @@ pub(crate) fn rows<T: Send>(h: usize, f: impl Fn(usize) -> Vec<T> + Sync + Send)
     v.into_iter().flatten().collect()
 }
 
+/// `f` of every item, in the items' order, in parallel off the web.
+pub(crate) fn each<T: Sync, U: Send>(items: &[T], f: impl Fn(&T) -> U + Sync + Send) -> Vec<U> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use rayon::prelude::*;
+        items.par_iter().map(f).collect()
+    }
+    #[cfg(target_arch = "wasm32")]
+    items.iter().map(f).collect()
+}
+
 /// `v` (w × h) blurred by a Gaussian of `sigma`, separably.
+///
+/// Each pixel is the sum of its taps in order, first to last. The taps are
+/// taken a whole row at a time (tap by tap, every pixel of the row gaining
+/// its term), which gives each pixel the same sum and lets the row be
+/// worked several pixels at once.
 pub(crate) fn blurred(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
+    let rad = (sigma * 2.5).ceil() as i64;
+    let k: Vec<f32> = (-rad..=rad)
+        .map(|i| (-(i * i) as f32 / (2.0 * sigma * sigma)).exp())
+        .collect();
+    let sum: f32 = k.iter().sum();
+    let k: Vec<f32> = k.iter().map(|x| x / sum).collect();
+    if w == 0 || h == 0 {
+        return Vec::new();
+    }
+    let r = rad as usize;
+    let across = rows(h, |y| {
+        // The row with its ends repeated, so no tap needs clamping.
+        let row = &v[y * w..(y + 1) * w];
+        let mut wide = Vec::with_capacity(w + 2 * r);
+        wide.extend(std::iter::repeat_n(row[0], r));
+        wide.extend_from_slice(row);
+        wide.extend(std::iter::repeat_n(row[w - 1], r));
+        let mut acc = vec![-0.0f32; w];
+        for (i, &ki) in k.iter().enumerate() {
+            for (a, &p) in acc.iter_mut().zip(&wide[i..i + w]) {
+                *a += ki * p;
+            }
+        }
+        acc
+    });
+    rows(h, |y| {
+        let mut acc = vec![-0.0f32; w];
+        for (i, &ki) in k.iter().enumerate() {
+            let yy = (y as i64 + i as i64 - rad).clamp(0, h as i64 - 1) as usize;
+            for (a, &p) in acc.iter_mut().zip(&across[yy * w..(yy + 1) * w]) {
+                *a += ki * p;
+            }
+        }
+        acc
+    })
+}
+
+/// The blur as its definition: each pixel's taps summed one by one.
+#[cfg(test)]
+fn blurred_plainly(v: &[f32], w: usize, h: usize, sigma: f32) -> Vec<f32> {
     let rad = (sigma * 2.5).ceil() as i64;
     let k: Vec<f32> = (-rad..=rad)
         .map(|i| (-(i * i) as f32 / (2.0 * sigma * sigma)).exp())
@@ -1014,5 +1070,21 @@ mod tests {
                 .sum::<i32>()
         };
         assert!(rough(100) < rough(0), "{} vs {}", rough(100), rough(0));
+    }
+
+    /// The blur worked a row at a time gives each pixel exactly the sum of
+    /// its taps in order, at every size and width of blur.
+    #[test]
+    fn the_blur_is_its_plain_sum_bit_for_bit() {
+        for (w, h, sigma) in [(1, 1, 3.0), (7, 3, 0.5), (40, 31, 2.3), (33, 50, 20.0)] {
+            let v: Vec<f32> = (0..w * h)
+                .map(|i| ((i * 2654435761usize) % 1000) as f32 / 999.0)
+                .collect();
+            let (a, b) = (blurred(&v, w, h, sigma), blurred_plainly(&v, w, h, sigma));
+            assert_eq!(a.len(), b.len());
+            for (i, (x, y)) in a.iter().zip(&b).enumerate() {
+                assert_eq!(x.to_bits(), y.to_bits(), "{w}x{h} sigma {sigma} at {i}");
+            }
+        }
     }
 }
