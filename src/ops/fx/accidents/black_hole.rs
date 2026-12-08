@@ -90,11 +90,11 @@ pub fn black_hole(src: &Image, roi: Rect, p: &Params) -> Image {
             let beta = d - te * te / d;
             // Dragged round: more near the hole, fading as 1/d².
             let turn = swirl * 3.0 * (rs / d).powi(2);
-            let a = dy.atan2(dx) + turn;
-            let (sx, sy) = (cx + beta * a.cos(), cy + beta * a.sin());
+            let a = libm::atan2f(dy, dx) + turn;
+            let (sx, sy) = (cx + beta * libm::cosf(a), cy + beta * libm::sinf(a));
             let c = sample(&area, sx, sy);
             // The ring of light just outside the horizon, warm.
-            let ring = glow * 0.9 * (-((d - rs * 1.3) / (rs * 0.28)).powi(2)).exp();
+            let ring = glow * 0.9 * libm::expf(-((d - rs * 1.3) / (rs * 0.28)).powi(2));
             let warm = [255.0, 200.0, 140.0];
             let px: [u8; 3] = std::array::from_fn(|k| {
                 let v = c[k] * dark * (1.0 - 0.5 * ring) + warm[k] * ring;

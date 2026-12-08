@@ -128,12 +128,12 @@ fn run(
         let bend = 0.6 / ring_r.max(1.0)
             * fbm(
                 along * 3.0,
-                angle.cos() * 2.0 + angle.sin(),
+                libm::cosf(angle) * 2.0 + libm::sinf(angle),
                 3,
                 noise_seed ^ 0x55,
             );
         let a = angle + bend;
-        let (c, s) = (a.cos() * ring_r, a.sin() * ring_r);
+        let (c, s) = (libm::cosf(a) * ring_r, libm::sinf(a) * ring_r);
         let octaves = if rough { 5 } else { 3 };
         let (mut v, mut amp, mut f, mut norm) = (0.0f32, 1.0f32, 1.0f32, 0.0f32);
         for o in 0..octaves {
@@ -176,7 +176,7 @@ fn run(
                 let (mut sx, mut sy) = (0, 0);
                 if t != 0 || dx != 0 {
                     let dist = ((t * t + dx * dx) as f64).sqrt() as i64;
-                    let off = Some(reach((dy as f32).atan2(dx as f32), dist as f32));
+                    let off = Some(reach(libm::atan2f(dy as f32, dx as f32), dist as f32));
                     match off {
                         None => {
                             sx = dx;

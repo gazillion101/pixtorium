@@ -110,6 +110,8 @@ gpu-directml = ["ort/directml"]
 gpu-coreml = ["ort/coreml"]
 
 [dependencies]
+# The same arctangent, sine, cosine and exponential on every system.
+libm = "0.2.16"
 visioncortex = "0.8.10"
 ab_glyph = "0.2.32"
 # UX-236: Triangulate's Delaunay triangulation (pure Rust, also on the web).

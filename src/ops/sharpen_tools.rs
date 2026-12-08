@@ -178,7 +178,10 @@ fn richardson_lucy(
         let correction = kernel.apply(&ratio, w, h, true);
         for (g, c) in guess.iter_mut().zip(&correction) {
             // Raised to a power, the corrections converge in fewer rounds.
-            *g = (*g * c.powf(1.6)).clamp(0.0, 1.0);
+            // The power in double precision, rounded: the same on every
+            // system, where the single-precision one differs in its last bit
+            // and the rounds multiply that.
+            *g = (*g * (*c as f64).powf(1.6f32 as f64) as f32).clamp(0.0, 1.0);
         }
     }
     guess
