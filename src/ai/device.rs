@@ -130,7 +130,12 @@ static PROBLEM: Mutex<Option<Status>> = Mutex::new(None);
 pub fn status() -> Status {
     match active() {
         Some(p) => Status::Card(p),
-        None if wanted() && offered() => problem().unwrap_or(Status::CardFailed),
+        // The card failed only where a model was tried on it and could
+        // not start: a model that is not given to the card (OM-35), or
+        // none loaded yet, is no failure.
+        None if wanted() && offered() => problem()
+            .or_else(|| last_failure().map(|_| Status::CardFailed))
+            .unwrap_or(Status::Processor),
         None => Status::Processor,
     }
 }
@@ -196,6 +201,10 @@ pub fn init_runtime() -> Result<bool, String> {
     })
     .clone()
 }
+
+/// OM-35: where the models CoreML compiled are kept, in the models folder.
+#[cfg(coreml)]
+const COREML_FOLDER: &str = "coreml";
 
 /// OM-35: the models CoreML is given, each with the sizes its graph leaves
 /// open, set to those of the tiles it is always fed. CoreML takes a whole
@@ -277,7 +286,7 @@ fn on_card(p: Provider, path: &std::path::Path) -> Result<Session, String> {
             let mut ep = ort::ep::CoreML::default()
                 .with_model_format(ort::ep::coreml::ModelFormat::MLProgram)
                 .with_static_input_shapes(true);
-            if let Some(dir) = super::path("coreml") {
+            if let Some(dir) = super::path(COREML_FOLDER) {
                 ep = ep.with_model_cache_dir(dir.display());
             }
             if !ep.is_available().unwrap_or(false) {
@@ -364,7 +373,13 @@ mod tests {
         set_problem(Some(Status::NoPack));
         assert_eq!(status(), Status::NoPack);
         set_problem(None);
+        // Asked for, and nothing tried on it yet (or a model the card is
+        // not given): the processor, with no failure said.
+        *FAILED.lock().unwrap() = None;
+        assert_eq!(status(), Status::Processor);
+        *FAILED.lock().unwrap() = Some("CoreML is not available".into());
         assert_eq!(status(), Status::CardFailed);
+        *FAILED.lock().unwrap() = None;
         WANTED.store(false, Ordering::Relaxed);
         pretend_offered(false);
     }
