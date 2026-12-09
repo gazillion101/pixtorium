@@ -4488,3 +4488,20 @@ issues closed).
   window, so the effect looked as if it did nothing. The filters with a
   window (Smoothing, Spot removing, Minimum, Maximum, Clean background)
   still open with 3.
+
+- **UX-422 An operation from a menu is for the picture, whatever the tool
+  (owner, 2026-12-09: "use for brush must be clicked otherwise it is
+  globally applied").** With a painting tool chosen, an operation opened
+  from a menu, the search or the Gallery opens as with any other tool: with
+  its preview and Apply, which applies it to the picture or the selection;
+  one with nothing to set runs at once. Beside Apply and Cancel the panel
+  has "Use for brush" for an operation that can paint: pressing it makes
+  the operation the brush's effect and closes the panel, nothing applied.
+  An operation chosen in the brush's own selector (Any operation…,
+  Settings…; B-3, B-5) is for the brush as before: the one button reads
+  "Use for brush" and there is no preview (UX-377). This replaces B-6 and
+  the first sentence of C-6: before, any paintable operation chosen while
+  the Brush tool was active only set the brush's effect, with no way to
+  apply it, so the picture did not change. Tested in
+  `any_operation_can_be_the_brush_effect` and
+  `any_operation_lists_only_what_can_paint`.

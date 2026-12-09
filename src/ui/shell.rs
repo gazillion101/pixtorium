@@ -1784,6 +1784,8 @@ impl App {
             });
         }
         ui.separator();
+        let offer_brush = std::mem::take(&mut self.offer_brush);
+        let mut brush_pressed = false;
         let mut apply_and_cancel = |ui: &mut egui::Ui| {
             let primary =
                 egui::Button::new(RichText::new(apply_label).strong().color(Color32::WHITE))
@@ -1805,6 +1807,16 @@ impl App {
             if ui.button(tr("Cancel")).clicked() {
                 result = Some(false);
             }
+            // UX-422: with a painting tool, the operation can become the
+            // brush's effect instead of being applied to the picture.
+            if offer_brush
+                && ui
+                    .button(tr("Use for brush"))
+                    .on_hover_text(tr("Sets the brush's effect"))
+                    .clicked()
+            {
+                brush_pressed = true;
+            }
         };
         // UX-265: when the three buttons do not fit in one row (a longer
         // language), they wrap, Apply first, so it stays in view.
@@ -1812,7 +1824,12 @@ impl App {
         let need = widgets::text_width(ui, tr("Reset"))
             + widgets::text_width(ui, tr("Cancel"))
             + widgets::text_width(ui, apply_label) * 1.1
-            + 3.0 * pad;
+            + 3.0 * pad
+            + if offer_brush {
+                widgets::text_width(ui, tr("Use for brush")) + pad
+            } else {
+                0.0
+            };
         let one_row = need <= ui.available_width();
         if one_row {
             ui.horizontal(|ui| {
@@ -1842,6 +1859,7 @@ impl App {
                 }
             });
         }
+        self.brush_pressed = brush_pressed;
         (reset, result)
     }
 
@@ -1951,8 +1969,10 @@ impl App {
                         .collect(),
                     use_open: None,
                 };
-                let brush = self.tools.tool.paints() && cmd.paintable();
+                let paints = self.tools.tool.paints() && cmd.paintable();
+                let mut brush = paints && self.for_brush();
                 self.panel_for_brush = brush;
+                self.offer_brush = paints && !brush;
                 let previewing = (apply::has_preview(cmd)
                     || apply::geometry_preview(cmd, self.selection().is_some()))
                     && !brush;
@@ -1981,6 +2001,10 @@ impl App {
                     tr("Apply")
                 };
                 let (reset, mut result) = self.panel_footer(ui, previewing, true, label);
+                if self.take_brush_pressed() {
+                    brush = true;
+                    result = Some(true);
+                }
                 if reset {
                     apply::reset(cmd, &mut params, img_size);
                 }
@@ -2004,7 +2028,7 @@ impl App {
                             .current
                             .is_some()
                             && !brush;
-                        self.next_mix = if previewing {
+                        self.next_mix = if previewing && !brush {
                             self.panel.mix
                         } else {
                             Mix::default()
@@ -2225,8 +2249,9 @@ impl App {
                     ));
                     ui.label(RichText::new(note).weak());
                 }
-                let brush = self.brushable(op, &params);
+                let mut brush = self.brushable(op, &params);
                 self.panel_for_brush = brush;
+                self.offer_brush = !brush && self.can_paint(op, &params);
                 if brush {
                     ui.label(RichText::new(tr("Sets the brush's effect")).weak());
                 }
@@ -2236,6 +2261,10 @@ impl App {
                     tr("Apply")
                 };
                 let (reset, mut result) = self.panel_footer(ui, previewing, runnable, label);
+                if self.take_brush_pressed() {
+                    brush = true;
+                    result = Some(true);
+                }
                 // UX-259: its model has just been downloaded.
                 if std::mem::take(&mut self.apply_now) && runnable && !brush {
                     result = Some(true);
@@ -2683,9 +2712,12 @@ impl App {
         if run.is_some() {
             close = true;
         }
+        let p_brush = p.brush;
         if !close {
             self.palette = Some(p);
         }
+        // UX-422: what the brush's own search chose is for the brush.
+        self.brush_next = p_brush && run.is_some();
         match run {
             Some(Entry::Cmd(_, cmd, _)) => self.invoke(cmd, ctx),
             Some(Entry::Variant(op, v)) => {

@@ -1100,6 +1100,17 @@ pub struct App {
     /// The open panel's button reads "Use for brush" (the Brush tool is
     /// active and the operation can paint): the preview banner says so.
     panel_for_brush: bool,
+    /// UX-422: the operation was chosen in the brush's own selector (Any
+    /// operation…, Settings…), so it is for the brush; one chosen in a
+    /// menu or the search is for the picture, whatever the tool.
+    brush_asked: bool,
+    /// The search open from the brush's selector has run its choice: the
+    /// operation opening now is for the brush.
+    brush_next: bool,
+    /// UX-422: the panel offers "Use for brush" beside Apply, and it was
+    /// pressed.
+    pub(super) offer_brush: bool,
+    pub(super) brush_pressed: bool,
     /// The open images kept for the next session.
     session: session_ui::Keeper,
     /// The Move tool's outline: (doc, version, layer) and its bounds.
@@ -1736,6 +1747,10 @@ impl App {
             looks: looks_ui::Looks::default(),
             settings_warned: false,
             panel_for_brush: false,
+            brush_asked: false,
+            brush_next: false,
+            offer_brush: false,
+            brush_pressed: false,
             session: session_ui::Keeper::start(),
             move_bounds_cache: None,
             transform: None,
@@ -3036,6 +3051,7 @@ impl App {
     }
 
     fn open_op_dialog(&mut self, cmd: Cmd) {
+        self.brush_asked = std::mem::take(&mut self.brush_next);
         let mut params = self.params.clone();
         params.color = self.tools.color;
         apply::prepare(cmd, &mut params, self.docs.get(self.active).map(|d| &d.img));
@@ -3063,7 +3079,7 @@ impl App {
             self.record_classic(cmd, &params, self.next_mix);
         }
         self.params = params.clone();
-        if self.tools.tool.paints() && cmd.paintable() {
+        if self.for_brush() && cmd.paintable() {
             self.brush_effect = Pending { cmd, params };
             self.brush_op = None;
             self.effect_gen += 1;
@@ -4936,7 +4952,7 @@ impl App {
                 d.hide_live(None);
             }
         }
-        let brush = self.tools.tool.paints();
+        let brush = self.for_brush();
         let selected = self.selection().is_some();
         let key = match &self.dialog {
             Some(Dialog::Op(cmd, params))
@@ -5332,9 +5348,33 @@ impl App {
         op: &Operation,
         params: &serde_json::Map<String, serde_json::Value>,
     ) -> bool {
+        self.for_brush() && self.can_paint(op, params)
+    }
+
+    /// The operation can be the brush's effect, and a painting tool is
+    /// chosen.
+    pub(super) fn can_paint(
+        &self,
+        op: &Operation,
+        params: &serde_json::Map<String, serde_json::Value>,
+    ) -> bool {
         self.tools.tool.paints()
             && catalog_ui::paints(op)
             && catalog::image_refs(op, params).is_empty()
+    }
+
+    /// UX-422: what is opening or open is for the brush: a painting tool
+    /// is chosen and the operation came from its own selector.
+    pub(super) fn for_brush(&self) -> bool {
+        self.brush_asked && self.tools.tool.paints()
+    }
+
+    /// UX-422: "Use for brush" was pressed in a panel opened for the
+    /// picture: from here it is the brush's.
+    pub(super) fn take_brush_pressed(&mut self) -> bool {
+        let hit = std::mem::take(&mut self.brush_pressed);
+        self.brush_asked |= hit;
+        hit
     }
 
     /// A catalog operation becomes the brush's effect; it is remembered
@@ -5430,6 +5470,7 @@ impl App {
                 self.palette = Some(shell::Palette::for_brush());
             }
             BrushPick::Settings => {
+                self.brush_asked = true;
                 match self.brush_op.clone() {
                     Some((op, params)) => {
                         let mut full = catalog_ui::defaults(op);
@@ -5526,6 +5567,7 @@ impl App {
     }
 
     fn open_catalog(&mut self, op: &'static Operation) {
+        self.brush_asked = std::mem::take(&mut self.brush_next);
         // UX-327: the browser says what the desktop app does with it.
         if catalog::teaser(op) {
             self.show_desktop_teaser(Some(op.name));
@@ -6246,7 +6288,7 @@ impl App {
         let key = format!("{} | {:?}", apply::preview_key(cmd, &params), self.next_mix);
         let ready = self.preview.img.is_some()
             && self.preview.key == key
-            && !self.tools.tool.paints()
+            && !self.for_brush()
             && self.docs.get(self.active).is_some_and(|d| {
                 d.id == self.preview.doc
                     && d.version == self.preview.version

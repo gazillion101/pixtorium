@@ -4532,20 +4532,37 @@ fn any_operation_can_be_the_brush_effect() {
     let mut r = start(&[("a.png", 120, 80)], "");
     r.h.key_press(egui::Key::B);
     r.h.run_steps(2);
-    // An operation's panel says "Use for brush" with the Brush tool.
+    // UX-422: an operation from the search is for the picture with the
+    // Brush tool too: the panel previews and has Apply, and offers "Use
+    // for brush" beside it.
     r.palette("Posterize");
     r.settle();
     assert_eq!(
         r.h.state().observe().operation.as_deref(),
         Some("Posterize")
     );
-    // UX-377: the pill over the picture names that button too.
     r.h.run_steps(3);
     let banner = r.h.state().banner_for_test().unwrap_or_default();
     assert!(
-        banner.contains("Use for brush or Cancel in the panel"),
+        banner.contains("Apply or Cancel in the panel"),
         "{banner:?}"
     );
+    assert!(r.h.query_by_label("Preview").is_some());
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.history,
+        vec!["Posterize"],
+        "applied to the picture: {o:?}"
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
+    r.settle();
+    assert!(r.h.state().observe().history.is_empty());
+    if r.h.state().observe().operation.is_none() {
+        r.palette("Posterize");
+        r.settle();
+    }
     r.h.get_by_label("Use for brush").click();
     r.h.run_steps(2);
     let o = r.h.state().observe();
@@ -5883,6 +5900,14 @@ fn any_operation_lists_only_what_can_paint() {
     assert_eq!(
         r.h.state().observe().operation.as_deref(),
         Some("Posterize")
+    );
+    // UX-377, UX-422: chosen in the brush's own search, it is for the
+    // brush: the one button and the pill over the picture say so.
+    assert!(r.h.query_by_label("Apply").is_none());
+    let banner = r.h.state().banner_for_test().unwrap_or_default();
+    assert!(
+        banner.is_empty() || banner.contains("Use for brush or Cancel in the panel"),
+        "{banner:?}"
     );
     r.h.get_by_label("Use for brush").click();
     r.h.run_steps(3);

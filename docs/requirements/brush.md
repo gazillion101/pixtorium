@@ -37,8 +37,10 @@ button that reset it.
 - **B-5** A **Settings…** button next to the selector, for an effect that
   has settings, opens it in the Operation panel with its current values;
   "Use for brush" applies the change.
-- **B-6** Invoking a paintable menu command while the Brush tool is active
-  still sets the effect, and the selector shows it.
+- **B-6** A paintable menu command chosen while the Brush tool is active
+  is for the picture; its panel's "Use for brush" button makes it the
+  effect, and the selector shows it (UX-422; before 2026-12-09 it set the
+  effect at once).
 - **B-7** The hint line says: "Paint with the effect · right-drag restores
   the original · choose Clone in Effect to copy one spot onto another".
   With the Clone effect (UX-86) it says what cloning is and how to
