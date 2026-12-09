@@ -123,6 +123,9 @@ pub struct Assist {
     pub guided: bool,
     /// Suggestion chips for (image, version, steps).
     chips: Option<(ChipKey, Vec<Suggestion>)>,
+    /// AS-139: a question asked while the built-in model is not
+    /// downloaded: kept, and asked once the model is here.
+    waiting: Option<String>,
     /// The built-in model's download, while it runs.
     download: Option<Download>,
     download_error: Option<String>,
@@ -240,6 +243,7 @@ impl Assist {
             show_settings: false,
             guided: false,
             chips: None,
+            waiting: None,
             download: None,
             download_error: None,
             eyes_download: None,
@@ -261,6 +265,11 @@ impl Assist {
     /// The built-in model: downloaded? found? A download button if not.
     fn local_status(&mut self, ui: &mut egui::Ui, choice: assistant::BuiltinChoice) {
         use crate::assistant::local;
+        // AS-139: while a question waits for the model, the offer and the
+        // download's progress are under the question.
+        if self.waiting.is_some() {
+            return;
+        }
         if let Some(d) = &self.download {
             if let Some(r) = progress_row(ui, d) {
                 self.download_error = r.err();
@@ -348,6 +357,64 @@ impl Assist {
         if let Some(e) = &self.download_error {
             ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 90, 60)));
         }
+    }
+
+    /// AS-139: under a question that waits for the built-in model: the
+    /// offer to download it, then the download's progress. True once the
+    /// model is here and the question can be asked.
+    fn waiting_row(&mut self, ui: &mut egui::Ui, choice: assistant::BuiltinChoice) -> bool {
+        use crate::assistant::local;
+        if self.waiting.is_none() {
+            return false;
+        }
+        if let Some(d) = &self.download {
+            if let Some(r) = progress_row(ui, d) {
+                self.download_error = r.err();
+                self.download = None;
+            }
+            ui.label(
+                RichText::new(tr(
+                    "Your question is asked as soon as the download finishes.",
+                ))
+                .weak(),
+            );
+            return false;
+        }
+        if local::model_ready() {
+            return true;
+        }
+        let wanted = local::wanted_for(choice);
+        ui.label(tr_args(
+            "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB.",
+            &[
+                ("model", &wanted.name),
+                ("gb", &format!("{:.0}", wanted.download_gb)),
+            ],
+        ));
+        if let Some(e) = &self.download_error {
+            ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 90, 60)));
+        }
+        ui.horizontal(|ui| {
+            self.download_button(ui, choice);
+            if ui.button(tr("Not now")).clicked() {
+                self.waiting = None;
+            }
+        });
+        false
+    }
+
+    /// AS-139: the question that waited for the model, to be asked now;
+    /// its line in the conversation goes, as asking writes it again.
+    fn take_waiting(&mut self) -> Option<String> {
+        let q = self.waiting.take()?;
+        if let Some(i) = self
+            .lines
+            .iter()
+            .rposition(|l| matches!(l, Line::You(t) if *t == q))
+        {
+            self.lines.remove(i);
+        }
+        Some(q)
     }
 
     /// The built-in model's Download button.
@@ -975,6 +1042,7 @@ impl Assist {
         if !self.busy() {
             self.lines.clear();
             self.history.clear();
+            self.waiting = None;
         }
     }
 
@@ -987,6 +1055,16 @@ impl Assist {
                 Event::Step(s) => self.lines.push(Line::Step(s)),
                 Event::Finished(res, history) => done = Some((res, history)),
             }
+        }
+        if let Some((Err(e), _)) = &done
+            && crate::assistant::local::says_not_downloaded(e)
+        {
+            // AS-139: no dead end; the question waits for the model, and
+            // the conversation is as it was before it.
+            let r = self.running.take().expect("running");
+            self.history = r.before;
+            self.waiting = Some(r.prompt);
+            return;
         }
         if let Some((res, history)) = done {
             self.history = history;
@@ -1400,6 +1478,11 @@ impl App {
                 ui.label(RichText::new(tr("Working…")).weak());
             });
         }
+        if a.waiting_row(ui, model.builtin)
+            && let Some(q) = a.take_waiting()
+        {
+            a.ask(q, model, ui.ctx());
+        }
     }
 }
 
@@ -1435,6 +1518,57 @@ fn device_row(ui: &mut egui::Ui, wanted: &mut bool) {
         Status::Processor => tr("Models run on the processor.").into(),
     };
     ui.label(RichText::new(said).weak());
+}
+
+#[cfg(test)]
+mod waiting_tests {
+    use super::*;
+
+    fn finished(a: &mut Assist, prompt: &str, result: Result<String, String>) {
+        let (tx, rx) = mpsc::channel();
+        a.lines.push(Line::You(prompt.into()));
+        a.running = Some(Running {
+            events: rx,
+            cancel: Arc::new(AtomicBool::new(false)),
+            before: vec![Turn::User("earlier".into())],
+            prompt: prompt.into(),
+        });
+        tx.send(Event::Finished(result, Vec::new())).unwrap();
+        a.poll();
+    }
+
+    /// AS-139: a request that ends because the built-in model is not
+    /// downloaded leaves no problem line: the question waits, the
+    /// conversation is as it was before it, and once the model is here the
+    /// question is taken to be asked, its line going so that asking writes
+    /// it once. Any other failure is a problem line, as before.
+    #[test]
+    fn a_question_waits_for_the_model_instead_of_failing() {
+        let mut a = Assist::new();
+        let missing = crate::assistant::local::ensure_running_error_for_test();
+        assert!(crate::assistant::local::says_not_downloaded(&missing));
+        finished(&mut a, "Make it warmer", Err(missing));
+        assert!(!a.busy());
+        assert_eq!(a.waiting.as_deref(), Some("Make it warmer"));
+        assert!(matches!(a.lines.as_slice(), [Line::You(q)] if q == "Make it warmer"));
+        assert!(matches!(a.history.as_slice(), [Turn::User(t)] if t == "earlier"));
+
+        assert_eq!(a.take_waiting().as_deref(), Some("Make it warmer"));
+        assert!(a.lines.is_empty() && a.waiting.is_none());
+        assert_eq!(a.take_waiting(), None);
+
+        finished(&mut a, "Again", Err("the server stopped".into()));
+        assert!(a.waiting.is_none());
+        assert!(matches!(a.lines.last(), Some(Line::Problem(_))));
+        assert!(!crate::assistant::local::says_not_downloaded(
+            "the server stopped"
+        ));
+
+        // A new conversation forgets a waiting question.
+        a.waiting = Some("x".into());
+        a.clear();
+        assert!(a.waiting.is_none());
+    }
 }
 
 #[cfg(test)]

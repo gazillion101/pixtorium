@@ -1501,6 +1501,22 @@ choice of model turns them off, and none needs them.
     across a start, and the panel's download offer naming the chosen
     model.
 
+- **AS-139 A question asked without the built-in model is kept (owner,
+  2026-12-09, of "Pixtorium Assistant 4B is not downloaded yet: download it
+  in the Assistant panel.": "this is horrible UX").** Asking while the
+  built-in model is the one to answer and is not downloaded does not end in
+  a message that sends the person elsewhere. The question stays in the
+  conversation, and under it the panel says what the model is and how large
+  its download is, with "Download {model}" and "Not now". While it
+  downloads the progress is there, with "Your question is asked as soon as
+  the download finishes."; when the model is here the question is asked,
+  without another press. "Not now" drops the question's wait and leaves the
+  panel's own offer in its place; a failed download says why and offers it
+  again. The conversation the model is sent is as it was before the
+  question. An agent that calls the assistant still gets the sentence, as
+  it cannot press a button (`a_question_waits_for_the_model_instead_of_failing`,
+  `asking_without_the_built_in_model_offers_its_download`).
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

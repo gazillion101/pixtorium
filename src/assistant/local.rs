@@ -327,7 +327,35 @@ pub fn runs_for(choice: super::BuiltinChoice) -> Option<Runs> {
 
 /// Is a built-in model there (or an earlier one, AS-103)?
 pub fn model_ready() -> bool {
-    runs().is_some()
+    !PRETEND_MISSING.load(Ordering::Relaxed) && runs().is_some()
+}
+
+/// How a request ends when it needs the built-in model and none is
+/// downloaded, after the model's name. An agent reads it; the panel keeps
+/// the question and offers the download instead (AS-139).
+const NOT_DOWNLOADED: &str = " is not downloaded yet: download it in the Assistant panel.";
+
+/// AS-139: whether `error` says the built-in model is not downloaded.
+pub fn says_not_downloaded(error: &str) -> bool {
+    error.ends_with(NOT_DOWNLOADED)
+}
+
+/// What a request says when the model wanted here is not downloaded.
+fn not_downloaded() -> String {
+    format!("{}{NOT_DOWNLOADED}", wanted_here().name)
+}
+
+#[cfg(test)]
+pub fn ensure_running_error_for_test() -> String {
+    not_downloaded()
+}
+
+static PRETEND_MISSING: AtomicBool = AtomicBool::new(false);
+
+/// For tests of the panel: act as if no built-in model were downloaded.
+#[doc(hidden)]
+pub fn pretend_missing_for_test(on: bool) {
+    PRETEND_MISSING.store(on, Ordering::Relaxed);
 }
 
 /// AS-103, AS-138: the model that runs for `choice` in place of the one
@@ -1174,10 +1202,7 @@ pub fn ensure_running() -> Result<u16, String> {
         return Ok(port);
     }
     if !model_ready() {
-        return Err(format!(
-            "{} is not downloaded yet: download it in the Assistant panel.",
-            wanted_here().name
-        ));
+        return Err(not_downloaded());
     }
     let server = find_server().ok_or(
         "llama-server was not found: it ships with Pixtorium; for a development build, put it in the data folder's llama/ or on PATH",

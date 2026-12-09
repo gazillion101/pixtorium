@@ -13107,6 +13107,65 @@ fn everyday_phrasings_find_rotate_and_pixelate() {
     }
 }
 
+/// AS-139: a question asked while the built-in model is not downloaded is
+/// kept, and the download is offered under it with a way to decline; no
+/// message sends the person elsewhere.
+#[test]
+fn asking_without_the_built_in_model_offers_its_download() {
+    use pixtorium::assistant::local;
+    local::pretend_missing_for_test(true);
+    let mut r = start(
+        &[("a.png", 40, 30)],
+        "[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n",
+    );
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("Make it warmer");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    for _ in 0..200 {
+        if r.h.query_by_label("Not now").is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        r.h.run_steps(2);
+    }
+    let o = r.h.state().observe();
+    assert_eq!(o.dock_tab, "Assistant");
+    assert!(
+        o.assistant
+            .iter()
+            .all(|l| !l.contains("is not downloaded yet")),
+        "no dead-end message: {:?}",
+        o.assistant
+    );
+    assert!(o.assistant.iter().any(|l| l.contains("Make it warmer")));
+    // One offer, under the question: what it is, Download, Not now.
+    assert_eq!(
+        r.h.query_all_by_label_contains("runs on this computer: private, free, no account")
+            .count(),
+        1
+    );
+    assert_eq!(
+        r.h.query_all_by_label_contains("Download Pixtorium Assistant")
+            .count(),
+        1
+    );
+    r.h.get_by_label("Not now").click();
+    r.h.run_steps(3);
+    assert!(r.h.query_by_label("Not now").is_none());
+    // The panel's own offer is back in its place.
+    assert_eq!(
+        r.h.query_all_by_label_contains("Download Pixtorium Assistant")
+            .count(),
+        1
+    );
+    local::pretend_missing_for_test(false);
+}
+
 /// UX-132: the prompt bar's field is named "Ask the assistant" (by the icon
 /// beside it), and the layer's name field "Layer name", so assistive tools
 /// and the driver can find them.
