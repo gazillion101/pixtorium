@@ -547,7 +547,7 @@ msgstr "Bedienfeld wird für Sie geöffnet"
 msgid "That didn't work; trying another way."
 msgstr "Das hat nicht geklappt; ich versuche es anders."
 
-#: src/assistant/mod.rs:1681 src/assistant/web.rs:640
+#: src/assistant/mod.rs:1685 src/assistant/web.rs:640
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "Nach {steps} Schritten angehalten; fragen Sie erneut, um fortzufahren. Was schon getan wurde, bleibt: machen Sie es im Reiter Protokoll rückgängig, wenn Sie es nicht möchten."
 
@@ -3220,116 +3220,116 @@ msgstr "Dinge auf diesem Computer nach Namen finden: etwa 1 GB, einmalig."
 msgid "Download the finding models"
 msgstr "Suchmodelle herunterladen"
 
-#: src/ui/assistant_ui.rs:1174 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:1169 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "Den Assistenten fragen"
 
-#: src/ui/assistant_ui.rs:1177 src/ui/assistant_ui.rs:1499
+#: src/ui/assistant_ui.rs:1172 src/ui/assistant_ui.rs:1494
 msgid "Working…"
 msgstr "Arbeite …"
 
-#: src/ui/assistant_ui.rs:1181
+#: src/ui/assistant_ui.rs:1176
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "Fragen Sie Pixtorium: „mach es wärmer“, „entferne die roten Augen“, „auf Quadrat zuschneiden“ …"
 
-#: src/ui/assistant_ui.rs:1188 src/ui/assistant_ui.rs:1246
+#: src/ui/assistant_ui.rs:1183 src/ui/assistant_ui.rs:1241
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr "Fragen"
 
-#: src/ui/assistant_ui.rs:1189 src/ui/assistant_ui.rs:1240 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:1184 src/ui/assistant_ui.rs:1235 src/ui/batch.rs:670
 #: src/ui/mod.rs:8076 src/ui/shell.rs:1912 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr "Stopp"
 
-#: src/ui/assistant_ui.rs:1274 src/ui/assistant_ui.rs:1275
+#: src/ui/assistant_ui.rs:1269 src/ui/assistant_ui.rs:1270
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr "Neue Unterhaltung"
 
-#: src/ui/assistant_ui.rs:1281 src/ui/assistant_ui.rs:1282
+#: src/ui/assistant_ui.rs:1276 src/ui/assistant_ui.rs:1277
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr "Modelleinstellungen"
 
-#: src/ui/assistant_ui.rs:1329
+#: src/ui/assistant_ui.rs:1324
 msgid "Look again"
 msgstr "Noch einmal ansehen"
 
-#: src/ui/assistant_ui.rs:1339 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:1334 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "Modell"
 
-#: src/ui/assistant_ui.rs:1347
+#: src/ui/assistant_ui.rs:1342
 msgid "{model} (loaded)"
 msgstr "{model} (geladen)"
 
-#: src/ui/assistant_ui.rs:1381
+#: src/ui/assistant_ui.rs:1376
 msgid "Looking for Ollama…"
 msgstr "Suche nach Ollama …"
 
-#: src/ui/assistant_ui.rs:1385
+#: src/ui/assistant_ui.rs:1380
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "Nutzt {model} in Ollama, bereits geladen."
 
-#: src/ui/assistant_ui.rs:1387
+#: src/ui/assistant_ui.rs:1382
 msgid "Uses {model} in Ollama."
 msgstr "Nutzt {model} in Ollama."
 
-#: src/ui/assistant_ui.rs:1393
+#: src/ui/assistant_ui.rs:1388
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "Ollama hat kein Gemma-Modell: nutzt das integrierte Modell."
 
-#: src/ui/assistant_ui.rs:1395
+#: src/ui/assistant_ui.rs:1390
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama läuft hier nicht: nutzt das integrierte Modell."
 
-#: src/ui/assistant_ui.rs:1402
+#: src/ui/assistant_ui.rs:1397
 msgid "No Ollama answers at {url}."
 msgstr "Unter {url} antwortet kein Ollama."
 
-#: src/ui/assistant_ui.rs:1411
+#: src/ui/assistant_ui.rs:1406
 msgid "Ollama has no model {model}."
 msgstr "Ollama hat das Modell {model} nicht."
 
-#: src/ui/assistant_ui.rs:1431 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:1426 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr "Fragen Sie in Ihren eigenen Worten"
 
-#: src/ui/assistant_ui.rs:1433 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:1428 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "Tippen Sie unter dem Bild. Der Assistent bearbeitet mit denselben Werkzeugen wie Sie; jeder Schritt steht im Protokoll und lässt sich rückgängig machen."
 
-#: src/ui/assistant_ui.rs:1486 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:1481 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr "Fertig."
 
-#: src/ui/assistant_ui.rs:1520
+#: src/ui/assistant_ui.rs:1515
 msgid "Use the graphics card for the on-device models (experimental)"
 msgstr "Grafikkarte für die Modelle auf diesem Computer verwenden (experimentell)"
 
-#: src/ui/assistant_ui.rs:1526
+#: src/ui/assistant_ui.rs:1521
 msgid "Models run on the graphics card ({device})."
 msgstr "Die Modelle laufen auf der Grafikkarte ({device})."
 
-#: src/ui/assistant_ui.rs:1531
+#: src/ui/assistant_ui.rs:1526
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr "Die Modelle laufen auf dem Prozessor (keine Grafikkarte konnte verwendet werden)."
 
-#: src/ui/assistant_ui.rs:1534
+#: src/ui/assistant_ui.rs:1529
 msgid "The NVIDIA driver is too old for the graphics card (CUDA {found}; 12 or later is needed). Update the driver to use it."
 msgstr "Der NVIDIA-Treiber ist für die Grafikkarte zu alt (CUDA {found}; 12 oder neuer ist nötig). Aktualisieren Sie den Treiber, um sie zu nutzen."
 
-#: src/ui/assistant_ui.rs:1538
+#: src/ui/assistant_ui.rs:1533
 msgid "The graphics card needs the graphics card pack (about 3 GB)."
 msgstr "Die Grafikkarte braucht das Grafikkarten-Paket (etwa 3 GB)."
 
-#: src/ui/assistant_ui.rs:1540
+#: src/ui/assistant_ui.rs:1535
 msgid "The graphics card pack is here; it is used from the next start."
 msgstr "Das Grafikkarten-Paket ist da; es wird ab dem nächsten Start verwendet."
 
-#: src/ui/assistant_ui.rs:1542
+#: src/ui/assistant_ui.rs:1537
 msgid "Models run on the processor."
 msgstr "Die Modelle laufen auf dem Prozessor."
 
@@ -6876,67 +6876,75 @@ msgstr "Wird auf diesem Computer gespeichert, in {place}. Nach dem Download funk
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
 msgstr "Das Finden von Dingen im Bild nach Namen läuft in der Desktop-App auf Ihrem Computer, für jedes Modell; im Browser muss das Modell das Bild selbst sehen können."
 
-#: src/ui/onboarding.rs:541
+#: src/ui/onboarding.rs:533
+msgid "The assistant works best with a frontier model and your own key (Anthropic, OpenAI or Google): it understands the most requests, including adding or changing things in a picture, and makes the fewest mistakes."
+msgstr "Der Assistent arbeitet am besten mit einem Spitzenmodell und Ihrem eigenen Schlüssel (Anthropic, OpenAI oder Google): Es versteht die meisten Anfragen, auch das Hinzufügen oder Ändern von Dingen in einem Bild, und macht die wenigsten Fehler."
+
+#: src/ui/onboarding.rs:538
+msgid "The built-in model is private, free and works offline. It does everyday edits well, but can misunderstand less common requests, such as adding something to a picture."
+msgstr "Das eingebaute Modell ist privat, kostenlos und funktioniert offline. Alltägliche Bearbeitungen erledigt es gut, weniger übliche Anfragen kann es aber missverstehen, etwa etwas in ein Bild einzufügen."
+
+#: src/ui/onboarding.rs:551
 msgid "Set up the assistant (optional)"
 msgstr "Assistenten einrichten (optional)"
 
-#: src/ui/onboarding.rs:543
+#: src/ui/onboarding.rs:553
 msgid "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab."
 msgstr "Der Assistent braucht ein Sprachmodell. Alles andere in Pixtorium funktioniert auch ohne, und Sie können das später im Tab „Assistent“ nachholen."
 
-#: src/ui/onboarding.rs:550
+#: src/ui/onboarding.rs:565
 msgid "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."
 msgstr "Automatisch ist an: Es nutzt Gemma von Ollama, wenn es auf diesem Computer läuft, sonst ein integriertes Modell (einmaliger Download, danach läuft es offline). Um stattdessen einen Anbieter mit eigenem Schlüssel zu nutzen, wählen Sie ihn hier."
 
-#: src/ui/onboarding.rs:554
+#: src/ui/onboarding.rs:569
 msgid "Automatic is off: the provider chosen below is used. Choose Automatic to use Ollama's Gemma if it runs on this computer, otherwise a built-in model."
 msgstr "Automatisch ist aus: Der unten gewählte Anbieter wird verwendet. Wählen Sie Automatisch, um Ollamas Gemma zu nutzen, wenn es auf diesem Computer läuft, sonst ein eingebautes Modell."
 
-#: src/ui/onboarding.rs:565
+#: src/ui/onboarding.rs:580
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
 msgstr "Wählen Sie im Browser einen Anbieter und fügen Sie Ihren eigenen Schlüssel ein oder nutzen Sie einen Modellserver auf diesem Computer."
 
-#: src/ui/onboarding.rs:580
+#: src/ui/onboarding.rs:595
 msgid "{icon} Connected: {n} models available."
 msgstr "{icon} Verbunden: {n} Modelle verfügbar."
 
-#: src/ui/onboarding.rs:591
+#: src/ui/onboarding.rs:606
 msgid "Checking the connection…"
 msgstr "Verbindung wird geprüft …"
 
-#: src/ui/onboarding.rs:595
+#: src/ui/onboarding.rs:610
 msgid "Paste your key, then click away: it is checked at once."
 msgstr "Fügen Sie Ihren Schlüssel ein und klicken Sie dann woanders hin: Er wird sofort geprüft."
 
-#: src/ui/onboarding.rs:607
+#: src/ui/onboarding.rs:622
 msgid "You're set"
 msgstr "Alles bereit"
 
-#: src/ui/onboarding.rs:609
+#: src/ui/onboarding.rs:624
 msgid "Open a picture with File › Open, drop one on the window, or try the sample photo."
 msgstr "Öffnen Sie ein Bild mit Datei › Öffnen, ziehen Sie eines auf das Fenster oder probieren Sie das Beispielfoto."
 
-#: src/ui/onboarding.rs:613
+#: src/ui/onboarding.rs:628
 msgid "The assistant will use Ollama or the built-in model."
 msgstr "Der Assistent nutzt Ollama oder das integrierte Modell."
 
-#: src/ui/onboarding.rs:614
+#: src/ui/onboarding.rs:629
 msgid "The assistant will use the built-in model."
 msgstr "Der Assistent nutzt das integrierte Modell."
 
-#: src/ui/onboarding.rs:620
+#: src/ui/onboarding.rs:635
 msgid "The assistant is waiting for a key (Assistant tab)."
 msgstr "Der Assistent wartet auf einen Schlüssel (Tab „Assistent“)."
 
-#: src/ui/onboarding.rs:622
+#: src/ui/onboarding.rs:637
 msgid "The assistant will use {model}."
 msgstr "Der Assistent nutzt {model}."
 
-#: src/ui/onboarding.rs:629
+#: src/ui/onboarding.rs:644
 msgid "Open the sample photo"
 msgstr "Das Beispielfoto öffnen"
 
-#: src/ui/onboarding.rs:634
+#: src/ui/onboarding.rs:649
 msgid "Welcome and setup is always in the Help menu."
 msgstr "„Willkommen und Einrichtung“ finden Sie immer im Hilfe-Menü."
 

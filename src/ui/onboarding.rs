@@ -529,6 +529,16 @@ pub const FIND_IN_BROWSER: &str = n_(
     "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture.",
 );
 
+/// AS-142: which model does the most, said on the welcome's assistant page.
+pub const BEST_WITH_A_KEY: &str = crate::i18n::n_(
+    "The assistant works best with a frontier model and your own key (Anthropic, OpenAI or Google): it understands the most requests, including adding or changing things in a picture, and makes the fewest mistakes.",
+);
+
+/// AS-142: what the built-in model is good for, and where it falls short.
+pub const BUILT_IN_LIMITS: &str = crate::i18n::n_(
+    "The built-in model is private, free and works offline. It does everyday edits well, but can misunderstand less common requests, such as adding something to a picture.",
+);
+
 fn assistant_page(
     ui: &mut egui::Ui,
     disc: &mut super::provider_ui::Discovery,
@@ -543,8 +553,13 @@ fn assistant_page(
     ui.label(tr(
         "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab.",
     ));
+    // AS-142: said plainly before anything is chosen.
+    ui.add_space(6.0);
+    ui.label(tr(BEST_WITH_A_KEY));
     ui.add_space(6.0);
     if desktop {
+        ui.label(tr(BUILT_IN_LIMITS));
+        ui.add_space(6.0);
         // UX-347: what is true of the provider chosen below.
         let said = if model.provider == "auto" {
             tr(

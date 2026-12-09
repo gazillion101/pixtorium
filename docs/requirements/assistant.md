@@ -1553,6 +1553,19 @@ choice of model turns them off, and none needs them.
   `a_tuned_model_is_sent_the_short_prompt`,
   `the_reading_is_made_ahead_for_the_built_in_model`).
 
+- **AS-142 The welcome says which model does the most (owner, 2026-12-09,
+  after "add a boat to the lake" given to the built-in model applied Water
+  instead: "When onboarding, we should be very precise that having a key
+  to a frontier model works the best").** The welcome's assistant page
+  says, before anything is chosen: "The assistant works best with a
+  frontier model and your own key (Anthropic, OpenAI or Google): it
+  understands the most requests, including adding or changing things in a
+  picture, and makes the fewest mistakes." On a computer it adds what the
+  built-in model is: "The built-in model is private, free and works
+  offline. It does everyday edits well, but can misunderstand less common
+  requests, such as adding something to a picture." (the welcome's test,
+  step 2).
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

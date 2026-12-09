@@ -8734,6 +8734,18 @@ fn first_run_welcomes_explains_and_sets_up_the_assistant_and_can_be_reopened() {
     h.run_steps(3);
     // Step 2: the assistant, with a provider choice and what Automatic does.
     assert!(h.query_by_label_contains("Set up the assistant").is_some());
+    // AS-142: which model does the most, and where the built-in one falls
+    // short, said before anything is chosen.
+    assert!(
+        h.query_by_label_contains(
+            "The assistant works best with a frontier model and your own key"
+        )
+        .is_some()
+    );
+    assert!(
+        h.query_by_label_contains("can misunderstand less common requests")
+            .is_some()
+    );
     assert!(h.query_by_label_contains("Automatic is on").is_some());
     // OM-26: this computer, and the finding models offered or said to be
     // here.

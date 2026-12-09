@@ -545,7 +545,7 @@ msgstr ""
 msgid "That didn't work; trying another way."
 msgstr ""
 
-#: src/assistant/mod.rs:1681 src/assistant/web.rs:640
+#: src/assistant/mod.rs:1685 src/assistant/web.rs:640
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr ""
 
@@ -3218,116 +3218,116 @@ msgstr ""
 msgid "Download the finding models"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1174 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:1169 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1177 src/ui/assistant_ui.rs:1499
+#: src/ui/assistant_ui.rs:1172 src/ui/assistant_ui.rs:1494
 msgid "Working…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1181
+#: src/ui/assistant_ui.rs:1176
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1188 src/ui/assistant_ui.rs:1246
+#: src/ui/assistant_ui.rs:1183 src/ui/assistant_ui.rs:1241
 #: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
 msgid "Ask"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1189 src/ui/assistant_ui.rs:1240 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:1184 src/ui/assistant_ui.rs:1235 src/ui/batch.rs:670
 #: src/ui/mod.rs:8076 src/ui/shell.rs:1912 src/ui/web_assist.rs:246
 #: src/ui/web_assist.rs:291
 msgid "Stop"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1274 src/ui/assistant_ui.rs:1275
+#: src/ui/assistant_ui.rs:1269 src/ui/assistant_ui.rs:1270
 #: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
 msgid "New conversation"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1281 src/ui/assistant_ui.rs:1282
+#: src/ui/assistant_ui.rs:1276 src/ui/assistant_ui.rs:1277
 #: src/ui/web_assist.rs:330
 msgid "Model settings"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1329
+#: src/ui/assistant_ui.rs:1324
 msgid "Look again"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1339 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:1334 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1347
+#: src/ui/assistant_ui.rs:1342
 msgid "{model} (loaded)"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1381
+#: src/ui/assistant_ui.rs:1376
 msgid "Looking for Ollama…"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1385
+#: src/ui/assistant_ui.rs:1380
 msgid "Uses {model} in Ollama, already loaded."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1387
+#: src/ui/assistant_ui.rs:1382
 msgid "Uses {model} in Ollama."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1393
+#: src/ui/assistant_ui.rs:1388
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1395
+#: src/ui/assistant_ui.rs:1390
 msgid "Ollama is not running here: uses the built-in model."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1402
+#: src/ui/assistant_ui.rs:1397
 msgid "No Ollama answers at {url}."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1411
+#: src/ui/assistant_ui.rs:1406
 msgid "Ollama has no model {model}."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1431 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:1426 src/ui/web_assist.rs:367
 msgid "Ask in your own words"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1433 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:1428 src/ui/web_assist.rs:369
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1486 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:1481 src/ui/web_assist.rs:400
 msgid "Done."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1520
+#: src/ui/assistant_ui.rs:1515
 msgid "Use the graphics card for the on-device models (experimental)"
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1526
+#: src/ui/assistant_ui.rs:1521
 msgid "Models run on the graphics card ({device})."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1531
+#: src/ui/assistant_ui.rs:1526
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1534
+#: src/ui/assistant_ui.rs:1529
 msgid "The NVIDIA driver is too old for the graphics card (CUDA {found}; 12 or later is needed). Update the driver to use it."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1538
+#: src/ui/assistant_ui.rs:1533
 msgid "The graphics card needs the graphics card pack (about 3 GB)."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1540
+#: src/ui/assistant_ui.rs:1535
 msgid "The graphics card pack is here; it is used from the next start."
 msgstr ""
 
-#: src/ui/assistant_ui.rs:1542
+#: src/ui/assistant_ui.rs:1537
 msgid "Models run on the processor."
 msgstr ""
 
@@ -6874,67 +6874,75 @@ msgstr ""
 msgid "Finding things in a picture by name runs on your computer in the desktop app, for any model; in the browser the model itself has to see the picture."
 msgstr ""
 
-#: src/ui/onboarding.rs:541
+#: src/ui/onboarding.rs:533
+msgid "The assistant works best with a frontier model and your own key (Anthropic, OpenAI or Google): it understands the most requests, including adding or changing things in a picture, and makes the fewest mistakes."
+msgstr ""
+
+#: src/ui/onboarding.rs:538
+msgid "The built-in model is private, free and works offline. It does everyday edits well, but can misunderstand less common requests, such as adding something to a picture."
+msgstr ""
+
+#: src/ui/onboarding.rs:551
 msgid "Set up the assistant (optional)"
 msgstr ""
 
-#: src/ui/onboarding.rs:543
+#: src/ui/onboarding.rs:553
 msgid "The assistant needs a language model. Everything else in Pixtorium works without one, and you can do this later from the Assistant tab."
 msgstr ""
 
-#: src/ui/onboarding.rs:550
+#: src/ui/onboarding.rs:565
 msgid "Automatic is on: it uses Ollama's Gemma if that runs on this computer, otherwise a built-in model (a one-time download, then it runs offline). To use a provider with your own key instead, choose it here."
 msgstr ""
 
-#: src/ui/onboarding.rs:554
+#: src/ui/onboarding.rs:569
 msgid "Automatic is off: the provider chosen below is used. Choose Automatic to use Ollama's Gemma if it runs on this computer, otherwise a built-in model."
 msgstr ""
 
-#: src/ui/onboarding.rs:565
+#: src/ui/onboarding.rs:580
 msgid "In the browser, pick a provider and paste your own key, or use a model server on this computer."
 msgstr ""
 
-#: src/ui/onboarding.rs:580
+#: src/ui/onboarding.rs:595
 msgid "{icon} Connected: {n} models available."
 msgstr ""
 
-#: src/ui/onboarding.rs:591
+#: src/ui/onboarding.rs:606
 msgid "Checking the connection…"
 msgstr ""
 
-#: src/ui/onboarding.rs:595
+#: src/ui/onboarding.rs:610
 msgid "Paste your key, then click away: it is checked at once."
 msgstr ""
 
-#: src/ui/onboarding.rs:607
+#: src/ui/onboarding.rs:622
 msgid "You're set"
 msgstr ""
 
-#: src/ui/onboarding.rs:609
+#: src/ui/onboarding.rs:624
 msgid "Open a picture with File › Open, drop one on the window, or try the sample photo."
 msgstr ""
 
-#: src/ui/onboarding.rs:613
+#: src/ui/onboarding.rs:628
 msgid "The assistant will use Ollama or the built-in model."
 msgstr ""
 
-#: src/ui/onboarding.rs:614
+#: src/ui/onboarding.rs:629
 msgid "The assistant will use the built-in model."
 msgstr ""
 
-#: src/ui/onboarding.rs:620
+#: src/ui/onboarding.rs:635
 msgid "The assistant is waiting for a key (Assistant tab)."
 msgstr ""
 
-#: src/ui/onboarding.rs:622
+#: src/ui/onboarding.rs:637
 msgid "The assistant will use {model}."
 msgstr ""
 
-#: src/ui/onboarding.rs:629
+#: src/ui/onboarding.rs:644
 msgid "Open the sample photo"
 msgstr ""
 
-#: src/ui/onboarding.rs:634
+#: src/ui/onboarding.rs:649
 msgid "Welcome and setup is always in the Help menu."
 msgstr ""
 
