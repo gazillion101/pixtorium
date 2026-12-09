@@ -1566,6 +1566,21 @@ choice of model turns them off, and none needs them.
   requests, such as adding something to a picture." (the welcome's test,
   step 2).
 
+- **AS-143 A hosted model reads the full prompt once (owner, 2026-12-09:
+  "for the frontier model we should send a long prompt, I suppose, and
+  ensure caching").** A hosted model is sent the full prompt (about 15,000
+  tokens with its tools) unless `PROMPT=short` is set (AS-107, AS-141), and
+  the prompt holds nothing that changes between requests: the picture's
+  state and the person's words come after it. Anthropic keeps what it read
+  only up to a marked block, so a request to it marks two: the end of the
+  tools and the system prompt, the same for every request while the
+  settings stay, and the end of the conversation so far, which each later
+  request of the conversation starts with (five minutes, renewed at each
+  use). The providers reached by OpenAI's protocol (OpenAI, Google Gemini,
+  DeepSeek and the others) keep the start of a prompt on their own, with
+  nothing to send; a model of Anthropic's reached through OpenRouter is
+  not marked (`anthropic_groups_blocks_by_role`).
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

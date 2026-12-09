@@ -639,7 +639,23 @@ pub fn anthropic_body(model: &str, turns: &[Turn], tools: &[ToolDef]) -> Value {
         .iter()
         .map(|t| json!({"name": t.name, "description": t.description, "input_schema": t.schema}))
         .collect();
-    json!({"model": model, "max_tokens": 4096, "system": system, "messages": msgs, "tools": tools})
+    // AS-143: the prompt is read once and reused. Anthropic keeps what it
+    // read only up to a marked block: one mark ends the tools and the system
+    // prompt (the same for every request while the settings stay), one the
+    // conversation so far, which each later request of it starts with.
+    let keep = json!({"type": "ephemeral"});
+    if let Some(last) = msgs
+        .last_mut()
+        .and_then(|m| m["content"].as_array_mut())
+        .and_then(|c| c.last_mut())
+    {
+        last["cache_control"] = keep.clone();
+    }
+    let mut body = json!({"model": model, "max_tokens": 4096, "messages": msgs, "tools": tools});
+    if !system.is_empty() {
+        body["system"] = json!([{"type": "text", "text": system, "cache_control": keep}]);
+    }
+    body
 }
 
 pub fn anthropic_reply(v: &Value) -> Result<Reply, String> {
@@ -1171,8 +1187,35 @@ mod tests {
             },
         ];
         let b = anthropic_body("m", &turns, &[]);
-        assert_eq!(b["system"], "be brief");
+        assert_eq!(b["system"][0]["text"], "be brief");
         assert_eq!(b["messages"].as_array().unwrap().len(), 3);
+        // AS-143: the fixed start (tools and system prompt) and the
+        // conversation so far are each marked to be kept, and nothing else:
+        // a later request that starts the same is read from what was kept.
+        let keep = json!({"type": "ephemeral"});
+        assert_eq!(b["system"][0]["cache_control"], keep);
+        assert_eq!(b["messages"][2]["content"][0]["cache_control"], keep);
+        assert_eq!(b.to_string().matches("cache_control").count(), 2);
+        // The next request of the conversation starts with the same bytes
+        // but for the mark, which moves to the new end.
+        let mut more = turns.to_vec();
+        more.push(Turn::User("and again".into()));
+        let next = anthropic_body("m", &more, &[]);
+        assert_eq!(next["system"], b["system"]);
+        let mut was = b["messages"][2].clone();
+        was["content"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("cache_control");
+        assert_eq!(next["messages"][2]["content"][0], was["content"][0]);
+        assert_eq!(next["messages"][2]["content"][1]["cache_control"], keep);
+        assert_eq!(next.to_string().matches("cache_control").count(), 2);
+        // Without a system prompt none is sent (an empty block is refused).
+        assert!(
+            anthropic_body("m", &[Turn::User("hi".into())], &[])
+                .get("system")
+                .is_none()
+        );
         assert_eq!(b["messages"][1]["content"][1]["type"], "tool_use");
         assert_eq!(b["messages"][2]["content"][0]["type"], "tool_result");
         let r = anthropic_reply(&json!({"content": [{"type": "text", "text": "Hi"}, {"type": "tool_use", "id": "x", "name": "undo", "input": {"steps": 2}}]})).unwrap();
