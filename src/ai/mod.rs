@@ -938,7 +938,7 @@ pub fn upscale(img: &Image, factor: usize) -> Result<Image, String> {
     };
     // The 2 times model costs about a fifth less per picture pixel in
     // 192-pixel tiles (less of each tile is margin) than in 128-pixel ones.
-    let t_side: usize = if native == 2 { 192 } else { 128 };
+    let t_side: usize = if native == 2 { UPSCALE_2X_TILE } else { 128 };
     let step = t_side - 2 * M;
     let (w, h) = (img.w, img.h);
     let (bw, bh) = (w * native, h * native);
@@ -1128,8 +1128,13 @@ pub fn denoise(img: &Image) -> Result<Image, String> {
     kept("denoise", pixels_key(img, &[]), || denoise_run(img))
 }
 
+/// The side of the tiles Denoise feeds its model.
+pub const DENOISE_TILE: usize = 256;
+/// The side of the tiles the 2 times enlargement feeds its model.
+pub const UPSCALE_2X_TILE: usize = 192;
+
 fn denoise_run(img: &Image) -> Result<Image, String> {
-    const T: usize = 256;
+    const T: usize = DENOISE_TILE;
     with_session(&DENOISE, "nafnet-sidd-width32.onnx", |s| {
         tiled(img, T, 32, |input| {
             let t = Tensor::from_array(([1usize, 3, T, T], input.to_vec())).map_err(err)?;

@@ -192,6 +192,28 @@ pub fn init_runtime() -> Result<bool, String> {
     .clone()
 }
 
+/// OM-35: the models CoreML is given, each with the sizes its graph leaves
+/// open, set to those of the tiles it is always fed. CoreML takes a whole
+/// model only when every size in it is known; these are the ones measured
+/// faster there than on the processor, the others stay on the processor.
+pub fn coreml_sizes(path: &std::path::Path) -> Option<&'static [(&'static str, i64)]> {
+    const DENOISE: i64 = super::DENOISE_TILE as i64;
+    const TWICE: i64 = super::UPSCALE_2X_TILE as i64;
+    match path.file_name()?.to_str()? {
+        "nafnet-sidd-width32.onnx" => Some(&[("height", DENOISE), ("width", DENOISE)]),
+        "real_esrgan_x2plus.onnx" => {
+            Some(&[("batch_size", 1), ("height", TWICE), ("width", TWICE)])
+        }
+        "real_esrgan_general_x4v3.onnx" | "fbcnn-color-512.onnx" => Some(&[]),
+        _ => None,
+    }
+}
+
+/// Whether `p` is tried for the model at `path`.
+fn suits(p: Provider, path: &std::path::Path) -> bool {
+    p != Provider::CoreMl || coreml_sizes(path).is_some()
+}
+
 /// The providers to try now: none unless the card is asked for.
 pub fn plan(wanted: bool, compiled: &[Provider]) -> Vec<Provider> {
     if wanted {
@@ -245,7 +267,14 @@ fn on_card(p: Provider, path: &std::path::Path) -> Result<Session, String> {
         }
         #[cfg(feature = "gpu-coreml")]
         Provider::CoreMl => {
-            let ep = ort::ep::CoreML::default();
+            // OM-35: CoreML's own model format, which wants every size
+            // known; the compiled model is kept beside the models.
+            let mut ep = ort::ep::CoreML::default()
+                .with_model_format(ort::ep::coreml::ModelFormat::MLProgram)
+                .with_static_input_shapes(true);
+            if let Some(dir) = super::path("coreml") {
+                ep = ep.with_model_cache_dir(dir.display());
+            }
             if !ep.is_available().unwrap_or(false) {
                 return Err("CoreML is not available".into());
             }
@@ -257,6 +286,13 @@ fn on_card(p: Provider, path: &std::path::Path) -> Result<Session, String> {
     let mut builder = builder
         .with_execution_providers([dispatch])
         .map_err(|e| e.to_string())?;
+    if p == Provider::CoreMl {
+        for (name, size) in coreml_sizes(path).unwrap_or_default() {
+            builder = builder
+                .with_dimension_override(name, *size)
+                .map_err(|e| e.to_string())?;
+        }
+    }
     builder.commit_from_file(path).map_err(|e| e.to_string())
 }
 
@@ -291,7 +327,7 @@ pub fn load(path: &std::path::Path) -> Result<Session, String> {
     } else {
         Vec::new()
     };
-    for p in providers {
+    for p in providers.into_iter().filter(|p| suits(*p, path)) {
         match on_card(p, path) {
             Ok(s) => {
                 *ACTIVE.lock().unwrap_or_else(|e| e.into_inner()) = Some(p);
@@ -336,6 +372,30 @@ mod tests {
         assert!(plan(false, &all).is_empty());
         assert_eq!(plan(true, &all), all);
         assert!(plan(true, &[]).is_empty());
+    }
+
+    /// OM-35: CoreML is given the four models measured faster there, the
+    /// open sizes of two set to their tiles; any other stays on the
+    /// processor, and the other providers take every model.
+    #[test]
+    fn coreml_takes_only_the_models_it_runs_whole() {
+        let at = |f: &str| std::path::PathBuf::from("models").join(f);
+        let tile = crate::ai::DENOISE_TILE as i64;
+        assert_eq!(
+            coreml_sizes(&at("nafnet-sidd-width32.onnx")),
+            Some(&[("height", tile), ("width", tile)][..])
+        );
+        let sizes = coreml_sizes(&at("real_esrgan_x2plus.onnx")).unwrap();
+        assert!(sizes.contains(&("width", crate::ai::UPSCALE_2X_TILE as i64)));
+        assert!(sizes.contains(&("batch_size", 1)));
+        for whole in ["fbcnn-color-512.onnx", "real_esrgan_general_x4v3.onnx"] {
+            assert_eq!(coreml_sizes(&at(whole)), Some(&[][..]), "{whole}");
+        }
+        assert_eq!(coreml_sizes(&at("lama.onnx")), None);
+        assert!(suits(Provider::CoreMl, &at("fbcnn-color-512.onnx")));
+        assert!(!suits(Provider::CoreMl, &at("lama.onnx")));
+        assert!(suits(Provider::Cuda, &at("lama.onnx")));
+        assert!(suits(Provider::DirectMl, &at("lama.onnx")));
     }
 
     #[test]

@@ -92,4 +92,74 @@ fn the_card_matches_the_processor() {
     device::set_wanted(false);
     ai::subject_mask(&img).unwrap();
     assert_eq!(device::active(), None);
+
+    coreml_models_match(&img);
+}
+
+/// The largest difference between two pictures, in levels.
+fn apart(a: &Image, b: &Image) -> i32 {
+    assert_eq!((a.w, a.h), (b.w, b.h));
+    let mut worst = 0;
+    for y in 0..a.h {
+        for x in 0..a.w {
+            let (p, q) = (a.get(x, y), b.get(x, y));
+            for c in 0..3 {
+                worst = worst.max((p[c] as i32 - q[c] as i32).abs());
+            }
+        }
+    }
+    worst
+}
+
+/// OM-35: the models CoreML is given run there, and what they make is
+/// within two levels of the processor's (measured: one). In the same test
+/// as the above: the device is process-wide.
+fn coreml_models_match(img: &Image) {
+    if !device::compiled().contains(&device::Provider::CoreMl) {
+        return;
+    }
+    type Run = fn(&Image) -> Result<Image, String>;
+    let models: [(&str, &ai::ModelSpec, Run); 4] = [
+        ("denoise", &ai::DENOISE, |i| ai::denoise(i)),
+        ("JPEG repair", &ai::JPEG, |i| ai::jpeg::clean(i)),
+        ("2 times", &ai::UPSCALE_2X, |i| ai::upscale(i, 2)),
+        ("4 times", &ai::UPSCALE, |i| ai::upscale(i, 4)),
+    ];
+    // Results are remembered by their pixels (the last two): each device
+    // gets pictures of its own, the compared one shifted out in between.
+    let other = |k: u8| {
+        let mut o = img.clone();
+        o.set(0, 0, [k, k, k]);
+        o
+    };
+    for (name, spec, run) in models {
+        if !ai::ready(spec) {
+            eprintln!("skipped {name}: the model is not downloaded");
+            continue;
+        }
+        device::set_wanted(false);
+        let t = Instant::now();
+        let cpu = run(img).unwrap();
+        let cpu_time = t.elapsed();
+        assert_eq!(device::active(), None, "{name}");
+        device::set_wanted(true);
+        run(&other(1)).unwrap();
+        run(&other(2)).unwrap();
+        let t = Instant::now();
+        let card = run(img).unwrap();
+        let card_time = t.elapsed();
+        assert_eq!(
+            device::active(),
+            Some(device::Provider::CoreMl),
+            "{name}: {:?}",
+            device::last_failure()
+        );
+        let worst = apart(&cpu, &card);
+        eprintln!("{name}: processor {cpu_time:?}, CoreML {card_time:?}, apart {worst}");
+        assert!(
+            worst <= 2,
+            "{name}: CoreML and the processor differ by {worst}"
+        );
+    }
+    device::set_wanted(false);
 }

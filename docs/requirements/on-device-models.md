@@ -693,6 +693,22 @@ which before choosing.
   id). (d) The graphics memory read for the Settings panel is at most three
   seconds old (it started the device listing every frame).
 
+- **OM-35 CoreML is given the models it runs whole (macOS; owner,
+  2026-12-09: "convert to the coreml format").** A `gpu-coreml` build with
+  the graphics card asked for gives CoreML a model in CoreML's own format
+  (ML Program), made from the model file the first time it is loaded and
+  kept beside the models (`coreml/`), so no second set of files is
+  downloaded. CoreML takes a whole model only when every size in it is
+  known, so the sizes a model leaves open are set to those of the tiles it
+  is always fed (Denoise 256 pixels, the 2 times enlargement 192). Only the
+  models measured faster there go to CoreML: Denoise, JPEG repair and both
+  enlargements; every other model stays on the processor, where a model
+  CoreML takes in parts was slower (Denoise 114 s against 23 s on 6
+  megapixels). Measured on an Apple M5 with a 1.5-megapixel picture, model
+  loaded: the 2 times enlargement 50 s on the processor and 10 s on CoreML,
+  the 4 times 14 s and 4 s, JPEG repair 29 s and 3.4 s, Denoise 7 s and
+  2.5 s; the results within one level of the processor's
+  (`tests/ai_device.rs`, `coreml_takes_only_the_models_it_runs_whole`).
 - **OM-33 The two servers never wait on each other (#670).** Starting the
   assistant's server takes its own lock, then the manager's (to make room);
   starting the picture server took the manager's, then, to stop an idle
