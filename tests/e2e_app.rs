@@ -1513,6 +1513,24 @@ fn every_older_panel_opens_and_applies_one_step() {
     }
 }
 
+/// UX-421: Faceted glass opens with a tile that shows on a photograph, not
+/// the smallest one.
+#[test]
+fn faceted_glass_opens_with_a_tile_for_the_picture() {
+    let mut r = start(&[("a.png", 1500, 1000)], "");
+    for label in ["Effects", "Water & glass", "Faceted glass…"] {
+        r.h.get_by_label_contains(label).click();
+        r.h.run_steps(3);
+    }
+    r.settle();
+    assert_eq!(
+        r.h.query_all_by_value("15 px").count(),
+        2,
+        "width and height"
+    );
+    assert!(r.h.query_by_value("3 px").is_none());
+}
+
 /// Drags over the canvas of a picture `w` pixels wide, in picture pixels,
 /// along `points` (the first is the press, the last the release).
 fn drag_over(r: &mut Run, w: f32, points: &[(f32, f32)]) {

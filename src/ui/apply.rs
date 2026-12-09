@@ -200,12 +200,27 @@ fn uses_tile_size(cmd: Cmd) -> bool {
     matches!(cmd, Cmd::Mosaic | Cmd::FacetedGlass | Cmd::Scatter)
 }
 
+/// The tile a tile effect opens with: a hundredth of the picture's longer
+/// side, so the effect shows on a picture of any size (a tile of 3 pixels
+/// cannot be seen on a photograph fitted to the window), within what the
+/// sliders allow.
+pub fn opening_tile(w: usize, h: usize) -> FilterSize {
+    let (mx, my) = effects::filter_size_max_tiles(w, h);
+    let most = mx.min(my).max(FilterSize::MIN);
+    let n = (w.max(h) / 100).clamp(FilterSize::default().w.min(most), most);
+    FilterSize::new(n, n)
+}
+
 /// Reset what some dialogs reset every time they open.
 pub fn prepare(cmd: Cmd, p: &mut OpParams, img: Option<&Image>) {
     use Cmd::*;
     match cmd {
-        Smoothing | SpotRemoving | Minimum | Maximum | CleaningBackground | Mosaic
-        | FacetedGlass | Scatter => p.filter = FilterSize::default(),
+        Mosaic | FacetedGlass | Scatter => {
+            p.filter = img.map_or(FilterSize::default(), |i| opening_tile(i.w, i.h));
+        }
+        Smoothing | SpotRemoving | Minimum | Maximum | CleaningBackground => {
+            p.filter = FilterSize::default()
+        }
         RgbTv => p.tv = (0, 0, 0),
         RgbLinear => p.linear = ColorMap::default(),
         Gamma => p.gamma = 1.0,
@@ -897,6 +912,34 @@ pub fn paste_fragment_with(img: Image, alpha: Option<Mask>, p: &OpParams) -> Fra
         y: 0,
         img,
         alpha,
+    }
+}
+
+#[cfg(test)]
+mod tile_tests {
+    use super::*;
+
+    /// UX-421: a tile effect opens with a tile that shows on the picture.
+    #[test]
+    fn a_tile_effect_opens_with_a_tile_for_the_picture() {
+        for (w, h, tile) in [(6000, 4000, 60), (1500, 1000, 15), (80, 60, 3), (8, 8, 2)] {
+            for cmd in [Cmd::Mosaic, Cmd::FacetedGlass, Cmd::Scatter] {
+                let mut p = OpParams::default();
+                prepare(cmd, &mut p, Some(&Image::new(w, h, [0, 0, 0])));
+                assert_eq!((p.filter.w, p.filter.h), (tile, tile), "{cmd:?} {w}x{h}");
+            }
+        }
+        // A filter's window stays the smallest, whatever the picture.
+        let mut p = OpParams {
+            filter: FilterSize::new(9, 9),
+            ..Default::default()
+        };
+        prepare(
+            Cmd::Smoothing,
+            &mut p,
+            Some(&Image::new(6000, 4000, [0, 0, 0])),
+        );
+        assert_eq!((p.filter.w, p.filter.h), (3, 3));
     }
 }
 

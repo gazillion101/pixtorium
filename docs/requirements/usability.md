@@ -4478,3 +4478,13 @@ issues closed).
   left to right. The letters are not reported as ones the font cannot draw.
   Colour emoji in text layers are not planned (owner, 2026-11-20: "drop
   color emoji"); an emoji draws in one colour where a font has it.
+
+- **UX-421 A tile effect opens with a tile that shows (owner, 2026-12-09:
+  "water and glass/faceted glass does nothing").** Mosaic, Faceted glass
+  and Scatter open with a tile of a hundredth of the picture's longer side
+  (15 pixels on a picture 1500 wide, 60 on one 6000 wide), not less than 3
+  pixels and not more than their sliders allow. They opened with 3 pixels
+  whatever the picture, which cannot be seen on a photograph fitted to the
+  window, so the effect looked as if it did nothing. The filters with a
+  window (Smoothing, Spot removing, Minimum, Maximum, Clean background)
+  still open with 3.
