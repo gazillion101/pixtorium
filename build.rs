@@ -7,6 +7,15 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/appicon/pixtorium.ico");
     compact_translations();
     font_hashes();
+    // OM-35: CoreML is part of every Apple-silicon Mac build, and of any
+    // build made with `gpu-coreml`.
+    println!("cargo:rustc-check-cfg=cfg(coreml)");
+    let target = |k: &str| std::env::var(format!("CARGO_CFG_TARGET_{k}")).unwrap_or_default();
+    if std::env::var_os("CARGO_FEATURE_GPU_COREML").is_some()
+        || (target("OS") == "macos" && target("ARCH") == "aarch64")
+    {
+        println!("cargo:rustc-cfg=coreml");
+    }
     #[cfg(windows)]
     {
         let mut res = winresource::WindowsResource::new();

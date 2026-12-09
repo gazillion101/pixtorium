@@ -336,7 +336,8 @@ impl Default for Tools {
             pen_size: 24,
             pen_user: false,
             pressure: super::pressure::Pressure::Off,
-            ai_gpu: false,
+            // OM-35: on from the start on an Apple-silicon Mac.
+            ai_gpu: cfg!(all(target_os = "macos", target_arch = "aarch64")),
             pressure_least: 20,
             pressure_target: super::pressure::Target::Size,
             sample: 1,

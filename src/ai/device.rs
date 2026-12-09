@@ -1,8 +1,8 @@
 //! OM-19: where the models run. On the processor unless the person asks for
 //! the graphics card and this build has a way to use one (CUDA with the
 //! `gpu-cuda` feature, DirectML with `gpu-directml`, CoreML with
-//! `gpu-coreml`); a provider that cannot start leaves the model on the
-//! processor, never an error.
+//! `gpu-coreml`, which every Apple-silicon Mac build has, OM-35); a provider
+//! that cannot start leaves the model on the processor, never an error.
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -35,7 +35,7 @@ pub fn compiled() -> Vec<Provider> {
     // features spelled out).
     #[allow(unused_mut)]
     let mut all = Vec::new();
-    #[cfg(feature = "gpu-coreml")]
+    #[cfg(coreml)]
     all.push(Provider::CoreMl);
     #[cfg(feature = "gpu-directml")]
     all.push(Provider::DirectMl);
@@ -44,7 +44,12 @@ pub fn compiled() -> Vec<Provider> {
     all
 }
 
-static WANTED: AtomicBool = AtomicBool::new(false);
+/// OM-35: the card is asked for from the start on an Apple-silicon Mac,
+/// where only the models measured faster on it go there; elsewhere it is
+/// the person's to turn on.
+pub const WANTED_AT_FIRST: bool = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+
+static WANTED: AtomicBool = AtomicBool::new(WANTED_AT_FIRST);
 static ACTIVE: Mutex<Option<Provider>> = Mutex::new(None);
 static FAILED: Mutex<Option<String>> = Mutex::new(None);
 
@@ -223,7 +228,7 @@ pub fn plan(wanted: bool, compiled: &[Provider]) -> Vec<Provider> {
     }
 }
 
-#[cfg(any(feature = "gpu-cuda", feature = "gpu-directml", feature = "gpu-coreml"))]
+#[cfg(any(feature = "gpu-cuda", feature = "gpu-directml", coreml))]
 fn on_card(p: Provider, path: &std::path::Path) -> Result<Session, String> {
     use ort::ep::ExecutionProvider;
     let builder = Session::builder().map_err(|e| e.to_string())?;
@@ -265,7 +270,7 @@ fn on_card(p: Provider, path: &std::path::Path) -> Result<Session, String> {
             }
             ep.build().error_on_failure()
         }
-        #[cfg(feature = "gpu-coreml")]
+        #[cfg(coreml)]
         Provider::CoreMl => {
             // OM-35: CoreML's own model format, which wants every size
             // known; the compiled model is kept beside the models.
@@ -296,7 +301,7 @@ fn on_card(p: Provider, path: &std::path::Path) -> Result<Session, String> {
     builder.commit_from_file(path).map_err(|e| e.to_string())
 }
 
-#[cfg(not(any(feature = "gpu-cuda", feature = "gpu-directml", feature = "gpu-coreml")))]
+#[cfg(not(any(feature = "gpu-cuda", feature = "gpu-directml", coreml)))]
 fn on_card(_: Provider, _: &std::path::Path) -> Result<Session, String> {
     Err("not in this build".into())
 }
@@ -396,6 +401,17 @@ mod tests {
         assert!(!suits(Provider::CoreMl, &at("lama.onnx")));
         assert!(suits(Provider::Cuda, &at("lama.onnx")));
         assert!(suits(Provider::DirectMl, &at("lama.onnx")));
+    }
+
+    /// OM-35: an Apple-silicon Mac build has CoreML and asks for it from
+    /// the start; no other build asks for the card until the person does.
+    #[test]
+    fn an_apple_silicon_mac_starts_on_coreml() {
+        let mac = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+        assert_eq!(WANTED_AT_FIRST, mac);
+        if mac {
+            assert!(compiled().contains(&Provider::CoreMl));
+        }
     }
 
     #[test]

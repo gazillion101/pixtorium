@@ -45,6 +45,10 @@ whisper-rs = { version = "0.16", default-features = false }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# OM-35: an Apple-silicon Mac build runs its slow models on CoreML.
+[target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
+ort = { version = "2.0.0-rc.13", default-features = false, features = ["coreml"] }
+
 # UX-351: a pen's pressure under X11 (XInput2 raw events); already part of
 # the windowing stack.
 [target.'cfg(all(unix, not(target_os = "macos"), not(target_arch = "wasm32")))'.dependencies]

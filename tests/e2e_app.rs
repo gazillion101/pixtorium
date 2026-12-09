@@ -15637,22 +15637,43 @@ fn the_graphics_card_choice_is_offered_and_kept() {
         assert!(r.h.query_by_label(label).is_none());
         assert!(r.h.query_by_label_contains("Models run on").is_none());
     }
+    // OM-35: it starts on only on an Apple-silicon Mac, which keeps it
+    // under a key of its own.
+    let mac = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+    let key = if mac { "AICOREML" } else { "AIGPU" };
+    let toggled = |on: bool| {
+        Some(if on {
+            egui::accesskit::Toggled::True
+        } else {
+            egui::accesskit::Toggled::False
+        })
+    };
     pixtorium::ai::device::pretend_offered(true);
     let mut r = panel(ini);
-    r.h.get_by_label(label);
+    assert_eq!(
+        r.h.get_by_label(label).accesskit_node().toggled(),
+        toggled(mac)
+    );
     r.h.get_by_label_contains("Models run on the processor");
     r.h.get_by_label(label).click();
     r.h.run_steps(4);
     let kept = std::fs::read_to_string(r._dir.path().join("pixtorium.ini")).unwrap();
-    assert!(kept.contains("AIGPU=1"), "{kept}");
-    // ... and a later start finds it chosen.
-    let r2 = panel("[MODE]\nAIGPU=1\n[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n");
-    assert_eq!(
-        r2.h.get_by_label(label).accesskit_node().toggled(),
-        Some(egui::accesskit::Toggled::True)
+    assert!(
+        kept.contains(&format!("{key}={}", u8::from(!mac))),
+        "{kept}"
     );
-    drop(r2);
-    pixtorium::ai::device::set_wanted(false);
+    // ... and a later start finds it as it was left, either way.
+    for on in [true, false] {
+        let r2 = panel(&format!(
+            "[MODE]\n{key}={}\n[ASSISTANT]\nPROVIDER=local\n[ONBOARDING]\nDONE=1\n",
+            u8::from(on)
+        ));
+        assert_eq!(
+            r2.h.get_by_label(label).accesskit_node().toggled(),
+            toggled(on)
+        );
+    }
+    pixtorium::ai::device::set_wanted(pixtorium::ai::device::WANTED_AT_FIRST);
     pixtorium::ai::device::pretend_offered(false);
 }
 

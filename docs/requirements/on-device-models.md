@@ -694,8 +694,13 @@ which before choosing.
   seconds old (it started the device listing every frame).
 
 - **OM-35 CoreML is given the models it runs whole (macOS; owner,
-  2026-12-09: "convert to the coreml format").** A `gpu-coreml` build with
-  the graphics card asked for gives CoreML a model in CoreML's own format
+  2026-12-09: "convert to the coreml format", "turn both on Apple silicon
+  macs").** Every Apple-silicon Mac build contains CoreML (as a `gpu-coreml`
+  build does elsewhere), and there the graphics card is asked for from the
+  start; the choice of OM-19 turns it off. That Mac keeps the choice under
+  a key of its own (`MODE` › `AICOREML`): the `AIGPU=0` in its settings was
+  written when no Mac build offered the choice, so it is nobody's choice.
+  With the card asked for, CoreML is given a model in CoreML's own format
   (ML Program), made from the model file the first time it is loaded and
   kept beside the models (`coreml/`), so no second set of files is
   downloaded. CoreML takes a whole model only when every size in it is
@@ -708,7 +713,11 @@ which before choosing.
   loaded: the 2 times enlargement 50 s on the processor and 10 s on CoreML,
   the 4 times 14 s and 4 s, JPEG repair 29 s and 3.4 s, Denoise 7 s and
   2.5 s; the results within one level of the processor's
-  (`tests/ai_device.rs`, `coreml_takes_only_the_models_it_runs_whole`).
+  (`tests/ai_device.rs`, `coreml_takes_only_the_models_it_runs_whole`,
+  `an_apple_silicon_mac_starts_on_coreml`,
+  `the_graphics_card_choice_is_kept`). In the window on 6 megapixels, the
+  machine busy: Denoise 11 s (19 to 23 s before), JPEG repair 12 s (57 to
+  70 s), the 2 times enlargement 79 s (361 s).
 - **OM-33 The two servers never wait on each other (#670).** Starting the
   assistant's server takes its own lock, then the manager's (to make room);
   starting the picture server took the manager's, then, to stop an idle

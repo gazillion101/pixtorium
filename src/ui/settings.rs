@@ -10,6 +10,14 @@ use super::tools::{Brush, Edge, Tool, Tools};
 
 pub const MAX_RECENT: usize = 8;
 
+/// The `MODE` key of the graphics-card choice for the on-device models
+/// (OM-19). An Apple-silicon Mac, where it starts on (OM-35), has its own.
+const AI_GPU_KEY: &str = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+    "AICOREML"
+} else {
+    "AIGPU"
+};
+
 /// Per-user settings file: `~/.config/pixtorium/pixtorium.ini` (Linux),
 /// `~/Library/Application Support/Pixtorium/pixtorium.ini` (macOS),
 /// `%APPDATA%\Pixtorium\pixtorium.ini` (Windows).
@@ -322,7 +330,7 @@ pub fn load(tools: &mut Tools, params: &mut OpParams) -> Loaded {
         };
     }
     // OM-19: the graphics card for the on-device models.
-    if let Some(v) = flag("MODE", "AIGPU") {
+    if let Some(v) = flag("MODE", AI_GPU_KEY) {
         tools.ai_gpu = v;
     }
     if let Some(v) = num("MODE", "PRESSURELEAST").filter(|v| (0..=100).contains(v)) {
@@ -487,7 +495,7 @@ pub fn serialize(
     let b = |v: bool| v as u8;
     let _ = writeln!(
         s,
-        "FRAGMENT={area}\nEDGE={edge}\nBRUSHEDGE={}\nPRESSURE={}\nPRESSURELEAST={}\nPRESSURETARGET={}\nAIGPU={}",
+        "FRAGMENT={area}\nEDGE={edge}\nBRUSHEDGE={}\nPRESSURE={}\nPRESSURELEAST={}\nPRESSURETARGET={}\n{AI_GPU_KEY}={}",
         tools.brush_edge as u8,
         tools.pressure as u8,
         tools.pressure_least,
@@ -1003,25 +1011,43 @@ mod tests {
         assert_eq!(ini["MODE"]["PRESSURELEAST"], "35");
     }
 
-    /// OM-19: the graphics-card choice is kept; off by default, and the key
-    /// is written so a later change of the default does not move anybody.
+    /// OM-19: the graphics-card choice is kept, and the key is written so a
+    /// later change of the default does not move anybody. OM-35: it starts
+    /// on only on an Apple-silicon Mac, which keeps it under a key of its
+    /// own: the `AIGPU=0` its settings hold was written when no Mac build
+    /// offered the choice, so it is nobody's choice.
     #[test]
     fn the_graphics_card_choice_is_kept() {
+        let mac = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+        assert_eq!(AI_GPU_KEY, if mac { "AICOREML" } else { "AIGPU" });
         let p = OpParams::default();
         let ini = parse(&serialize(&Tools::default(), &p, true, &[]));
-        assert_eq!(ini["MODE"]["AIGPU"], "0");
-        let t = Tools {
-            ai_gpu: true,
-            ..Default::default()
-        };
-        let text = serialize(&t, &p, true, &[]);
-        assert_eq!(parse(&text)["MODE"]["AIGPU"], "1");
-        let mut back = Tools::default();
-        let mut params = OpParams::default();
+        assert_eq!(ini["MODE"][AI_GPU_KEY], if mac { "1" } else { "0" });
         pin_for_test(std::env::temp_dir().join("pixtorium-aigpu-test.ini"));
-        std::fs::write(path().unwrap(), &text).unwrap();
-        load(&mut back, &mut params);
-        assert!(back.ai_gpu);
+        for on in [true, false] {
+            let t = Tools {
+                ai_gpu: on,
+                ..Default::default()
+            };
+            let text = serialize(&t, &p, true, &[]);
+            assert_eq!(parse(&text)["MODE"][AI_GPU_KEY], u8::from(on).to_string());
+            let mut back = Tools {
+                ai_gpu: !on,
+                ..Default::default()
+            };
+            std::fs::write(path().unwrap(), &text).unwrap();
+            load(&mut back, &mut OpParams::default());
+            assert_eq!(back.ai_gpu, on);
+        }
+        // The other systems' key says nothing on an Apple-silicon Mac.
+        let mut back = Tools::default();
+        std::fs::write(path().unwrap(), "[MODE]\nAIGPU=0\nAICOREML=0\n").unwrap();
+        load(&mut back, &mut OpParams::default());
+        assert!(!back.ai_gpu);
+        let mut back = Tools::default();
+        std::fs::write(path().unwrap(), "[MODE]\nAIGPU=0\n").unwrap();
+        load(&mut back, &mut OpParams::default());
+        assert_eq!(back.ai_gpu, mac);
         let _ = std::fs::remove_file(path().unwrap());
     }
 

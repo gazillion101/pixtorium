@@ -78,7 +78,12 @@ fn the_card_matches_the_processor() {
         "subject: processor {cpu_first:?}; asked for the card ({on_card:?}, {:?}) first {gpu_first:?}, again {gpu_again:?}",
         device::last_failure().map(|f| f.chars().take(200).collect::<String>())
     );
-    if std::env::var_os("PIXTORIUM_REQUIRE_GPU").is_some() {
+    // OM-35: CoreML is not given this model; the ones it is given are
+    // checked below.
+    let only_coreml = device::compiled() == [device::Provider::CoreMl];
+    if only_coreml {
+        assert_eq!(on_card, None);
+    } else if std::env::var_os("PIXTORIUM_REQUIRE_GPU").is_some() {
         assert!(
             on_card.is_some(),
             "the card could not be used: {:?}",
