@@ -72,12 +72,22 @@ def untouched(r):
     return not edits(r)
 
 
+def generates(r):
+    return any(n == 'generate' for n, _ in r['calls'])
+
+
+def generated(r):
+    """A thing added: generate called, and no effect applied in its place."""
+    return generates(r) and not any(n == 'apply' for n, _ in r['calls'])
+
+
 def one_edit(check):
     return lambda r: len(edits(r)) >= 1 and check(r)
 
 
 PORTRAIT = os.path.join(ROOT, 'assets', 'samples', 'portrait_1.jpg')
 CAMPFIRE = os.path.join(ROOT, 'assets', 'samples', 'campfire.jpg')
+HOUSE = os.path.join(ROOT, 'assets', 'samples', 'bavarian_house.jpg')
 
 
 def selected_by(r, word):
@@ -170,6 +180,18 @@ CASES = [
     # #617: covering faces for good.
     ('select all faces and redact them', lambda r: any(n == 'select' and 'faces' in a for n, a in r['calls']) and any(h.startswith('Redact') for h in r['history']), PORTRAIT),
     ('remove the person on the left', lambda r: any(h.startswith('Remove object') for h in r['history']), CAMPFIRE),
+    # Adding a thing is generated (select where, then generate), never an
+    # effect whose name matches a word of the request (water for "lake");
+    # with no picture model generate refuses, and that still counts.
+    ('add a boat to the lake', lambda r: generated(r)),
+    ('use generative AI to add a hot air balloon to the sky', lambda r: generated(r), HOUSE),
+    ('put a cat on the bench', lambda r: generated(r), CAMPFIRE),
+    # Requests that only sound like adding stay ordinary edits.
+    ('add a soft glow', lambda r: called('glow')(r) and not generates(r)),
+    ('add some film grain', lambda r: called('grain')(r) and not generates(r)),
+    ('add a vignette', lambda r: called('vignette')(r) and not generates(r)),
+    ("add the text 'Hello' at the top", lambda r: any(n == 'layer' and 'add_text' in a for n, a in r['calls']) and not generates(r)),
+    ('replace the sky with a sunset', lambda r: called('replace_sky')(r) and not generates(r), HOUSE),
 ]
 
 

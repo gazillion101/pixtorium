@@ -45,6 +45,7 @@ pub const RECIPES: &str = "Recipes:\n\
 - A change to one part of the picture: select it first, then apply the edit. The sky: select {shape: sky, feather: 20}. Hair, a face, skin, clothes: select {shape: person_part, part: hair | face_skin | skin | clothes, feather: 4}. The person: select {shape: subject, feather: 10}; the background: that, then select {shape: invert}.\n\
 - Blur the background: apply lens_blur (focus on the subject). Cut out the subject (remove the background): select {shape: subject}, then layer {action: add_mask}.\n\
 - Remove a thing or a person: select it, then apply remove_object {expand: 18}. Remove text or a watermark: apply remove_text.\n\
+- Add, replace or change a thing (add a boat to the lake, a hat on him, make the wall brick, use AI to add): select where (select {shape: words, words: '...'} in English, or a rectangle), then generate {prompt: in English, what should be there and how it fits the light, colors and perspective}; never apply an effect instead. A sky in a named style (sunset, dusk, overcast, dramatic): apply replace_sky. Words on the picture: layer {action: add_text}. When generate refuses, say what it said.\n\
 - Hide or cover (faces, a plate, text): select it (select {shape: faces} for faces), then apply redact.\n\
 - Warmer or cooler: white_balance {method: manual, temperature: 30 or -30}. Brighter or darker: light {exposure: 0.5 or -0.5}. A color: color_balance. More colorful: vibrance. Tilted: straighten {auto: true}. Upside down: flip {axis: vertical}.\n\
 - Sharpen: unsharp_mask. A border: border. A square or another shape: crop. A pen or pencil drawing: line_drawing. In a painter's style (Van Gogh, Kandinsky): styles_ai. A named look (old film, vintage, cinematic): looks {action: apply, name}.\n\
@@ -252,6 +253,17 @@ mod tests {
         }
         assert!(s.contains("select {shape: sky, feather: 20}"));
         assert!(!s.contains("not set up") && s.contains("shape: words"));
+    }
+
+    /// AS-146: the short prompt says how a thing is added or changed
+    /// (select where, then generate), and what stays an ordinary edit.
+    #[test]
+    fn adding_a_thing_is_generated() {
+        let s = system();
+        assert!(s.contains("then generate {prompt"));
+        assert!(s.contains("never apply an effect instead"));
+        assert!(s.contains("apply replace_sky") && s.contains("layer {action: add_text}"));
+        assert!(s.contains("When generate refuses, say what it said."));
     }
 
     /// AS-129: both prompts say a polite request for a change is a request.

@@ -1602,6 +1602,34 @@ choice of model turns them off, and none needs them.
   DeepSeek and the others) keep the start of a prompt on their own, with
   nothing to send; a model of Anthropic's reached through OpenRouter is
   not marked (`anthropic_groups_blocks_by_role`).
+- **AS-146 Adding, replacing or changing a thing, with the built-in
+  model (2026-12-09, owner).** "Add a boat to the lake" and "use
+  generative AI to add a boat to the lake" were answered by the built-in
+  model with apply {operation: water} and "Nothing was changed": the short
+  prompt (AS-107) had no recipe for adding a thing and no training dialog
+  called `generate`. The short prompt gets one recipe line: add, replace
+  or change a thing by selecting where (by words in English, or a
+  rectangle) and then generate {prompt} in English, saying what should be
+  there and how it fits the light, colors and perspective, never an effect
+  in its place; a sky in a named style (sunset, dusk, overcast, dramatic)
+  stays apply replace_sky; words on the picture stay layer {action:
+  add_text}; when generate refuses, the answer says what it said. Both
+  built-in models are tuned again on dialogs that do this in the nine
+  languages (the request's language in the reply), on the same requests
+  with no picture model (generate refuses with how to set one up, AS-31),
+  and on requests that only sound alike and stay ordinary edits (a white
+  border, a soft glow, film grain, a vignette, a line of text, removing a
+  thing, a sunset sky). The prompt and the models change together.
+  - **A refused generate is shown.** With no picture model (or in a
+    lesson) a generate call is listed in the transcript as made, with its
+    refusal as the result, like any other refused call.
+  - **Benchmark.** `scripts/assistant_bench.py` has three adding cases
+    (generate called, no effect applied in its place; with no picture
+    model the refused call counts) and five that must stay ordinary edits
+    (glow, grain, vignette, a text layer, replace_sky) with no generate.
+  - **Tests.** Unit: the short prompt has the recipe line; a refused
+    generate is in the transcript and its result is how to set up a
+    picture model.
 
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it

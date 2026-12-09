@@ -1547,17 +1547,22 @@ fn run_turn(
                     // AS-127: listed in the short prompt in a lesson too,
                     // where it is not offered.
                     Some(g) if !guided => generate(mcp, next_id, g, &call.arguments, report),
-                    Some(_) => Outcome {
-                        text: "A lesson does not generate pictures; go on with the lesson's steps."
-                            .into(),
-                        error: true,
-                        ..Default::default()
-                    },
-                    None => Outcome {
-                        text: picture::NO_KEY.into(),
-                        error: true,
-                        ..Default::default()
-                    },
+                    // A refused call is shown as made, with why it was refused.
+                    _ => {
+                        let prompt = call.arguments["prompt"].as_str().unwrap_or("");
+                        report(Step::Calling("generate".into(), truncate(prompt, 120)));
+                        let text = if generator.is_some() {
+                            "A lesson does not generate pictures; go on with the lesson's steps."
+                        } else {
+                            picture::NO_KEY
+                        };
+                        report(Step::Result("generate".into(), truncate(text, 200), true));
+                        Outcome {
+                            text: text.into(),
+                            error: true,
+                            ..Default::default()
+                        }
+                    }
                 }
             } else {
                 // Guided: edits are opened for the user, not made; so is
@@ -3333,6 +3338,39 @@ mod tests {
             ..ok("active: 2 (x).")
         };
         assert_eq!(reselect_below("layer", &add, &failed), None);
+    }
+
+    /// AS-146: with no picture model, a generate call is refused with how
+    /// to set one up, and the transcript shows the call and the refusal.
+    #[test]
+    fn a_refused_generate_is_shown_with_why() {
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(60, 40, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![call("generate", json!({"prompt": "a boat"}))]);
+        let mut steps = Vec::new();
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        run_with(
+            &mut model,
+            &mut history,
+            "add a boat to the lake",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+            false,
+            None,
+        )
+        .unwrap();
+        assert!(steps.contains(&Step::Calling("generate".into(), "a boat".into())));
+        assert!(steps.iter().any(
+            |s| matches!(s, Step::Result(n, t, true) if n == "generate" && t.starts_with("To add or change things"))
+        ));
+        assert!(history.iter().any(
+            |t| matches!(t, Turn::ToolResult { name, text, .. } if name == "generate" && text.starts_with(picture::NO_KEY))
+        ));
     }
 
     /// AS-20, AS-30, AS-6: generating places a masked layer, the check is
