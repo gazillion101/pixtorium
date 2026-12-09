@@ -126,6 +126,8 @@ pub struct Assist {
     /// AS-139: a question asked while the built-in model is not
     /// downloaded: kept, and asked once the model is here.
     waiting: Option<String>,
+    /// AS-141: the built-in model's download has just finished.
+    downloaded: bool,
     /// The built-in model's download, while it runs.
     download: Option<Download>,
     download_error: Option<String>,
@@ -244,6 +246,7 @@ impl Assist {
             guided: false,
             chips: None,
             waiting: None,
+            downloaded: false,
             download: None,
             download_error: None,
             eyes_download: None,
@@ -272,6 +275,8 @@ impl Assist {
         }
         if let Some(d) = &self.download {
             if let Some(r) = progress_row(ui, d) {
+                // AS-141: the model reads its prompt now, not when asked.
+                self.downloaded = r.is_ok();
                 self.download_error = r.err();
                 self.download = None;
             }
@@ -1076,6 +1081,20 @@ impl Assist {
 }
 
 impl App {
+    /// AS-128, AS-141: in the background, the built-in model reads and
+    /// saves its prompt where it is the one that will answer and has not
+    /// read this prompt yet, so the first question does not wait for it.
+    pub(super) fn read_prompt_ahead(model: &ModelSettings) {
+        let (provider, url, short) = (
+            model.provider.clone(),
+            model.url.clone(),
+            model.short_prompt,
+        );
+        let _ = std::thread::Builder::new()
+            .name("prompt reading".into())
+            .spawn(move || crate::assistant::local::warm_up_for(&provider, &url, short));
+    }
+
     /// The prompt bar under the picture.
     /// Suggestions for the active picture, worked out once per version.
     /// The chips to show. While the assistant works they stay as they
@@ -1479,6 +1498,9 @@ impl App {
             && let Some(q) = a.take_waiting()
         {
             a.ask(q, model, ui.ctx());
+        }
+        if std::mem::take(&mut a.downloaded) && !cfg!(test) {
+            Self::read_prompt_ahead(model);
         }
     }
 }

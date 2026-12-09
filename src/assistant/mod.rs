@@ -1356,7 +1356,11 @@ fn run_turn(
     let sight = Eyes::here();
     // AS-107: the short prompt and tools; AS-127: the same on every
     // computer, so their reading can come with the model.
-    let short = short::on();
+    // AS-141: a model tuned on the short prompt is sent what it was tuned
+    // on (the prompt, the tools, the view of the picture), whatever the
+    // setting and whoever asks; the model is found first, so it is known.
+    provider.prepare();
+    let short = provider::sends_short(short::on(), provider);
     let defs = tool_defs(mcp)?;
     let tools = if short {
         short::fixed_tools(&defs)

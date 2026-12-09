@@ -64,6 +64,18 @@ pub trait Provider: Send {
     fn prepare(&mut self) -> Option<String> {
         None
     }
+    /// AS-141: whether the model that answers was tuned on the short
+    /// prompt (AS-107), so it is sent that one whatever the setting; known
+    /// once [`Provider::prepare`] has found the model.
+    fn short_prompt(&self) -> bool {
+        false
+    }
+}
+
+/// AS-141: whether a request to `provider` carries the short prompt: where
+/// the settings ask for it, and always for a model tuned on it.
+pub fn sends_short(setting: bool, provider: &dyn Provider) -> bool {
+    setting || provider.short_prompt()
 }
 
 /// The models a local Ollama has: (installed, loaded now); None when no
@@ -157,6 +169,10 @@ impl Provider for Auto {
     fn chat(&mut self, turns: &[Turn], tools: &[ToolDef]) -> Result<Reply, String> {
         self.prepare();
         self.chosen.as_mut().unwrap().chat(turns, tools)
+    }
+
+    fn short_prompt(&self) -> bool {
+        self.chosen.as_ref().is_some_and(|p| p.short_prompt())
     }
 
     fn describe(&self) -> String {
@@ -530,6 +546,10 @@ impl Provider for Builtin {
             no_thinking: false,
         }
         .chat(turns, tools)
+    }
+
+    fn short_prompt(&self) -> bool {
+        super::local::tuned()
     }
 
     fn describe(&self) -> String {

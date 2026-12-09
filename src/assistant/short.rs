@@ -330,6 +330,73 @@ mod tests {
         }
     }
 
+    /// A model tuned on the short prompt, as the built-in ones are.
+    struct Tuned(Seen);
+
+    impl super::super::provider::Provider for Tuned {
+        fn chat(
+            &mut self,
+            turns: &[super::super::provider::Turn],
+            tools: &[ToolDef],
+        ) -> Result<super::super::provider::Reply, String> {
+            self.0.chat(turns, tools)
+        }
+        fn describe(&self) -> String {
+            "tuned".into()
+        }
+        fn short_prompt(&self) -> bool {
+            true
+        }
+    }
+
+    /// AS-141: with nothing set, a request to a model tuned on the short
+    /// prompt is what the model was tuned on: the short prompt, its tools
+    /// and the view of the picture, exactly as a run with the setting.
+    #[test]
+    fn a_tuned_model_gets_what_it_was_tuned_on_without_a_setting() {
+        set(true);
+        let asked = sent();
+        set(false);
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            crate::core::Image::new(8, 8, [1, 2, 3]),
+            None,
+        ));
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        let mut model = Tuned(Seen {
+            system: String::new(),
+            tools: vec![],
+            glances: 0,
+        });
+        let _ = super::super::run(
+            &mut model,
+            &mut Vec::new(),
+            "hello",
+            &mut mcp,
+            &mut |_| {},
+            &std::sync::atomic::AtomicBool::new(false),
+        );
+        let tuned = model.0;
+        assert_eq!(tuned.system, system());
+        assert_eq!(tuned.system, asked.system);
+        assert_eq!(tuned.glances, 1);
+        let names = |s: &Seen| s.tools.iter().map(|t| t.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&tuned), names(&asked));
+        let schemas = |s: &Seen| s.tools.iter().map(|t| t.schema.clone()).collect::<Vec<_>>();
+        assert_eq!(schemas(&tuned), schemas(&asked));
+        // What every computer sends is what `--assistant-prompt` prints,
+        // which the model is trained with (AS-127).
+        let d: Value = serde_json::from_str(&dump()).unwrap();
+        assert_eq!(d["system"], json!(tuned.system));
+        let printed: Vec<&str> = d["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(printed, names(&tuned));
+    }
+
     fn sent() -> Seen {
         let mut session = crate::engine::Session::default();
         session.add(crate::engine::Document::new(

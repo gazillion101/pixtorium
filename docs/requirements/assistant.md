@@ -1531,6 +1531,28 @@ choice of model turns them off, and none needs them.
   `target/debug/llama`), so `cargo run` has the assistant a package has
   (`a_missing_server_is_said_in_a_persons_words`).
 
+- **AS-141 The built-in model is sent the prompt it was tuned on, read
+  ahead (owner, 2026-12-09, of a first answer after 23 s: "very slow").**
+  The built-in models were tuned on the short prompt (AS-107, AS-135), yet
+  were sent it only with `PROMPT=short` in the settings: without it the 4B
+  read the full prompt, 15,164 tokens of its 16,384, 19 s on an Apple M5's
+  graphics card before the first answer, leaving 1,200 tokens for the
+  conversation, without the view of the picture it was tuned to get
+  (AS-132), on every system. Now a request the built-in model answers is
+  what the model was tuned on and judged with, whatever the setting, also
+  where Automatic chose it: the short prompt and its tools as
+  `--assistant-prompt` prints them (6,315 tokens) and the view of the
+  picture. It is decided in the one place every request passes, from the
+  model that answers, so no caller and no system differs; an earlier
+  built-in model (AS-103) and every other provider follow the setting as
+  before. The reading of AS-128 is made ahead on the same
+  terms: at the start where the built-in model is chosen, or Automatic
+  finds no Ollama model for it, and when the model's download finishes, so
+  the first question does not wait for it
+  (`a_tuned_model_gets_what_it_was_tuned_on_without_a_setting`,
+  `a_tuned_model_is_sent_the_short_prompt`,
+  `the_reading_is_made_ahead_for_the_built_in_model`).
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

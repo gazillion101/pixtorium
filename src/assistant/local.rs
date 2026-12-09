@@ -1317,6 +1317,40 @@ pub fn prepared_for(dir: &Path, stamp: &str) -> bool {
     kept && std::fs::read_to_string(stamp_file(dir)).is_ok_and(|s| s.trim() == stamp)
 }
 
+/// AS-141: whether the built-in model that runs here was tuned on the
+/// short prompt: the built-in models are, an earlier one (AS-103) is not.
+pub fn tuned() -> bool {
+    !matches!(runs(), Some(Runs::Earlier(_)))
+}
+
+/// AS-128, AS-141: whether the built-in model is the one that will answer
+/// with the short prompt, so its reading is made ahead: the built-in model
+/// chosen, or Automatic where no Ollama has a model for it (`ollama` looks,
+/// only when asked), and the short prompt set or the model tuned on it.
+pub fn warms(provider: &str, short: bool, tuned: bool, ollama: impl FnOnce() -> bool) -> bool {
+    (short || tuned)
+        && match provider {
+            "local" => true,
+            "auto" => !ollama(),
+            _ => false,
+        }
+}
+
+/// [`warm_up`] where [`warms`] says so for these settings.
+pub fn warm_up_for(provider: &str, ollama_url: &str, short: bool) {
+    if !model_ready() || find_server().is_none() {
+        return;
+    }
+    let ollama = || {
+        super::provider::ollama_models(ollama_url)
+            .and_then(|(i, l)| super::provider::pick_gemma(&i, &l))
+            .is_some()
+    };
+    if warms(provider, short, tuned(), ollama) {
+        warm_up();
+    }
+}
+
 /// AS-128: at the start, with the built-in model on the short prompt: when
 /// the prompt or the model is new, the model is started and reads and saves
 /// the prompt now, before the person asks. Nothing starts otherwise.
@@ -1793,6 +1827,47 @@ mod tests {
 
     /// AS-83: the state from what was found: no model is Missing whatever
     /// else; a held lock is Starting; a live server is Running; otherwise
+    /// AS-141: the reading is made ahead where the built-in model will
+    /// answer with the short prompt: chosen, or Automatic with no Ollama
+    /// model (looked for only then); never for another provider, nor for an
+    /// earlier model on the full prompt.
+    #[test]
+    fn the_reading_is_made_ahead_for_the_built_in_model() {
+        let never = || -> bool { panic!("Ollama is not asked") };
+        assert!(warms("local", false, true, never));
+        assert!(warms("local", true, false, never));
+        assert!(!warms("local", false, false, never));
+        assert!(warms("auto", false, true, || false));
+        assert!(!warms("auto", false, true, || true));
+        assert!(!warms("auto", false, false, never));
+        assert!(!warms("openai", true, true, never));
+        assert!(!warms("ollama", true, true, never));
+    }
+
+    /// AS-141: the built-in models were tuned on the short prompt and are
+    /// sent it whatever the setting; an earlier model is not; any other
+    /// provider follows the setting.
+    #[test]
+    fn a_tuned_model_is_sent_the_short_prompt() {
+        use crate::assistant::provider::{Auto, Builtin, Provider, sends_short};
+        pretend_earlier_for_test(None);
+        if !matches!(runs(), Some(Runs::Earlier(_))) {
+            assert!(tuned());
+            assert!(Builtin.short_prompt());
+            assert!(sends_short(false, &Builtin));
+        }
+        pretend_earlier_for_test(Some(0));
+        assert!(!tuned());
+        assert!(!sends_short(false, &Builtin));
+        assert!(sends_short(true, &Builtin));
+        pretend_earlier_for_test(None);
+        // Automatic: not known until the model is found.
+        let auto = Auto::new("http://127.0.0.1:9");
+        assert!(!auto.short_prompt());
+        assert!(!sends_short(false, &auto));
+        assert!(sends_short(true, &auto));
+    }
+
     /// AS-140: what a person reads when the program that runs the model is
     /// missing names nothing they cannot know (the program, folders, the
     /// search path) and says what to do.
