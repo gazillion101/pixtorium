@@ -478,6 +478,24 @@ def appimage(args):
     return out
 
 
+def dev(_args):
+    """The built-in model's server beside a development build
+    (target/release/llama and target/debug/llama), where the program looks
+    for it first: `cargo run` then has the assistant a package has."""
+    arm = platform.machine().lower() in ('arm64', 'aarch64')
+    if platform.system() == 'Darwin':
+        # Python itself may be an Intel program on an Apple-silicon Mac.
+        arm = subprocess.run(['sysctl', '-n', 'hw.optional.arm64'],
+                             capture_output=True, text=True).stdout.strip() == '1'
+    arch = 'arm64' if arm else 'x64'
+    which = {'Linux': 'linux-x64', 'Darwin': f'macos-{arch}', 'Windows': f'windows-{arch}'}[platform.system()]
+    for profile in ('release', 'debug'):
+        dest = os.path.join(ROOT, 'target', profile, 'llama')
+        fetch_llama(which, dest)
+        print(dest)
+
+
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else {'Linux': 'deb', 'Darwin': 'macos', 'Windows': 'windows'}[platform.system()]
-    {'deb': deb, 'rpm': rpm, 'windows': windows, 'macos': macos, 'linux': linux, 'appimage': appimage}[target](sys.argv[2:])
+    {'deb': deb, 'rpm': rpm, 'windows': windows, 'macos': macos, 'linux': linux, 'appimage': appimage,
+     'dev': dev}[target](sys.argv[2:])

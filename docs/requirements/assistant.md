@@ -1517,6 +1517,20 @@ choice of model turns them off, and none needs them.
   it cannot press a button (`a_question_waits_for_the_model_instead_of_failing`,
   `asking_without_the_built_in_model_offers_its_download`).
 
+- **AS-140 A missing part is said in a person's words (owner, 2026-12-09,
+  of "llama-server was not found: it ships with Pixtorium; for a
+  development build, put it in the data folder's llama/ or on PATH":
+  "Respect the user's ignorance!").** Every package carries the program
+  that runs the built-in model, so a copy without it is damaged. A request
+  then ends, and the panel's status reads, "The assistant cannot start: the
+  part of Pixtorium that runs it is missing. Install Pixtorium again to put
+  it back.", translated; the program's name, folders and the search path
+  are not said to a person. Where it was looked for goes to the error
+  output, for whoever builds Pixtorium, and `scripts/package.py dev` puts
+  the program beside a development build (`target/release/llama`,
+  `target/debug/llama`), so `cargo run` has the assistant a package has
+  (`a_missing_server_is_said_in_a_persons_words`).
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

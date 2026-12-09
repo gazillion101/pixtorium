@@ -312,10 +312,7 @@ impl Assist {
             let status = local::status();
             if status == local::Status::NoServer {
                 ui.label(
-                    RichText::new(tr(
-                        "The model is here, but llama-server (which runs it) was not found.",
-                    ))
-                    .color(Color32::from_rgb(220, 120, 60)),
+                    RichText::new(tr(local::NO_SERVER)).color(Color32::from_rgb(220, 120, 60)),
                 );
             } else if let Some(line) = status.line() {
                 ui.label(RichText::new(format!("{} {}", icon::CHECK_CIRCLE, shown(line))).weak());

@@ -335,6 +335,12 @@ pub fn model_ready() -> bool {
 /// the question and offers the download instead (AS-139).
 const NOT_DOWNLOADED: &str = " is not downloaded yet: download it in the Assistant panel.";
 
+/// AS-140: said when the program that runs the built-in model is not in
+/// this copy of Pixtorium: every package has it, so the copy is damaged.
+pub const NO_SERVER: &str = crate::i18n::n_(
+    "The assistant cannot start: the part of Pixtorium that runs it is missing. Install Pixtorium again to put it back.",
+);
+
 /// AS-139: whether `error` says the built-in model is not downloaded.
 pub fn says_not_downloaded(error: &str) -> bool {
     error.ends_with(NOT_DOWNLOADED)
@@ -1204,9 +1210,14 @@ pub fn ensure_running() -> Result<u16, String> {
     if !model_ready() {
         return Err(not_downloaded());
     }
-    let server = find_server().ok_or(
-        "llama-server was not found: it ships with Pixtorium; for a development build, put it in the data folder's llama/ or on PATH",
-    )?;
+    let Some(server) = find_server() else {
+        // AS-140: a person is told what to do, in their words; where the
+        // program was looked for is for whoever builds Pixtorium.
+        eprintln!(
+            "llama-server was not found beside Pixtorium, in the data folder's llama/ or on PATH (a development build: scripts/package.py dev)"
+        );
+        return Err(crate::i18n::en_args(NO_SERVER, &[]));
+    };
     // OM-27: the card's memory has one owner: unload the picture model if it
     // holds what the assistant needs.
     let extra_margin = make_room_for_assistant();
@@ -1782,6 +1793,18 @@ mod tests {
 
     /// AS-83: the state from what was found: no model is Missing whatever
     /// else; a held lock is Starting; a live server is Running; otherwise
+    /// AS-140: what a person reads when the program that runs the model is
+    /// missing names nothing they cannot know (the program, folders, the
+    /// search path) and says what to do.
+    #[test]
+    fn a_missing_server_is_said_in_a_persons_words() {
+        for word in ["llama", "server", "PATH", "folder", "development"] {
+            assert!(!NO_SERVER.contains(word), "{word}");
+        }
+        assert!(NO_SERVER.contains("Install Pixtorium again"));
+        assert!(!says_not_downloaded(NO_SERVER));
+    }
+
     /// Ready, or NoServer when llama-server cannot be found.
     #[test]
     fn the_state_follows_what_was_found() {
