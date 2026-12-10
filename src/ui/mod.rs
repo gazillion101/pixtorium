@@ -1100,6 +1100,12 @@ pub struct App {
     /// The open panel's button reads "Use for brush" (the Brush tool is
     /// active and the operation can paint): the preview banner says so.
     panel_for_brush: bool,
+    /// UX-424: the settings each operation was last applied with from its
+    /// panel in this session: its panel opens with them.
+    applied: std::collections::HashMap<&'static str, serde_json::Map<String, serde_json::Value>>,
+    /// UX-424: the same for the window or tile of the older panels, which
+    /// share one size.
+    applied_size: std::collections::HashMap<Cmd, crate::ops::filters::FilterSize>,
     /// UX-422: the operation was chosen in the brush's own selector (Any
     /// operation…, Settings…), so it is for the brush; one chosen in a
     /// menu or the search is for the picture, whatever the tool.
@@ -1747,6 +1753,8 @@ impl App {
             looks: looks_ui::Looks::default(),
             settings_warned: false,
             panel_for_brush: false,
+            applied: Default::default(),
+            applied_size: Default::default(),
             brush_asked: false,
             brush_next: false,
             offer_brush: false,
@@ -3055,6 +3063,10 @@ impl App {
         let mut params = self.params.clone();
         params.color = self.tools.color;
         apply::prepare(cmd, &mut params, self.docs.get(self.active).map(|d| &d.img));
+        // UX-424: the size it was last applied with.
+        if let Some(f) = self.applied_size.get(&cmd) {
+            params.filter = *f;
+        }
         if apply::needs_dialog(cmd) {
             self.preview = Preview::default();
             self.dialog = Some(Dialog::Op(cmd, params));
@@ -3079,6 +3091,9 @@ impl App {
             self.record_classic(cmd, &params, self.next_mix);
         }
         self.params = params.clone();
+        if apply::has_size(cmd) {
+            self.applied_size.insert(cmd, params.filter);
+        }
         if self.for_brush() && cmd.paintable() {
             self.brush_effect = Pending { cmd, params };
             self.brush_op = None;
@@ -5584,7 +5599,7 @@ impl App {
         if let Some(v) = catalog_ui::take_variant(&self.egui, op)
             && let Some((name, _)) = catalog::variants(op)
         {
-            let mut params = catalog_ui::defaults(op);
+            let mut params = self.opening_params(op);
             params.insert(name.into(), serde_json::json!(v));
             self.preview = Preview::default();
             self.dialog = Some(Dialog::Catalog(op, params));
@@ -5598,8 +5613,33 @@ impl App {
             self.run_catalog(op, serde_json::Map::new());
         } else {
             self.preview = Preview::default();
-            self.dialog = Some(Dialog::Catalog(op, catalog_ui::defaults(op)));
+            self.dialog = Some(Dialog::Catalog(op, self.opening_params(op)));
         }
+    }
+
+    /// UX-424: what an operation's panel opens with: the settings it was
+    /// last applied with from its panel in this session, else its
+    /// defaults. What belongs to one picture is not kept: marks and other
+    /// pictures, and the settings of `FOR_ONE_PICTURE`.
+    fn opening_params(&self, op: &Operation) -> serde_json::Map<String, serde_json::Value> {
+        let mut params = catalog_ui::defaults(op);
+        if FOR_ONE_PICTURE.contains(&op.name) {
+            return params;
+        }
+        if let Some(last) = self.applied.get(op.name) {
+            for par in op.params {
+                if matches!(
+                    par.kind,
+                    catalog::Kind::Image | catalog::Kind::Points { .. }
+                ) {
+                    continue;
+                }
+                if let Some(v) = last.get(par.name) {
+                    params.insert(par.name.into(), v.clone());
+                }
+            }
+        }
+        params
     }
 
     /// A text-shaped selection with its bottom-left corner at `at` (the
@@ -6201,6 +6241,8 @@ impl App {
     ) {
         // M-9: an open transform closes as its own step first.
         self.transform_close(true);
+        // UX-424: its panel opens with these next time.
+        self.applied.insert(op.name, params.clone());
         // A geometry preview is the flattened look; Apply runs on the layers.
         let ready = op.reach == Reach::Pixels
             && self.preview.proxy_of.is_none()
@@ -9976,6 +10018,14 @@ impl App {
         }
     }
 
+    /// The window or tile size of the open older panel, for tests.
+    #[doc(hidden)]
+    pub fn set_dialog_size_for_test(&mut self, w: usize, h: usize) {
+        if let Some(Dialog::Op(_, params)) = &mut self.dialog {
+            params.filter = crate::ops::filters::FilterSize::new(w, h);
+        }
+    }
+
     /// Help › Welcome and setup, for tests.
     #[doc(hidden)]
     pub fn open_welcome_for_test(&mut self) {
@@ -10798,6 +10848,18 @@ mod save_problem_tests {
         );
     }
 }
+
+/// UX-424: operations whose settings are measured on one picture (a new
+/// size, a frame, corners, an angle found in it): their panels open at the
+/// defaults each time.
+const FOR_ONE_PICTURE: &[&str] = &[
+    "canvas_size",
+    "resize",
+    "crop",
+    "perspective",
+    "straighten",
+    "scan_document",
+];
 
 /// UX-423: what a person does first, where an operation failed for want of
 /// something marked on the picture: its own error names parameters, which

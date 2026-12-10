@@ -4518,3 +4518,22 @@ issues closed).
   preview could not be made; Apply may say why." as it opened. Tested in
   `a_panel_asks_for_its_marks_in_a_persons_words` and
   `a_missing_mark_is_asked_for_in_a_persons_words`.
+
+- **UX-424 A panel reopens with the values last applied (owner,
+  2026-12-10: "a panel reopens with the values last applied in this
+  session, and Reset returns to defaults it is").** An operation's panel
+  opens with the settings it was last applied with from its panel in this
+  session; before that, and in a new session, with its defaults. A value
+  changed and cancelled is not kept. Reset returns the panel to the
+  defaults. Not kept, because they belong to one picture: marks on the
+  picture and other pictures named in the settings, and the settings of
+  the operations measured on one picture: Canvas size, Size, Crop,
+  Perspective (corners), Straighten and Scan document. The older panels follow the same rule: their
+  values were kept already, but the window or tile size, Gamma, the
+  brightness curves and Rotate's angle went back to the start each time;
+  now each of the window and tile panels keeps the size it was applied
+  with, apart from the others' (they shared one), and a tile panel's Reset
+  returns to the tile for the picture (UX-421). What an agent or the
+  assistant applies does not change what a panel opens with. Tested in
+  `a_panel_reopens_with_the_values_last_applied` and
+  `a_panel_measured_on_one_picture_opens_at_its_defaults`.

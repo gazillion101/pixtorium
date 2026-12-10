@@ -196,6 +196,16 @@ pub fn geometry_preview(cmd: Cmd, selected: bool) -> bool {
     cmd == Cmd::Size || (cmd == Cmd::Rotate && !selected)
 }
 
+/// The panel has a window or a tile size (one shared setting).
+pub fn has_size(cmd: Cmd) -> bool {
+    use Cmd::*;
+    uses_tile_size(cmd)
+        || matches!(
+            cmd,
+            Smoothing | SpotRemoving | Minimum | Maximum | CleaningBackground
+        )
+}
+
 fn uses_tile_size(cmd: Cmd) -> bool {
     matches!(cmd, Cmd::Mosaic | Cmd::FacetedGlass | Cmd::Scatter)
 }
@@ -221,10 +231,7 @@ pub fn prepare(cmd: Cmd, p: &mut OpParams, img: Option<&Image>) {
         Smoothing | SpotRemoving | Minimum | Maximum | CleaningBackground => {
             p.filter = FilterSize::default()
         }
-        RgbTv => p.tv = (0, 0, 0),
-        RgbLinear => p.linear = ColorMap::default(),
-        Gamma => p.gamma = 1.0,
-        Rotate => p.angle = 90.0,
+        // UX-424: the other settings are the ones last applied.
         Size => {
             if let Some(i) = img {
                 p.new_size = (i.w, i.h);
@@ -363,6 +370,7 @@ pub fn reset(cmd: Cmd, p: &mut OpParams, img_size: (usize, usize)) {
             p.paste_logic = d.paste_logic;
             p.paste_level = d.paste_level;
         }
+        _ if uses_tile_size(cmd) => p.filter = opening_tile(img_size.0, img_size.1),
         _ => p.filter = d.filter,
     }
 }

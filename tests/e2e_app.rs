@@ -1513,6 +1513,120 @@ fn every_older_panel_opens_and_applies_one_step() {
     }
 }
 
+/// UX-424: a panel reopens with the values it was last applied with in
+/// this session; Reset returns to the defaults; a value that was not
+/// applied is not kept.
+#[test]
+fn a_panel_reopens_with_the_values_last_applied() {
+    let mut r = start(&[("a.png", 1500, 1000)], "");
+    let levels = |r: &Run| {
+        let p = r.h.state().observe().parameters.unwrap_or_default();
+        let v: serde_json::Value = serde_json::from_str(&p).unwrap_or_default();
+        v["levels"].as_i64()
+    };
+    r.palette("Posterize");
+    r.settle();
+    assert_eq!(levels(&r), Some(6), "the default");
+    // Changed and cancelled: not kept.
+    r.h.state_mut()
+        .set_dialog_param_for_test("levels", serde_json::json!(3));
+    r.h.run_steps(2);
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    r.palette("Posterize");
+    r.settle();
+    assert_eq!(levels(&r), Some(6), "a cancelled value is not kept");
+    // Changed and applied: the panel opens with it.
+    r.h.state_mut()
+        .set_dialog_param_for_test("levels", serde_json::json!(3));
+    r.h.run_steps(2);
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    if r.h.state().observe().operation.is_some() {
+        r.h.get_by_label("Cancel").click();
+        r.settle();
+    }
+    assert_eq!(r.h.state().observe().history.len(), 1);
+    r.palette("Posterize");
+    r.settle();
+    assert_eq!(levels(&r), Some(3), "the value last applied");
+    // Reset: the defaults.
+    r.h.get_by_label("Reset").click();
+    r.h.run_steps(3);
+    assert_eq!(levels(&r), Some(6), "Reset returns to the default");
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    // Another operation is not touched by it.
+    r.palette("Water");
+    r.settle();
+    let p = r.h.state().observe().parameters.unwrap_or_default();
+    assert!(p.contains("\"size\":35"), "{p}");
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+
+    // An older panel's tile: 15 pixels for this picture, then what was
+    // applied; Reset returns to 15.
+    let open = |r: &mut Run| {
+        for label in ["Effects", "Water & glass", "Faceted glass…"] {
+            r.h.get_by_label_contains(label).click();
+            r.h.run_steps(3);
+        }
+        r.settle();
+    };
+    open(&mut r);
+    assert_eq!(r.h.query_all_by_value("15 px").count(), 2);
+    r.h.state_mut().set_dialog_size_for_test(40, 40);
+    r.h.run_steps(2);
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    if r.h.state().observe().operation.is_some() {
+        r.h.get_by_label("Cancel").click();
+        r.settle();
+    }
+    open(&mut r);
+    assert_eq!(r.h.query_all_by_value("40 px").count(), 2, "last applied");
+    r.h.get_by_label("Reset").click();
+    r.h.run_steps(3);
+    assert_eq!(r.h.query_all_by_value("15 px").count(), 2, "Reset");
+    r.h.get_by_label("Cancel").click();
+    r.settle();
+    // Scatter has a tile of its own: Faceted glass's is not taken.
+    for label in ["Effects", "Mosaic & tiles", "Scatter…"] {
+        r.h.get_by_label_contains(label).click();
+        r.h.run_steps(3);
+    }
+    r.settle();
+    assert_eq!(r.h.query_all_by_value("15 px").count(), 2, "its own");
+}
+
+/// UX-424: what is measured on one picture is not kept: Canvas size opens
+/// at its defaults after it was applied.
+#[test]
+fn a_panel_measured_on_one_picture_opens_at_its_defaults() {
+    let mut r = start(&[("a.png", 300, 200)], "");
+    r.palette("Canvas size");
+    r.settle();
+    assert_eq!(
+        r.h.state().observe().operation.as_deref(),
+        Some("Canvas size")
+    );
+    r.h.state_mut()
+        .set_dialog_param_for_test("width", serde_json::json!(400));
+    r.h.run_steps(2);
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    if r.h.state().observe().operation.is_some() {
+        r.h.get_by_label("Cancel").click();
+        r.settle();
+    }
+    let o = r.h.state().observe();
+    assert_eq!((o.history.len(), o.tabs[0].1), (1, 400), "{o:?}");
+    r.palette("Canvas size");
+    r.settle();
+    let p = r.h.state().observe().parameters.unwrap_or_default();
+    assert!(p.contains("\"width\":0"), "{p}");
+}
+
 /// UX-423: an operation that needs marks or a selection says what to do
 /// first in a person's words, when it opens and when Apply is pressed.
 #[test]
