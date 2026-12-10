@@ -1127,8 +1127,7 @@ fn spans(m: &crate::core::Mask, len: usize) -> Vec<Span> {
     let (start, extent) = if tall { (b.y, b.h) } else { (b.x, b.w) };
     let n = extent.div_ceil(len.max(1)).max(1);
     // One pass over the hole's bounds, each pixel into its piece.
-    let mut pieces: Vec<((usize, usize, usize, usize), Vec<usize>)> =
-        vec![((m.w, m.h, 0, 0), Vec::new()); n];
+    let mut pieces: Vec<Span> = vec![((m.w, m.h, 0, 0), Vec::new()); n];
     for y in b.y..b.y + b.h {
         for x in b.x..b.x + b.w {
             let i = y * m.w + x;

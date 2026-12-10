@@ -445,7 +445,7 @@ mod unsharp_gaussian_tests {
                 for c in 0..3 {
                     seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
                     let base = ((x * 3 + y * 5 + c * 40) % 200) as u32;
-                    p[c] = if seed % 13 == 0 {
+                    p[c] = if seed.is_multiple_of(13) {
                         (seed >> 24) as u8
                     } else {
                         (base + (seed >> 28)) as u8
