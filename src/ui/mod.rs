@@ -3839,7 +3839,8 @@ impl App {
                                 self.notice = None;
                                 // The real reason replaces "could not be made".
                                 self.message = None;
-                                self.panel_error = Some((op.name, p.clone(), shown(&e)));
+                                self.panel_error =
+                                    Some((op.name, p.clone(), said_for(op.name, &e)));
                                 self.dialog = Some(Dialog::Catalog(op, p));
                                 self.panel.visible = true;
                                 self.panel.tab = shell::DockTab::Operation;
@@ -5109,7 +5110,13 @@ impl App {
                     // trying; the reason goes when the panel closes.
                     self.preview.failed = k.clone();
                     self.preview.computing = None;
-                    let said = preview_problem(&e);
+                    let name = match &self.dialog {
+                        Some(Dialog::Catalog(op, _)) => op.name,
+                        _ => "",
+                    };
+                    let said = first_do(name, &e)
+                        .map(|s| tr(s).to_string())
+                        .unwrap_or_else(|| preview_problem(&e));
                     self.preview_said = Some(said.clone());
                     self.message = Some(said);
                 }
@@ -5933,7 +5940,7 @@ impl App {
                 Some(flat) => match catalog::resolve_auto(op, &params, &flat) {
                     Ok(p) => p,
                     Err(e) => {
-                        self.message = Some(shown(&e));
+                        self.message = Some(said_for(op.name, &e));
                         return;
                     }
                 },
@@ -5968,7 +5975,7 @@ impl App {
                     }
                     d.set_stack(Stack::new(img));
                 }
-                Err(e) => self.message = Some(shown(&e)),
+                Err(e) => self.message = Some(said_for(op.name, &e)),
             }
             return;
         }
@@ -5980,7 +5987,7 @@ impl App {
         let clear = match self.clearing_for(op, &params) {
             Ok(c) => c,
             Err(e) => {
-                self.message = Some(shown(&e));
+                self.message = Some(said_for(op.name, &e));
                 return;
             }
         };
@@ -6003,7 +6010,7 @@ impl App {
                         until,
                     ));
                 }
-                Err(e) => self.message = Some(shown(&e)),
+                Err(e) => self.message = Some(said_for(op.name, &e)),
             }
             return;
         }
@@ -10792,6 +10799,36 @@ mod save_problem_tests {
     }
 }
 
+/// UX-423: what a person does first, where an operation failed for want of
+/// something marked on the picture: its own error names parameters, which
+/// is for an agent.
+pub fn first_do(op: &str, e: &str) -> Option<&'static str> {
+    let e = e.trim();
+    Some(match op {
+        "heal" if e.starts_with("spots:") => {
+            n_("Click each spot on the picture first, or paint over it.")
+        }
+        "control_points" if e.starts_with("spots:") => {
+            n_("Click on the picture first, where it should be adjusted.")
+        }
+        "perspective" if e.starts_with("corners:") => {
+            n_("Give the four corners first, clockwise from the top left.")
+        }
+        "stroke" if e.contains("make a selection first") => {
+            n_("Make a selection first: the line is drawn along its edge.")
+        }
+        "remove_object" if e.contains("select what to remove first") => {
+            n_("Select what to remove first.")
+        }
+        _ => return None,
+    })
+}
+
+/// Why `op` failed, in a person's words.
+pub fn said_for(op: &str, e: &str) -> String {
+    first_do(op, e).map_or_else(|| shown(e), |s| tr(s).to_string())
+}
+
 /// UX-190: why a panel shows no preview: the operation's own
 /// sentence when it is written for people, else a plain fallback (an
 /// agent-style "points: give 2 to 2 points" is not).
@@ -10821,6 +10858,45 @@ mod preview_problem_tests {
             generic
         );
         assert_eq!(preview_problem(""), generic);
+    }
+
+    /// UX-423: an operation that lacks something marked on the picture
+    /// says what to do first, not which parameter to give; each sentence
+    /// answers the error the operation really gives.
+    #[test]
+    fn a_missing_mark_is_asked_for_in_a_persons_words() {
+        use crate::engine::catalog;
+        let img = Image::new(64, 64, [90, 120, 150]);
+        for name in [
+            "heal",
+            "control_points",
+            "perspective",
+            "stroke",
+            "remove_object",
+        ] {
+            let op = catalog::find(name).unwrap();
+            let e = catalog::run(
+                op,
+                &serde_json::Map::new(),
+                &img,
+                None,
+                &catalog::Images::new(),
+            )
+            .expect_err(name);
+            let said = said_for(name, &e);
+            assert!(first_do(name, &e).is_some(), "{name}: {e}");
+            assert!(
+                !said.contains('[') && !said.starts_with(name),
+                "{name}: {said}"
+            );
+            assert!(said.ends_with('.'), "{said}");
+        }
+        // Another failure of the same operation is said as it is.
+        assert_eq!(
+            said_for("heal", "No room for the edit."),
+            "No room for the edit."
+        );
+        assert_eq!(first_do("blur", "spots: give 1 to 200 points"), None);
     }
 }
 

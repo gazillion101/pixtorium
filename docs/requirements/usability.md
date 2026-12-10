@@ -4505,3 +4505,16 @@ issues closed).
   apply it, so the picture did not change. Tested in
   `any_operation_can_be_the_brush_effect` and
   `any_operation_lists_only_what_can_paint`.
+
+- **UX-423 A panel asks for its marks in a person's words.** Heal spots,
+  Local control points, Perspective (corners), Stroke selection and Remove
+  object need something marked on the picture or selected first. Opened
+  without it, and on Apply, each says what to do first ("Click each spot on
+  the picture first, or paint over it.", "Select what to remove first."),
+  translated; the operation's own error names its parameters ("spots: give
+  1 to 200 points, each [x, y, dx]"), which is for an agent, and stays what
+  an agent is told. Finding (ad hoc sweep of every operation's panel,
+  2026-12-09): Apply showed the agent's sentence, and the panel said "The
+  preview could not be made; Apply may say why." as it opened. Tested in
+  `a_panel_asks_for_its_marks_in_a_persons_words` and
+  `a_missing_mark_is_asked_for_in_a_persons_words`.

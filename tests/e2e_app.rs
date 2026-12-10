@@ -1513,6 +1513,52 @@ fn every_older_panel_opens_and_applies_one_step() {
     }
 }
 
+/// UX-423: an operation that needs marks or a selection says what to do
+/// first in a person's words, when it opens and when Apply is pressed.
+#[test]
+fn a_panel_asks_for_its_marks_in_a_persons_words() {
+    for (title, said) in [
+        (
+            "Heal spots",
+            "Click each spot on the picture first, or paint over it.",
+        ),
+        (
+            "Local control points",
+            "Click on the picture first, where it should be adjusted.",
+        ),
+        (
+            "Perspective (corners)",
+            "Give the four corners first, clockwise from the top left.",
+        ),
+        (
+            "Stroke selection",
+            "Make a selection first: the line is drawn along its edge.",
+        ),
+        // (Remove object asks for its model first where that is not
+        // downloaded; its sentence is checked in
+        // `a_missing_mark_is_asked_for_in_a_persons_words`.)
+    ] {
+        let mut r = start(&[("a.png", 120, 80)], "");
+        r.palette(title);
+        r.settle();
+        let o = r.h.state().observe();
+        assert_eq!(o.operation.as_deref(), Some(title));
+        let m = o.message.clone().unwrap_or_default();
+        assert!(!m.contains("could not be made"), "{title}: {m}");
+        r.h.get_by_label("Apply").click();
+        r.settle();
+        let o = r.h.state().observe();
+        assert!(o.history.is_empty(), "{title}: {o:?}");
+        assert_eq!(o.operation.as_deref(), Some(title), "the panel stays");
+        assert!(
+            r.h.query_all_by_label(said).next().is_some(),
+            "{title}: the panel says {said:?}; message {:?}",
+            o.message
+        );
+        assert!(r.h.query_by_label_contains(": give").is_none(), "{title}");
+    }
+}
+
 /// UX-421: Faceted glass opens with a tile that shows on a photograph, not
 /// the smallest one.
 #[test]
