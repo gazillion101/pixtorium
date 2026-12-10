@@ -1221,7 +1221,8 @@ const PROXY_SIDE: usize = 2048;
 /// except the two that change the picture's size or shape with a model,
 /// Enlarge and Scan document, which run on Apply.
 pub(crate) fn previews(op: &Operation) -> bool {
-    !matches!(op.name, "upscale" | "scan_document")
+    // UX-425: Perspective shows its frame on the picture, not the result.
+    !matches!(op.name, "upscale" | "scan_document" | "perspective")
 }
 
 /// OM-15: the side of the square of the picture a model effect that works
@@ -10553,6 +10554,10 @@ impl eframe::App for App {
             };
             let clipping = self.clipping_texture(&ctx, previewing);
             let (arrows, nodes) = self.drag_overlay();
+            let outline = match (&self.dialog, self.drag_op()) {
+                (Some(Dialog::Catalog(op, params)), Some(_)) => drags::outline(op.name, params),
+                _ => Vec::new(),
+            };
             let path_op = self.drag_op().is_some_and(|op| drags::takes_path(op.name));
             let layer_bounds = self.move_bounds();
             let frame = self.frame_view();
@@ -10576,6 +10581,7 @@ impl eframe::App for App {
                                 .then_some(self.panel.split_at),
                             arrows: &arrows,
                             nodes: &nodes,
+                            outline: &outline,
                             path_op,
                             layer_bounds,
                             frame,

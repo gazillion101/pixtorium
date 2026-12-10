@@ -757,6 +757,9 @@ pub fn drag_hint(op: &str) -> &'static str {
         "path_blur" => {
             n_("Drag on the picture along the way things move: the blur follows each path.")
         }
+        "perspective" => n_(
+            "Drag each corner of the frame onto a corner of what should come out flat: a page, a painting, a screen.",
+        ),
         _ => n_("Drag on the picture from a point to where it should go."),
     }
 }
@@ -960,6 +963,9 @@ fn entries() -> Vec<Entry> {
         if catalog_ui::is_new(op)
             && (catalog::here(op) || catalog::teaser(op))
             && catalog_ui::offered(op)
+            // Rubber's hand-made command (Effects › Warp & liquify) is
+            // the one people use; the catalog's is for agents.
+            && op.name != "rubber"
         {
             match catalog::variants(op) {
                 // The operation's own default first, the one a search for
@@ -2048,6 +2054,20 @@ impl App {
                 }
             }
             Some(Dialog::Catalog(op, mut params)) => {
+                // UX-425: Perspective opens (and starts over) with a frame
+                // on the picture to drag onto the corners.
+                if op.name == "perspective"
+                    && params
+                        .get("corners")
+                        .and_then(serde_json::Value::as_array)
+                        .is_none_or(|c| c.is_empty())
+                    && let Some(d) = self.docs.get(self.active)
+                {
+                    params.insert(
+                        "corners".into(),
+                        super::drags::starting_corners(d.img.w, d.img.h),
+                    );
+                }
                 let images = self.image_choices();
                 let previewing = super::previews(op);
                 let about = catalog_ui::ui_description(op);
@@ -2223,7 +2243,8 @@ impl App {
                         });
                     }
                     ui.horizontal(|ui| {
-                        if ui.button(tr("Undo last")).clicked() {
+                        // UX-425: Perspective's corners start over with Clear.
+                        if op.name != "perspective" && ui.button(tr("Undo last")).clicked() {
                             if matches!(op.name, "heal" | "red_eye" | "control_points") {
                                 super::drags::undo_heal(&mut params, &mut self.heal_groups);
                             } else {
@@ -2883,6 +2904,21 @@ mod tests {
     fn the_preview_banner_is_under_menus() {
         assert!(banner_layer().order < egui::Order::Foreground);
         assert!(banner_layer().order > egui::Order::Background);
+    }
+
+    /// Rubber is found once, as Effects › Warp & liquify › Rubber.
+    #[test]
+    fn rubber_is_found_once() {
+        let all = entries();
+        let rubber: Vec<String> = search(&all, "rubber")
+            .iter()
+            .map(Entry::label)
+            .filter(|l| l.ends_with("› Rubber"))
+            .collect();
+        assert_eq!(
+            rubber,
+            vec!["Effects › Warp & liquify › Rubber".to_string()]
+        );
     }
 
     #[test]

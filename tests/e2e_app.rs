@@ -164,7 +164,7 @@ fn a_long_status_message_wraps_on_a_phone() {
     r.palette("generative fill");
     r.settle();
     let m = r.h.state().observe().message.unwrap_or_default();
-    assert!(m.contains("set up a picture model"), "{m}");
+    assert!(m.contains("choose a picture model"), "{m}");
     let line = r.h.get_by_label(m.as_str()).rect();
     assert!(line.height() > 24.0, "on more than one line: {line:?}");
     assert!(line.right() <= 390.0, "inside the window: {line:?}");
@@ -1627,6 +1627,75 @@ fn a_panel_measured_on_one_picture_opens_at_its_defaults() {
     assert!(p.contains("\"width\":0"), "{p}");
 }
 
+/// UX-425: Perspective (corners) opens with a frame on the picture, a
+/// tenth in from each side, whose corners are dragged into place; Apply
+/// flattens what is inside it.
+#[test]
+fn perspective_opens_with_a_frame_to_drag_onto_the_corners() {
+    let mut r = start(&[("a.png", 300, 200)], ONBOARDED);
+    r.palette("Perspective (corners)");
+    r.settle();
+    let p = r.h.state().observe().parameters.unwrap_or_default();
+    assert!(
+        p.contains("\"corners\":[[30.0,20.0],[270.0,20.0],[270.0,180.0],[30.0,180.0]]"),
+        "{p}"
+    );
+    assert!(
+        r.h.query_by_label_contains("Drag each corner of the frame")
+            .is_some()
+    );
+    assert!(r.h.query_by_label("Undo last").is_none());
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history.len(), 1, "{o:?}");
+    assert!(o.tabs[0].1 < 300, "the region inside the frame: {o:?}");
+}
+
+/// AS-144: with the built-in picture model chosen but not downloaded,
+/// Generative fill's window offers its download, and Generate waits for it.
+#[test]
+fn generative_fill_offers_the_built_in_models_download() {
+    let _env = ENV_HARDWARE.lock().unwrap_or_else(|e| e.into_inner());
+    if pixtorium::assistant::generator::models_ready() {
+        eprintln!("the picture model is on this computer: nothing to offer");
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let fake = dir.path().join(if cfg!(windows) {
+        "sd-server.exe"
+    } else {
+        "sd-server"
+    });
+    std::fs::write(&fake, "#!/bin/sh\necho usage\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    // SAFETY: read by find_server only; other tests do not depend on it.
+    unsafe { std::env::set_var("PIXTORIUM_SD_SERVER", &fake) };
+    let mut r = start(
+        &[("a.png", 40, 30)],
+        &format!("{ONBOARDED}[PICTURES]\nPROVIDER=builtin\n"),
+    );
+    r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    r.h.run_steps(2);
+    choose(&mut r, "Edit", "Generative fill…");
+    r.h.run_steps(2);
+    let offered =
+        r.h.query_by_label_contains("The built-in picture model is not downloaded yet")
+            .is_some();
+    let download = r.h.query_by_label("Download the picture model").is_some();
+    let generate =
+        r.h.query_by_label("Generate")
+            .map(|n| n.accesskit_node().is_disabled());
+    unsafe { std::env::remove_var("PIXTORIUM_SD_SERVER") };
+    assert!(offered && download, "the download is offered in the window");
+    assert_eq!(generate, Some(true), "Generate waits for the model");
+    assert_eq!(r.h.state().observe().message, None);
+}
+
 /// UX-423: an operation that needs marks or a selection says what to do
 /// first in a person's words, when it opens and when Apply is pressed.
 #[test]
@@ -1639,10 +1708,6 @@ fn a_panel_asks_for_its_marks_in_a_persons_words() {
         (
             "Local control points",
             "Click on the picture first, where it should be adjusted.",
-        ),
-        (
-            "Perspective (corners)",
-            "Give the four corners first, clockwise from the top left.",
         ),
         (
             "Stroke selection",
@@ -15896,7 +15961,7 @@ fn a_repeated_key_cycles_a_toolbox_group() {
 /// choice is kept; the default build offers nothing.
 #[test]
 fn the_graphics_card_choice_is_offered_and_kept() {
-    let label = "Use the graphics card for the on-device models (experimental)";
+    let label = "Use the graphics card for the on-device models";
     let panel = |ini: &str| {
         let mut r = start(&[("a.png", 24, 16)], ini);
         r.h.get_by_label_contains("Assistant").click();

@@ -189,7 +189,7 @@ impl App {
     /// Opens a generative command's window, or says in the status bar why
     /// it cannot run (AS-88, AS-89).
     pub(super) fn open_generative(&mut self, kind: Kind) {
-        if !self.tools.model.can_generate() {
+        if !self.tools.model.can_generate() && !self.picture_model_to_download() {
             self.message = Some(tr(picture::NO_KEY).into());
             return;
         }
@@ -203,6 +203,20 @@ impl App {
         }
         self.message = None;
         self.generative = Some(Form::new(kind, size.unwrap_or((1024, 1024))));
+    }
+
+    /// AS-144: the built-in picture model is chosen and can run here, but
+    /// is not downloaded: the window offers its download.
+    pub(super) fn picture_model_to_download(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            use crate::assistant::generator;
+            self.tools.model.picture_provider == "builtin"
+                && !generator::models_ready()
+                && generator::available()
+        }
+        #[cfg(target_arch = "wasm32")]
+        false
     }
 
     /// G-4: after Straighten's step, its empty corners selected and filled
@@ -305,9 +319,21 @@ impl App {
         let busy = f.busy();
         let model = generative::model_name(&self.tools.model);
         let mut action = None;
+        let missing = self.picture_model_to_download();
+        let assist = &mut self.assist;
         egui::Modal::new(egui::Id::new("generative")).show(ctx, |ui| {
             ui.set_max_width(420.0);
             ui.heading(f.kind.ui_title());
+            // AS-144: the model's download, here.
+            #[cfg(not(target_arch = "wasm32"))]
+            if missing {
+                assist.generator_download_row(ui);
+                ui.separator();
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(250));
+            }
+            #[cfg(target_arch = "wasm32")]
+            let _ = &assist;
             ui.add_enabled_ui(!busy, |ui| f.fields(ui));
             if let Some(e) = &f.error {
                 ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 80, 60)));
@@ -319,7 +345,7 @@ impl App {
                 });
             }
             ui.horizontal(|ui| {
-                let ready = !busy && f.ready();
+                let ready = !busy && !missing && f.ready();
                 if ui
                     .add_enabled(ready, egui::Button::new(tr("Generate")))
                     .clicked()

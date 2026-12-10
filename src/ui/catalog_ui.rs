@@ -879,6 +879,9 @@ pub fn dialog_ui(
                 if visual.contains(&par.name)
                     || !catalog::used(op, p, par)
                     || catalog::variants(op).is_some_and(|(v, _)| v == par.name)
+                    // UX-425: Perspective's corners are dragged on the
+                    // picture; an agent still passes the list.
+                    || (op.name == "perspective" && par.name == "corners")
                 {
                     continue;
                 }

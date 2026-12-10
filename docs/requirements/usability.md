@@ -4537,3 +4537,29 @@ issues closed).
   assistant applies does not change what a panel opens with. Tested in
   `a_panel_reopens_with_the_values_last_applied` and
   `a_panel_measured_on_one_picture_opens_at_its_defaults`.
+
+- **UX-425 Perspective's corners are dragged on the picture (owner,
+  2026-12-10: "Perspective - fix the UX").** Perspective (corners) opens
+  with a frame on the picture a tenth in from each side, its corners drawn
+  as handles; a drag moves the corner nearest where it starts, and Apply
+  makes what is inside the frame flat. The panel says "Drag each corner of
+  the frame onto a corner of what should come out flat: a page, a
+  painting, a screen."; Clear puts the frame back where it started. The
+  panel shows the frame on the picture rather than a preview of the
+  result, which is a different shape. The coordinates are no longer typed:
+  the list stays for agents, and only an agent's call without it is still asked for the corners (UX-423). Finding (ad hoc sweep, 2026-12-09): the panel
+  asked for the corners as text. Tested in
+  `perspective_opens_with_a_frame_to_drag_onto_the_corners` and
+  `a_perspective_corner_is_dragged_into_place`.
+
+- **UX-426 Each operation is found once in the search (owner,
+  2026-12-10).** Rubber was listed twice, as Effects › Rubber and Effects ›
+  Warp & liquify › Rubber, the same operation; only the second is left.
+  Tested in `rubber_is_found_once`.
+
+- **UX-427 Specks works at the speed of the other noise methods
+  (2026-12-10).** Reduce noise's Specks looked at every pixel of each
+  pixel's window, which took about 40 s on a 24-megapixel photo with a
+  large window. It now keeps a running count of the window's values row by
+  row, on every processor core, with the same result to the pixel. Tested
+  in `specks_match_the_window_scan`.

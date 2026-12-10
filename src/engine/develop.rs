@@ -1126,21 +1126,37 @@ fn spans(m: &crate::core::Mask, len: usize) -> Vec<Span> {
     let tall = b.h >= b.w;
     let (start, extent) = if tall { (b.y, b.h) } else { (b.x, b.w) };
     let n = extent.div_ceil(len.max(1)).max(1);
-    (0..n)
-        .filter_map(|k| {
-            let (a, z) = (start + extent * k / n, start + extent * (k + 1) / n);
-            let (mut x0, mut y0, mut x1, mut y1) = (m.w, m.h, 0, 0);
-            let mut px = Vec::new();
-            for (i, &v) in m.data.iter().enumerate() {
-                let (x, y) = (i % m.w, i / m.w);
-                let at = if tall { y } else { x };
-                if v > 0 && at >= a && at < z {
-                    px.push(i);
-                    (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
-                }
+    // One pass over the hole's bounds, each pixel into its piece.
+    let mut pieces: Vec<((usize, usize, usize, usize), Vec<usize>)> =
+        vec![((m.w, m.h, 0, 0), Vec::new()); n];
+    for y in b.y..b.y + b.h {
+        for x in b.x..b.x + b.w {
+            let i = y * m.w + x;
+            if m.data[i] == 0 {
+                continue;
             }
-            (!px.is_empty()).then_some(((x0, y0, x1, y1), px))
-        })
+            let at = if tall { y } else { x } - start;
+            // The piece k with start + extent·k/n ≤ at < start + extent·(k+1)/n.
+            let mut k = (at * n / extent).min(n - 1);
+            while k > 0 && at < extent * k / n {
+                k -= 1;
+            }
+            while k + 1 < n && at >= extent * (k + 1) / n {
+                k += 1;
+            }
+            let ((x0, y0, x1, y1), px) = &mut pieces[k];
+            px.push(i);
+            (*x0, *y0, *x1, *y1) = (
+                (*x0).min(x),
+                (*y0).min(y),
+                (*x1).max(x + 1),
+                (*y1).max(y + 1),
+            );
+        }
+    }
+    pieces
+        .into_iter()
+        .filter(|(_, px)| !px.is_empty())
         .collect()
 }
 
@@ -1891,4 +1907,36 @@ fn mix(src: &Image, mut out: Image, roi: Rect, k: f32) -> Image {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// G-4: a corner is cut into pieces no longer than asked, along its
+    /// longer side, each of its pixels in exactly one piece, in the order
+    /// they lie, each piece's box around its own pixels.
+    #[test]
+    fn a_corner_is_cut_into_pieces_along_its_length() {
+        let (w, h) = (700, 300);
+        let holes = crate::ops::develop::geometry::empty_corners(w - 60, h - 30, 4.0);
+        let m = &holes[0];
+        let pieces = spans(m, 100);
+        assert!(pieces.len() > 1);
+        let mut all: Vec<usize> = Vec::new();
+        for ((x0, y0, x1, y1), px) in &pieces {
+            assert!(x1 - x0 <= 101 || y1 - y0 <= 101, "{x0} {y0} {x1} {y1}");
+            assert!(px.windows(2).all(|p| p[0] < p[1]));
+            for &i in px {
+                let (x, y) = (i % m.w, i / m.w);
+                assert!(x >= *x0 && x < *x1 && y >= *y0 && y < *y1);
+            }
+            assert!(px.iter().any(|&i| i % m.w == *x0));
+            assert!(px.iter().any(|&i| i / m.w == *y1 - 1));
+            all.extend(px);
+        }
+        all.sort_unstable();
+        let want: Vec<usize> = (0..m.data.len()).filter(|&i| m.data[i] > 0).collect();
+        assert_eq!(all, want);
+    }
 }

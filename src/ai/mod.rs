@@ -1201,6 +1201,29 @@ pub fn limit_to_reference(ai: &Image, reference: &Image, radius: usize, slack: f
 /// How near each pixel is, 0 (farthest) ..1 (nearest), at the picture's
 /// size. The model sees it with the longer side at 518 pixels.
 pub fn depth(img: &Image) -> Result<Vec<f32>, String> {
+    // The last picture's depth, kept: Lens blur's preview asks for it again
+    // at every change of a slider or of the focus, on the same picture.
+    static LAST: Mutex<Option<(u64, Vec<f32>)>> = Mutex::new(None);
+    let key = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (img.w, img.h).hash(&mut h);
+        img.px.hash(&mut h);
+        h.finish()
+    };
+    if let Some((k, d)) = LAST.lock().ok().as_deref().and_then(Option::as_ref)
+        && *k == key
+    {
+        return Ok(d.clone());
+    }
+    let d = depth_now(img)?;
+    if let Ok(mut last) = LAST.lock() {
+        *last = Some((key, d.clone()));
+    }
+    Ok(d)
+}
+
+fn depth_now(img: &Image) -> Result<Vec<f32>, String> {
     const LONG: f32 = 518.0;
     let (w, h) = (img.w, img.h);
     let k = LONG / w.max(h) as f32;
@@ -1265,19 +1288,23 @@ pub fn inpaint_lama_around(
 ) -> Result<Image, String> {
     const S: usize = 512;
     let (w, h) = (img.w, img.h);
-    let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
-    for y in 0..h {
-        for x in 0..w {
-            if hole.data[y * w + x] > 0 {
-                (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
+    // Where to look: the focus given, else around the whole hole.
+    let (x0, y0, x1, y1) = match focus {
+        Some(f) => f,
+        None => {
+            let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+            for y in 0..h {
+                for x in 0..w {
+                    if hole.data[y * w + x] > 0 {
+                        (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x + 1), y1.max(y + 1));
+                    }
+                }
             }
+            (x0, y0, x1, y1)
         }
-    }
+    };
     if x1 <= x0 {
         return Ok(img.clone());
-    }
-    if let Some(f) = focus {
-        (x0, y0, x1, y1) = f;
     }
     // The crop: the hole and context around it, square where it fits.
     let big = (x1 - x0).max(y1 - y0);

@@ -150,6 +150,7 @@ impl Default for TrueDespeckleParams {
 ///   if `v > m + gap` (bright outlier): `v' = (|high|·100/N > degree) ? v : B`;
 ///   otherwise `v' = v`.
 pub fn true_despeckle(src: &Image, roi: Rect, params: &TrueDespeckleParams) -> Image {
+    use rayon::prelude::*;
     let mut out = src.clone();
     let roi = clip_roi(src, roi);
     if roi.is_empty() {
@@ -164,74 +165,87 @@ pub fn true_despeckle(src: &Image, roi: Rect, params: &TrueDespeckleParams) -> I
     let degree = params.degree.min(100) as i64;
     let w = src.w as isize;
     let ident = identity_weights();
-    let mut colsum = Vec::new();
-    let mut sums = Vec::new();
-    for y in roi.y..roi.y + roi.h {
-        box_row(src, roi, y, (cx, cy), &ident, &mut colsum, &mut sums);
-        for (j, s) in sums.iter().enumerate() {
-            let x = roi.x + j;
-            let v = src.get(x, y);
-            let mut mean = [0i64; 3];
-            for c in 0..3 {
-                mean[c] = (s[c] - v[c] as i64) / (n - 1);
-            }
-            let mut low_cnt = [0i64; 3];
-            let mut high_cnt = [0i64; 3];
-            let mut notlow_sum = [0i64; 3];
-            let mut notlow_cnt = [0i64; 3];
-            let mut nothigh_sum = [0i64; 3];
-            let mut nothigh_cnt = [0i64; 3];
-            for dy in -hy..=hy {
-                let yy = (y as isize + dy).clamp(0, src.h as isize - 1) as usize;
-                let row = src.row(yy);
-                for dx in -hx..=hx {
-                    let xx = x as isize + dx;
+    // Each row on its own: the window's values per channel as a histogram,
+    // slid along the row a column at a time (the rows above and below the
+    // picture repeat its edge rows; columns outside it are not counted),
+    // and read only for a channel whose pixel stands out of the mean.
+    out.px
+        .par_chunks_mut(src.w)
+        .enumerate()
+        .skip(roi.y)
+        .take(roi.h)
+        .for_each_init(
+            || (Vec::new(), Vec::new()),
+            |(colsum, sums), (y, row_out)| {
+                box_row(src, roi, y, (cx, cy), &ident, colsum, sums);
+                let rows: Vec<&[[u8; 3]]> = (-hy..=hy)
+                    .map(|dy| src.row((y as isize + dy).clamp(0, src.h as isize - 1) as usize))
+                    .collect();
+                let mut hist = [[0i64; 256]; 3];
+                let column = |hist: &mut [[i64; 256]; 3], xx: isize, sign: i64| {
                     if xx < 0 || xx >= w {
-                        continue;
+                        return;
                     }
-                    let p = row[xx as usize];
-                    for c in 0..3 {
-                        let pv = p[c] as i64;
-                        if mean[c] - gap > pv {
-                            low_cnt[c] += 1;
-                            nothigh_sum[c] += pv;
-                            nothigh_cnt[c] += 1;
-                        } else if mean[c] + gap < pv {
-                            high_cnt[c] += 1;
-                            notlow_sum[c] += pv;
-                            notlow_cnt[c] += 1;
-                        } else {
-                            nothigh_sum[c] += pv;
-                            nothigh_cnt[c] += 1;
-                            notlow_sum[c] += pv;
-                            notlow_cnt[c] += 1;
+                    for r in &rows {
+                        let p = r[xx as usize];
+                        for c in 0..3 {
+                            hist[c][p[c] as usize] += sign;
                         }
                     }
-                }
-            }
-            let mut o = v;
-            for c in 0..3 {
-                let vc = v[c] as i64;
-                let r = if mean[c] - gap > vc {
-                    if low_cnt[c] * 100 / n > degree {
-                        vc
-                    } else {
-                        notlow_sum[c] / notlow_cnt[c].max(1)
-                    }
-                } else if mean[c] + gap < vc {
-                    if high_cnt[c] * 100 / n > degree {
-                        vc
-                    } else {
-                        nothigh_sum[c] / nothigh_cnt[c].max(1)
-                    }
-                } else {
-                    vc
                 };
-                o[c] = clamp_u8(r);
-            }
-            out.set(x, y, o);
-        }
-    }
+                let x0 = roi.x as isize;
+                for xx in x0 - hx..=x0 + hx {
+                    column(&mut hist, xx, 1);
+                }
+                for (j, s) in sums.iter().enumerate() {
+                    let x = roi.x + j;
+                    if j > 0 {
+                        column(&mut hist, x as isize - hx - 1, -1);
+                        column(&mut hist, x as isize + hx, 1);
+                    }
+                    let v = src.get(x, y);
+                    let mut o = v;
+                    for c in 0..3 {
+                        let vc = v[c] as i64;
+                        let mean = (s[c] - vc) / (n - 1);
+                        // Count and sum of the values in lo..=hi.
+                        let range = |lo: i64, hi: i64| {
+                            let (lo, hi) = (lo.max(0), hi.min(255));
+                            let (mut cnt, mut sum) = (0i64, 0i64);
+                            if lo <= hi {
+                                for b in lo..=hi {
+                                    let k = hist[c][b as usize];
+                                    cnt += k;
+                                    sum += k * b;
+                                }
+                            }
+                            (cnt, sum)
+                        };
+                        let r = if mean - gap > vc {
+                            let (low_cnt, _) = range(0, mean - gap - 1);
+                            if low_cnt * 100 / n > degree {
+                                vc
+                            } else {
+                                let (cnt, sum) = range(mean - gap, 255);
+                                sum / cnt.max(1)
+                            }
+                        } else if mean + gap < vc {
+                            let (high_cnt, _) = range(mean + gap + 1, 255);
+                            if high_cnt * 100 / n > degree {
+                                vc
+                            } else {
+                                let (cnt, sum) = range(0, mean + gap);
+                                sum / cnt.max(1)
+                            }
+                        } else {
+                            vc
+                        };
+                        o[c] = clamp_u8(r);
+                    }
+                    row_out[x] = o;
+                }
+            },
+        );
     out
 }
 
@@ -330,6 +344,147 @@ pub fn unsharp_mask(src: &Image, roi: Rect, params: &UnsharpMaskParams) -> Image
 #[cfg(test)]
 mod unsharp_gaussian_tests {
     use super::*;
+
+    /// The window scanned pixel by pixel: what `true_despeckle` must equal.
+    fn true_despeckle_reference(src: &Image, roi: Rect, params: &TrueDespeckleParams) -> Image {
+        let mut out = src.clone();
+        let roi = clip_roi(src, roi);
+        if roi.is_empty() {
+            return out;
+        }
+        let cx = norm_cell(params.cell_x, DESPECKLE_MAX_CELL);
+        let cy = norm_cell(params.cell_y, DESPECKLE_MAX_CELL);
+        let hx = (cx / 2) as isize;
+        let hy = (cy / 2) as isize;
+        let n = (cx * cy) as i64;
+        let gap = params.gap.min(100) as i64;
+        let degree = params.degree.min(100) as i64;
+        let w = src.w as isize;
+        let ident = identity_weights();
+        let mut colsum = Vec::new();
+        let mut sums = Vec::new();
+        for y in roi.y..roi.y + roi.h {
+            box_row(src, roi, y, (cx, cy), &ident, &mut colsum, &mut sums);
+            for (j, s) in sums.iter().enumerate() {
+                let x = roi.x + j;
+                let v = src.get(x, y);
+                let mut mean = [0i64; 3];
+                for c in 0..3 {
+                    mean[c] = (s[c] - v[c] as i64) / (n - 1);
+                }
+                let mut low_cnt = [0i64; 3];
+                let mut high_cnt = [0i64; 3];
+                let mut notlow_sum = [0i64; 3];
+                let mut notlow_cnt = [0i64; 3];
+                let mut nothigh_sum = [0i64; 3];
+                let mut nothigh_cnt = [0i64; 3];
+                for dy in -hy..=hy {
+                    let yy = (y as isize + dy).clamp(0, src.h as isize - 1) as usize;
+                    let row = src.row(yy);
+                    for dx in -hx..=hx {
+                        let xx = x as isize + dx;
+                        if xx < 0 || xx >= w {
+                            continue;
+                        }
+                        let p = row[xx as usize];
+                        for c in 0..3 {
+                            let pv = p[c] as i64;
+                            if mean[c] - gap > pv {
+                                low_cnt[c] += 1;
+                                nothigh_sum[c] += pv;
+                                nothigh_cnt[c] += 1;
+                            } else if mean[c] + gap < pv {
+                                high_cnt[c] += 1;
+                                notlow_sum[c] += pv;
+                                notlow_cnt[c] += 1;
+                            } else {
+                                nothigh_sum[c] += pv;
+                                nothigh_cnt[c] += 1;
+                                notlow_sum[c] += pv;
+                                notlow_cnt[c] += 1;
+                            }
+                        }
+                    }
+                }
+                let mut o = v;
+                for c in 0..3 {
+                    let vc = v[c] as i64;
+                    let r = if mean[c] - gap > vc {
+                        if low_cnt[c] * 100 / n > degree {
+                            vc
+                        } else {
+                            notlow_sum[c] / notlow_cnt[c].max(1)
+                        }
+                    } else if mean[c] + gap < vc {
+                        if high_cnt[c] * 100 / n > degree {
+                            vc
+                        } else {
+                            nothigh_sum[c] / nothigh_cnt[c].max(1)
+                        }
+                    } else {
+                        vc
+                    };
+                    o[c] = clamp_u8(r);
+                }
+                out.set(x, y, o);
+            }
+        }
+        out
+    }
+
+    /// The histogram version gives exactly the scanned one, at the edges,
+    /// in a part of the picture, and with every window and setting.
+    #[test]
+    fn specks_match_the_window_scan() {
+        let (w, h) = (53, 41);
+        let mut img = Image::new(w, h, [0, 0, 0]);
+        let mut seed = 7u32;
+        for y in 0..h {
+            for x in 0..w {
+                let mut p = [0u8; 3];
+                for c in 0..3 {
+                    seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                    let base = ((x * 3 + y * 5 + c * 40) % 200) as u32;
+                    p[c] = if seed % 13 == 0 {
+                        (seed >> 24) as u8
+                    } else {
+                        (base + (seed >> 28)) as u8
+                    };
+                }
+                img.set(x, y, p);
+            }
+        }
+        for roi in [
+            Rect { x: 0, y: 0, w, h },
+            Rect {
+                x: 7,
+                y: 5,
+                w: 30,
+                h: 20,
+            },
+        ] {
+            for (size, gap, degree) in [
+                (3, 30, 35),
+                (5, 10, 0),
+                (9, 0, 100),
+                (21, 40, 50),
+                (63, 30, 35),
+            ] {
+                let q = TrueDespeckleParams {
+                    gap,
+                    degree,
+                    cell_x: size,
+                    cell_y: size,
+                };
+                let a = true_despeckle(&img, roi, &q);
+                let b = true_despeckle_reference(&img, roi, &q);
+                assert!(
+                    a.px == b.px,
+                    "size {size}, gap {gap}, degree {degree}, {roi:?}"
+                );
+            }
+        }
+    }
 
     /// 100 on the left, 160 on the right of x = 32: a 60-level edge.
     fn edge() -> Image {

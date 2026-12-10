@@ -394,7 +394,7 @@ which before choosing.
   (`gpu-coreml`, `gpu-directml`, `gpu-cuda`) and off in the default build,
   so nothing changes for anybody until a release is built with one.
   - **The choice.** The Assistant panel, in a build that has a provider,
-    shows "Use the graphics card for the on-device models (experimental)",
+    shows "Use the graphics card for the on-device models" (until 2026-12-10 with "(experimental)", dropped by the owner),
     off by default and kept in the settings (`MODE` › `AIGPU`), and under it
     where the models run: "Models run on the graphics card ({device}).",
     "Models run on the processor.", or "Models run on the processor (no graphics card could be

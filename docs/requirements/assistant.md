@@ -1566,6 +1566,28 @@ choice of model turns them off, and none needs them.
   requests, such as adding something to a picture." (the welcome's test,
   step 2).
 
+- **AS-144 The picture model's problems in a person's words (owner,
+  2026-12-10: "Fix picture generator message").** When the built-in
+  picture model cannot make a picture, the person reads what happened and
+  what to do, never a program's name, a folder or a file: "The built-in
+  picture model is not downloaded yet: download it under Pictures in the
+  Assistant panel."; "Pictures cannot be made on this computer: the part of
+  Pixtorium that makes them is missing. Install Pixtorium again to put it
+  back."; "Pictures cannot be made on this computer: this system cannot run
+  the part of Pixtorium that makes them. Google Gemini or OpenAI with your
+  key (Pictures in the Assistant panel) work on any computer."; and, when
+  it fails to start, "The picture model could not be started. Try again; if
+  it happens again, restart Pixtorium." What a developer needs (the
+  program's path, its exit, its log) goes to the error output. With the
+  built-in model chosen and not downloaded, Generative fill, Generative
+  expand and New from a description open their window with the model's
+  download in it (its size, a Download button, then its progress), and
+  Generate waits for it, instead of a status line sending the person to the
+  Assistant panel. On the desktop, the sentence for no picture model names
+  the built-in one first. Tested in
+  `the_picture_models_problems_are_said_in_a_persons_words` and
+  `generative_fill_offers_the_built_in_models_download`.
+
 - **AS-143 A hosted model reads the full prompt once (owner, 2026-12-09:
   "for the frontier model we should send a long prompt, I suppose, and
   ensure caching").** A hosted model is sent the full prompt (about 15,000

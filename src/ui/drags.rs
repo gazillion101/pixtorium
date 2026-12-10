@@ -21,7 +21,46 @@ pub fn on_canvas(op: &str) -> bool {
             | "red_eye"
             | "control_points"
             | "path_blur"
+            | "perspective"
     )
+}
+
+/// UX-425: Perspective's frame as it opens on a picture `w` × `h`: a tenth
+/// in from each side, its corners clockwise from the top left, for the
+/// person to drag onto the corners of what should be flat.
+pub fn starting_corners(w: usize, h: usize) -> Value {
+    let (w, h) = (w as f64, h as f64);
+    let (l, t, r, b) = (
+        (w * 0.1).round(),
+        (h * 0.1).round(),
+        (w * 0.9).round(),
+        (h * 0.9).round(),
+    );
+    json!([[l, t], [r, t], [r, b], [l, b]])
+}
+
+/// Perspective's corners in the parameters.
+fn corners(p: &Map<String, Value>) -> Vec<Pos2> {
+    p.get("corners")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|c| {
+            let v = c.as_array()?;
+            Some(pos2(
+                v.first()?.as_f64()? as f32,
+                v.get(1)?.as_f64()? as f32,
+            ))
+        })
+        .collect()
+}
+
+/// UX-425: the closed outline drawn on the picture (Perspective's frame).
+pub fn outline(op: &str, p: &Map<String, Value>) -> Vec<Pos2> {
+    match op {
+        "perspective" => corners(p),
+        _ => Vec::new(),
+    }
 }
 
 /// UX-209: does `op` take the path a drag traces (not just its ends)?
@@ -277,6 +316,8 @@ pub fn overlay(op: &str, p: &Map<String, Value>, roi: Rect) -> (Vec<(Pos2, Pos2)
                 .collect();
             (Vec::new(), dots)
         }
+        // UX-425: the frame's corners, as handles.
+        "perspective" => (Vec::new(), corners(p)),
         "lens_blur" => {
             let focus = p
                 .get("focus")
@@ -303,8 +344,10 @@ pub fn apply_drag(op: &str, p: &mut Map<String, Value>, a: Pos2, b: Pos2) {
         .into_iter()
         .position(|t| p.get("tool").and_then(Value::as_str) == Some(t.name()))
         .unwrap_or(0);
-    // Warp and Rubber move something: a click moves nothing.
-    if a.distance(b) < 1.0 && (matches!(op, "warp" | "rubber") || (op == "liquify" && tool == 0)) {
+    // Warp, Rubber and a corner move something: a click moves nothing.
+    if a.distance(b) < 1.0
+        && (matches!(op, "warp" | "rubber" | "perspective") || (op == "liquify" && tool == 0))
+    {
         return;
     }
     match op {
@@ -349,6 +392,21 @@ pub fn apply_drag(op: &str, p: &mut Map<String, Value>, a: Pos2, b: Pos2) {
                 ("to_y", b.y),
             ] {
                 p.insert(k.into(), json!(v.round().max(0.0) as i64));
+            }
+        }
+        // UX-425: the corner nearest where the drag starts goes where it
+        // ends.
+        "perspective" => {
+            let mut c = corners(p);
+            if let Some(i) =
+                (0..c.len()).min_by(|&i, &j| a.distance(c[i]).total_cmp(&a.distance(c[j])))
+            {
+                c[i] = pos2(b.x.max(0.0), b.y.max(0.0));
+                let v: Vec<Value> = c
+                    .iter()
+                    .map(|q| json!([q.x.round(), q.y.round()]))
+                    .collect();
+                p.insert("corners".into(), Value::Array(v));
             }
         }
         "lens_blur" => {
@@ -608,5 +666,48 @@ mod tests {
         assert_eq!(overlay("lens_blur", &p, roi).1, vec![pos2(20.0, 31.0)]);
         undo_drag("lens_blur", &mut p);
         assert!(overlay("lens_blur", &p, roi).1.is_empty());
+    }
+
+    /// UX-425: Perspective's frame starts a tenth in from each side; a drag
+    /// moves the corner nearest where it starts, and a click moves none.
+    #[test]
+    fn a_perspective_corner_is_dragged_into_place() {
+        let mut p = Map::new();
+        p.insert("corners".into(), starting_corners(1000, 500));
+        assert_eq!(
+            outline("perspective", &p),
+            vec![
+                pos2(100.0, 50.0),
+                pos2(900.0, 50.0),
+                pos2(900.0, 450.0),
+                pos2(100.0, 450.0)
+            ]
+        );
+        apply_drag("perspective", &mut p, pos2(880.0, 70.0), pos2(950.0, 20.0));
+        assert_eq!(outline("perspective", &p)[1], pos2(950.0, 20.0));
+        assert_eq!(outline("perspective", &p)[0], pos2(100.0, 50.0));
+        let before = p.clone();
+        apply_drag(
+            "perspective",
+            &mut p,
+            pos2(500.0, 250.0),
+            pos2(500.0, 250.0),
+        );
+        assert_eq!(p, before, "a click moves nothing");
+        assert_eq!(
+            overlay(
+                "perspective",
+                &p,
+                Rect {
+                    x: 0,
+                    y: 0,
+                    w: 1000,
+                    h: 500
+                }
+            )
+            .1
+            .len(),
+            4
+        );
     }
 }

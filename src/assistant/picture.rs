@@ -47,9 +47,16 @@ pub enum MaskStyle {
 
 /// AS-31: what the assistant says when asked to add or change content
 /// without a key.
-pub const NO_KEY: &str = crate::i18n::n_(
-    "To add or change things in the picture, set up a picture model under Pictures in the Assistant panel: Google Gemini or OpenAI with your key, or a server on this computer.",
-);
+pub const NO_KEY: &str = if cfg!(target_arch = "wasm32") {
+    crate::i18n::n_(
+        "To add or change things in the picture, set up a picture model under Pictures in the Assistant panel: Google Gemini or OpenAI with your key, or a server on this computer.",
+    )
+} else {
+    // AS-144: the desktop app has its own picture model.
+    crate::i18n::n_(
+        "To add or change things in the picture, choose a picture model under Pictures in the Assistant panel: the built-in one, free and on this computer, or Google Gemini or OpenAI with your key.",
+    )
+};
 
 /// The words the model gets with the area and the mask.
 pub fn instructions(prompt: &str) -> String {

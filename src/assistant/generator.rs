@@ -314,20 +314,44 @@ fn one_start(start: impl FnOnce() -> Result<String, String>) -> Result<String, S
     start()
 }
 
+/// What a person is told when the picture model cannot work (AS-144):
+/// what happened and what to do, nothing about programs, folders or files.
+pub const NOT_DOWNLOADED: &str = crate::i18n::n_(
+    "The built-in picture model is not downloaded yet: download it under Pictures in the Assistant panel.",
+);
+pub const NO_SERVER: &str = crate::i18n::n_(
+    "Pictures cannot be made on this computer: the part of Pixtorium that makes them is missing. Install Pixtorium again to put it back.",
+);
+pub const CANNOT_RUN: &str = crate::i18n::n_(
+    "Pictures cannot be made on this computer: this system cannot run the part of Pixtorium that makes them. Google Gemini or OpenAI with your key (Pictures in the Assistant panel) work on any computer.",
+);
+pub const DID_NOT_START: &str = crate::i18n::n_(
+    "The picture model could not be started. Try again; if it happens again, restart Pixtorium.",
+);
+
+/// One of the messages above, with what a developer needs on the error
+/// output.
+fn said(message: &'static str, detail: &str) -> String {
+    eprintln!("picture model: {detail}");
+    crate::i18n::en_args(message, &[])
+}
+
 /// Starts the picture server within the card's budget.
 fn start_server() -> Result<String, String> {
     if !models_ready() {
-        return Err(format!(
-            "{NAME} is not downloaded yet: download it in the Assistant panel or the welcome."
+        return Err(said(
+            NOT_DOWNLOADED,
+            "its files are not in the models folder",
         ));
     }
-    let server = find_server().ok_or(
-        "sd-server was not found: it ships with Pixtorium; for a development build, put it in the data folder's sd/ or on PATH",
-    )?;
+    let server = find_server().ok_or_else(|| {
+        said(
+            NO_SERVER,
+            "sd-server was not found; for a development build, put it in the data folder's sd/ or on PATH (scripts/package.py dev)",
+        )
+    })?;
     if let Some(why) = cannot_run() {
-        return Err(format!(
-            "Picture making on this computer is not available here: {why}. An online picture model (a key in the Assistant tab) works anywhere."
-        ));
+        return Err(said(CANNOT_RUN, &why));
     }
     let launch = plan_launch()?;
     let r = launch_server(&server, launch);
@@ -342,8 +366,8 @@ fn start_server() -> Result<String, String> {
 
 /// Starts the picture server as planned and waits until it listens.
 fn launch_server(server: &Path, launch: Launch) -> Result<String, String> {
-    let models = local::models_dir().ok_or("no models folder")?;
-    let port = free_port().ok_or("no free port")?;
+    let models = local::models_dir().ok_or_else(|| said(DID_NOT_START, "no models folder"))?;
+    let port = free_port().ok_or_else(|| said(DID_NOT_START, "no free port"))?;
     let log = local::data_dir().map(|d| d.join("sd-server.log"));
     let stderr = log
         .as_ref()
@@ -361,8 +385,12 @@ fn launch_server(server: &Path, launch: Launch) -> Result<String, String> {
         #[cfg(not(target_os = "linux"))]
         let _ = dir;
     }
-    let child =
-        local::spawn_tied(cmd).map_err(|e| format!("cannot start {}: {e}", server.display()))?;
+    let child = local::spawn_tied(cmd).map_err(|e| {
+        said(
+            DID_NOT_START,
+            &format!("cannot start {}: {e}", server.display()),
+        )
+    })?;
     let mut run = Running {
         child,
         port,
@@ -372,9 +400,12 @@ fn launch_server(server: &Path, launch: Launch) -> Result<String, String> {
     let t = Instant::now();
     loop {
         if let Ok(Some(status)) = run.child.try_wait() {
-            return Err(format!(
-                "the picture server stopped ({status}); see {}",
-                log.map(|p| p.display().to_string()).unwrap_or_default()
+            return Err(said(
+                DID_NOT_START,
+                &format!(
+                    "the picture server stopped ({status}); see {}",
+                    log.map(|p| p.display().to_string()).unwrap_or_default()
+                ),
             ));
         }
         if std::net::TcpStream::connect_timeout(
@@ -386,7 +417,10 @@ fn launch_server(server: &Path, launch: Launch) -> Result<String, String> {
             break;
         }
         if t.elapsed() > Duration::from_secs(300) {
-            return Err("the picture server did not start within 5 minutes".into());
+            return Err(said(
+                DID_NOT_START,
+                "the picture server did not start within 5 minutes",
+            ));
         }
         std::thread::sleep(Duration::from_millis(300));
     }
@@ -808,5 +842,18 @@ mod tests {
             .unloaded(resources::GENERATOR.id);
         assert_eq!(starts, 1);
         assert_eq!(a.unwrap(), b.unwrap());
+    }
+
+    /// AS-144: what a person reads when the picture model cannot work
+    /// names no program, folder or file, and says what to do.
+    #[test]
+    fn the_picture_models_problems_are_said_in_a_persons_words() {
+        for m in [NOT_DOWNLOADED, NO_SERVER, CANNOT_RUN, DID_NOT_START] {
+            for word in ["sd-server", "PATH", "folder", "server", "lib"] {
+                assert!(!m.contains(word), "{word} in {m}");
+            }
+            assert!(m.ends_with('.'), "{m}");
+        }
+        assert_eq!(said(NO_SERVER, "detail for the error output"), NO_SERVER);
     }
 }

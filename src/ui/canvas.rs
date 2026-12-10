@@ -580,6 +580,8 @@ pub struct View<'a> {
     /// For `Mode::Drags`: the operation's arrows and grid nodes.
     pub arrows: &'a [(Pos2, Pos2)],
     pub nodes: &'a [Pos2],
+    /// UX-425: a closed outline (Perspective's frame).
+    pub outline: &'a [Pos2],
     /// UX-209: the operation takes the drag's path (drawn as it goes).
     pub path_op: bool,
     /// The Move tool: the active layer's content bounds (image pixels).
@@ -1289,11 +1291,28 @@ pub fn canvas(
                     Mode::Drags => {
                         let gold = Color32::from_rgb(255, 210, 0);
                         let (arrows, nodes) = (view.arrows, view.nodes);
+                        // UX-425: the frame, with its corners as handles
+                        // large enough to grab.
+                        if view.outline.len() > 1 {
+                            let mut pts: Vec<Pos2> =
+                                view.outline.iter().map(|p| to_scr(*p)).collect();
+                            pts.push(pts[0]);
+                            painter.add(egui::Shape::line(
+                                pts.clone(),
+                                Stroke::new(3.0, Color32::from_black_alpha(160)),
+                            ));
+                            painter.add(egui::Shape::line(pts, Stroke::new(1.5, gold)));
+                        }
+                        let handle = if view.outline.is_empty() { 3.0 } else { 6.0 };
                         for n in nodes {
-                            painter.circle_filled(to_scr(*n), 3.0, Color32::from_white_alpha(200));
+                            painter.circle_filled(
+                                to_scr(*n),
+                                handle,
+                                Color32::from_white_alpha(200),
+                            );
                             painter.circle_stroke(
                                 to_scr(*n),
-                                3.5,
+                                handle + 0.5,
                                 Stroke::new(1.0, Color32::BLACK),
                             );
                         }

@@ -827,6 +827,30 @@ impl Assist {
         self.generator_download.is_some()
     }
 
+    /// AS-144: in a window that needs the built-in picture model, its
+    /// download where the person is: the offer, then its progress.
+    pub fn generator_download_row(&mut self, ui: &mut egui::Ui) {
+        use crate::assistant::generator;
+        if let Some(d) = &self.generator_download {
+            if let Some(r) = progress_row(ui, d) {
+                self.generator_error = r.err();
+                self.generator_download = None;
+            }
+        } else {
+            ui.label(tr_args(
+                "The built-in picture model is not downloaded yet: about {gb} GB, once. It runs on this computer, and your pictures never leave it.",
+                &[("gb", &format!("{:.0}", generator::DOWNLOAD_GB))],
+            ));
+            let b = ui.button(format!("{} {}", icon::DOWNLOAD_SIMPLE, tr("Download")));
+            if super::widgets::named(b, tr("Download the picture model")).clicked() {
+                self.download_generator();
+            }
+        }
+        if let Some(e) = &self.generator_error {
+            ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 90, 60)));
+        }
+    }
+
     /// OM-29: under the picture model's choice, when it is the built-in one:
     /// what it is, where it stands, and the download.
     fn generator_offer(&mut self, ui: &mut egui::Ui) {
@@ -1512,7 +1536,7 @@ fn device_row(ui: &mut egui::Ui, wanted: &mut bool) {
     if !device::offered() {
         return;
     }
-    let label = tr("Use the graphics card for the on-device models (experimental)");
+    let label = tr("Use the graphics card for the on-device models");
     let r = ui.checkbox(wanted, label);
     if r.changed() {
         device::set_wanted(*wanted);
