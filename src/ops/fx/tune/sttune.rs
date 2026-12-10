@@ -213,7 +213,7 @@ fn mul_div(a: i32, b: i32, c: i32) -> i32 {
 pub fn rgb_to_hsv(r: u32, g: u32, b: u32) -> (i32, u32, u32) {
     let mx = r.max(g).max(b);
     let mn = r.min(g).min(b);
-    let s = if mx != 0 { ((mx - mn) << 8) / mx } else { 0 };
+    let s = ((mx - mn) << 8).checked_div(mx).unwrap_or(0);
     if s == 0 {
         return (0, 0, mx);
     }

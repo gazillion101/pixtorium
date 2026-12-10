@@ -191,7 +191,7 @@ fn samples(
         page[..chunk.len()].copy_from_slice(chunk);
         buf[rotate..].copy_from_slice(&page[..PAGE - rotate]);
         buf[..rotate].copy_from_slice(&page[PAGE - rotate..]);
-        for b in buf.chunks_exact(16) {
+        for b in buf.as_chunks::<16>().0 {
             block(b, &mut out);
             if out.len() >= n {
                 break;

@@ -1391,7 +1391,7 @@ impl Compute {
         let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
         let data = slice.get_mapped_range();
         let mut out = Image::new(img.w, img.h, [0; 3]);
-        for (p, c) in out.px.iter_mut().zip(data.chunks_exact(4)) {
+        for (p, c) in out.px.iter_mut().zip(data.as_chunks::<4>().0) {
             *p = [c[0], c[1], c[2]];
         }
         drop(data);

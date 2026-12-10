@@ -22,8 +22,10 @@ fn read_npy(path: &str) -> (usize, usize, Vec<f32>) {
         .filter_map(|s| s.trim().parse().ok())
         .collect();
     let data = b[10 + hlen..]
-        .chunks_exact(4)
-        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|&c| f32::from_le_bytes(c))
         .collect();
     (dims[1], dims[0], data)
 }
@@ -34,7 +36,9 @@ fn main() {
     // Light above 32 times white is more than any screen shows; the gain
     // map's 8 bits are kept for the range that is.
     let light: Vec<RgbLight> = v
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map(|p| [0, 1, 2].map(|c| half::f16::from_f32(p[c].clamp(0.0, 32.0))))
         .collect();
     // The ordinary screen's picture: a gentle shoulder, so the lights are
@@ -52,7 +56,9 @@ fn main() {
         w,
         h,
         px: v
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .map(|p| [encode(p[0]), encode(p[1]), encode(p[2])])
             .collect(),
     };

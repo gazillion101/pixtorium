@@ -91,13 +91,13 @@ pub struct Deep {
 pub fn stamp(img: &Image) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ (img.w as u64) << 32 ^ img.h as u64;
     let bytes: &[u8] = img.px.as_flattened();
-    let mut chunks = bytes.chunks_exact(8);
-    for c in &mut chunks {
-        let v = u64::from_le_bytes(c.try_into().expect("8 bytes"));
+    let (chunks, rest) = bytes.as_chunks::<8>();
+    for &c in chunks {
+        let v = u64::from_le_bytes(c);
         h = (h ^ v).wrapping_mul(0x9e37_79b9_7f4a_7c15);
         h ^= h >> 29;
     }
-    for &b in chunks.remainder() {
+    for &b in rest {
         h = (h ^ b as u64).wrapping_mul(0x0100_0000_01b3);
     }
     h

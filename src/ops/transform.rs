@@ -1429,12 +1429,8 @@ fn warp_layer_row(
                 sum[ch] += c[ch] as u32 * a;
             }
         }
-        if a_sum > 0 {
-            px[x - x0] = [
-                (sum[0] / a_sum) as u8,
-                (sum[1] / a_sum) as u8,
-                (sum[2] / a_sum) as u8,
-            ];
+        if let Some(n) = std::num::NonZeroU32::new(a_sum) {
+            px[x - x0] = sum.map(|s| (s / n) as u8);
             cov[x - x0] = (a_sum / 225) as u8;
         }
     }

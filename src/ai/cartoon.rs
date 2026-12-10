@@ -223,7 +223,7 @@ fn run(style: &Style, background: bool, img: &Image) -> Result<Image, String> {
             return Err("the cartoon model answered in an unexpected shape".into());
         }
         let mut drawn = Image::new(w, h, [0; 3]);
-        for (p, q) in drawn.px.iter_mut().zip(data.chunks_exact(3)) {
+        for (p, q) in drawn.px.iter_mut().zip(data.as_chunks::<3>().0) {
             *p = [q[2], q[1], q[0]];
         }
         Ok(drawn)

@@ -70,8 +70,8 @@ pub fn sigma_filter(src: &Image, roi: Rect, params: &SigmaFilterParams) -> Image
             // possible with Gap = 0, handled above).
             let mut o = p;
             for c in 0..3 {
-                if cnt[c] > 0 {
-                    o[c] = (sum[c] / cnt[c]).min(255) as u8;
+                if let Some(mean) = sum[c].checked_div(cnt[c]) {
+                    o[c] = mean.min(255) as u8;
                 }
             }
             out.set(x, y, o);

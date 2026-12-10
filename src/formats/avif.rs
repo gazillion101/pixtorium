@@ -29,7 +29,7 @@ fn brands(b: &[u8]) -> Vec<[u8; 4]> {
     let size = u32::from_be_bytes([b[0], b[1], b[2], b[3]]) as usize;
     let end = size.clamp(16, 4096).min(b.len());
     let mut out = vec![[b[8], b[9], b[10], b[11]]];
-    out.extend(b[16..end].chunks_exact(4).map(|c| [c[0], c[1], c[2], c[3]]));
+    out.extend(b[16..end].as_chunks::<4>().0.iter().copied());
     out
 }
 
@@ -185,7 +185,7 @@ fn decode_inner(bytes: &[u8]) -> Result<Opened> {
     let channels = if alpha.is_some() { 4 } else { 3 };
     if let Some(a) = &alpha {
         let mut rgba = Vec::with_capacity(w * h * 4);
-        for (px, &a) in color.chunks_exact(3).zip(a) {
+        for (px, &a) in color.as_chunks::<3>().0.iter().zip(a) {
             rgba.extend_from_slice(&[px[0], px[1], px[2], u16::from(a) * 257]);
         }
         color = rgba;
@@ -324,7 +324,9 @@ fn to_light(data: &[u16], w: usize, h: usize, channels: usize, n: Nclx) -> Hdr {
             *out = l.map(|v| half::f16::from_f32(v.clamp(0.0, 65_504.0)));
         });
     let alpha = (channels == 4).then(|| {
-        data.chunks_exact(4)
+        data.as_chunks::<4>()
+            .0
+            .iter()
             .map(|p| ((u32::from(p[3]) + 128) / 257) as u8)
             .collect()
     });
@@ -643,7 +645,9 @@ fn canvas_gray(coded: &Av1Image) -> Result<Vec<u8>> {
     };
     let (rgb, _) = canvas_rgb(coded, Some(full))?;
     Ok(rgb
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map(|p| ((u32::from(p[0]) + 128) / 257) as u8)
         .collect())
 }

@@ -60,10 +60,7 @@ pub fn strip_xmp(xmp: &[u8]) -> Vec<u8> {
         "GContainer:Directory",
         "Container:Directory",
     ] {
-        loop {
-            let Some(a) = s.find(&format!("<{prefix}")) else {
-                break;
-            };
+        while let Some(a) = s.find(&format!("<{prefix}")) {
             // The element's own name, up to a space, '>' or '/'.
             let name_end = s[a + 1..]
                 .find([' ', '>', '/', '\n', '\t', '\r'])

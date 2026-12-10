@@ -213,7 +213,7 @@ fn coverage(polys: &[Vec<(f64, f64)>], w: usize, h: usize) -> (Rect, Vec<f32>) {
                 }
             }
             xs.sort_by(|a, b| a.total_cmp(b));
-            for pair in xs.chunks_exact(2) {
+            for pair in xs.as_chunks::<2>().0 {
                 let (l, rr) = (
                     (pair[0] - r.x as f64).clamp(0.0, r.w as f64),
                     (pair[1] - r.x as f64).clamp(0.0, r.w as f64),

@@ -135,12 +135,10 @@ fn unscramble(data: &mut [u8], key: u32) {
     for p in pad.iter_mut().take(127) {
         *p = p.swap_bytes();
     }
-    let mut p = 127usize;
-    for c in data.chunks_exact_mut(4) {
+    for (p, c) in (127usize..).zip(data.as_chunks_mut::<4>().0) {
         pad[p & 127] = pad[(p + 1) & 127] ^ pad[(p + 65) & 127];
-        let w = u32::from_le_bytes([c[0], c[1], c[2], c[3]]) ^ pad[p & 127];
-        c.copy_from_slice(&w.to_le_bytes());
-        p += 1;
+        let w = u32::from_le_bytes(*c) ^ pad[p & 127];
+        *c = w.to_le_bytes();
     }
 }
 
@@ -167,8 +165,10 @@ fn sr2_shorts(block: &[u8], origin: usize, file: &[u8], tag: u16) -> Option<Vec<
             file.get(at..at.checked_add(count * 2)?)?
         };
         return Some(
-            src.chunks_exact(2)
-                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            src.as_chunks::<2>()
+                .0
+                .iter()
+                .map(|&c| u16::from_le_bytes(c))
                 .collect(),
         );
     }
@@ -202,10 +202,8 @@ fn arw2_samples(data: &[u8], w: usize, h: usize, curve: &[u16]) -> Result<Vec<u1
     let mut out = vec![0u16; w * h];
     for row in 0..h {
         let mut col = 0usize;
-        for blk in data[row * w..(row + 1) * w].chunks_exact(16) {
-            let mut b = [0u8; 16];
-            b.copy_from_slice(blk);
-            let v = u128::from_le_bytes(b);
+        for &blk in data[row * w..(row + 1) * w].as_chunks::<16>().0 {
+            let v = u128::from_le_bytes(blk);
             let (max, min) = ((v & 0x7ff) as i32, (v >> 11 & 0x7ff) as i32);
             let (imax, imin) = ((v >> 22 & 15) as usize, (v >> 26 & 15) as usize);
             let mut sh = 0;

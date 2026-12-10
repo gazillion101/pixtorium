@@ -412,7 +412,7 @@ fn lift_interior(
     let len = out.len();
     let mut lift: Vec<(usize, Lift)> = lift.into_iter().map(|(i, k)| (len - 1 - i, k)).collect();
     // The top first, so that the places below stay.
-    lift.sort_by(|a, b| b.0.cmp(&a.0));
+    lift.sort_by_key(|l| std::cmp::Reverse(l.0));
     for (at, kind) in lift {
         let d = out[at].depth;
         // The last layer clipped to this base: past the base's other

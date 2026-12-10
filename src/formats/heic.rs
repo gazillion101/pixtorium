@@ -32,7 +32,7 @@ pub fn is_heic(b: &[u8]) -> bool {
     let end = size.clamp(16, 4096).min(b.len());
     // Major brand at 8, minor version at 12, compatible brands from 16.
     let mut brands = vec![&b[8..12]];
-    brands.extend(b[16..end].chunks_exact(4));
+    brands.extend(b[16..end].as_chunks::<4>().0.iter().map(|c| &c[..]));
     brands.iter().any(|x| BRANDS.iter().any(|y| &y[..] == *x))
 }
 

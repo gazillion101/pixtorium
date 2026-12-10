@@ -3181,7 +3181,7 @@ mod tests {
         // AS-6: the record lists the steps made.
         assert_eq!(
             answer,
-            format!("Done.\nDone: Invert.\n{}", &policy::failed_last()),
+            format!("Done.\nDone: Invert.\n{}", policy::failed_last()),
             "the last call (no_such_thing) failed"
         );
         // The picture was shown to the model as an image.

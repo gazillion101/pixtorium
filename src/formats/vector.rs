@@ -64,7 +64,7 @@ fn fit_size(w: f32, h: f32, long: usize) -> (u32, u32) {
 fn from_rgba(w: usize, h: usize, rgba: &[u8]) -> (Image, Option<Mask>) {
     let mut img = Image::new(w, h, [0; 3]);
     let mut cover = vec![255u8; w * h];
-    for (i, p) in rgba.chunks_exact(4).enumerate() {
+    for (i, p) in rgba.as_chunks::<4>().0.iter().enumerate() {
         img.px[i] = [p[0], p[1], p[2]];
         cover[i] = p[3];
     }
@@ -161,7 +161,7 @@ fn render_svg_unguarded(bytes: &[u8], long: usize) -> Result<(Image, Option<Mask
     );
     // tiny-skia keeps premultiplied colors; the picture wants them straight.
     let mut data = pixmap.take();
-    for p in data.chunks_exact_mut(4) {
+    for p in data.as_chunks_mut::<4>().0 {
         let a = p[3] as u32;
         if a > 0 && a < 255 {
             for c in &mut p[..3] {
@@ -234,7 +234,7 @@ fn render_pdf_unguarded(bytes: &[u8], page: usize, long: Option<usize>) -> Resul
     // On a white page every pixel is opaque already.
     let _ = ph;
     let mut img = Image::new(w, h, [255; 3]);
-    for (i, p) in rgba.chunks_exact(4).enumerate().take(w * h) {
+    for (i, p) in rgba.as_chunks::<4>().0.iter().enumerate().take(w * h) {
         img.px[i] = [p[0], p[1], p[2]];
     }
     Ok(img)

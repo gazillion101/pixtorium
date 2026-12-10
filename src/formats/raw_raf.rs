@@ -105,7 +105,7 @@ fn xtrans_of(data: &[u8]) -> Option<[[u8; 6]; 6]> {
 /// (the older cameras' files).
 fn unpack12(data: &[u8], w: usize, h: usize) -> Vec<u16> {
     let mut out = Vec::with_capacity(w * h);
-    for b in data.chunks_exact(3).take(w * h / 2) {
+    for b in data.as_chunks::<3>().0.iter().take(w * h / 2) {
         out.push(b[0] as u16 | ((b[1] as u16 & 0x0f) << 8));
         out.push((b[1] as u16 >> 4) | ((b[2] as u16) << 4));
     }
@@ -117,7 +117,9 @@ fn unpack12(data: &[u8], w: usize, h: usize) -> Vec<u16> {
 /// then a plain packing.
 fn unpack14_words(data: &[u8], w: usize, h: usize) -> Result<Vec<u16>> {
     let swapped: Vec<u8> = data
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|c| [c[3], c[2], c[1], c[0]])
         .collect();
     unpack(&swapped, 14, w, h, true)

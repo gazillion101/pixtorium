@@ -4414,14 +4414,11 @@ impl App {
         }
         // Held-back brush events go on, in order, as their squares come.
         #[cfg(not(target_arch = "wasm32"))]
-        loop {
-            let Some(front) = self
-                .brush
-                .as_ref()
-                .and_then(|s| s.deferred.front().copied())
-            else {
-                break;
-            };
+        while let Some(front) = self
+            .brush
+            .as_ref()
+            .and_then(|s| s.deferred.front().copied())
+        {
             if let Deferred::Dab(p, pressure) = front {
                 let from = self.brush.as_ref().and_then(|s| s.last);
                 if !self.squares_for(p, pressure, from).is_empty() {

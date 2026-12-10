@@ -2043,7 +2043,7 @@ fn export_animation(stack: &crate::engine::layers::Stack, e: &Export) -> Result<
         for f in &frames {
             let mut buf = rgba(f);
             // A GIF's transparency is all or nothing.
-            for px in buf.chunks_exact_mut(4) {
+            for px in buf.as_chunks_mut::<4>().0 {
                 px[3] = if px[3] >= 128 { 255 } else { 0 };
             }
             let img = image::RgbaImage::from_raw(w as u32, h as u32, buf)

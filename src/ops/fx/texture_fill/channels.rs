@@ -28,7 +28,7 @@ pub fn rgb_to_hsv240(c: Rgb) -> [u8; 3] {
     let (r, g, b) = (c[0] as u32, c[1] as u32, c[2] as u32);
     let max = r.max(g).max(b);
     let min = r.min(g).min(b);
-    let s = if max == 0 { 0 } else { (max - min) * 255 / max };
+    let s = ((max - min) * 255).checked_div(max).unwrap_or(0);
     if s == 0 {
         return [0, 0, max as u8];
     }

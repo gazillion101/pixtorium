@@ -587,11 +587,11 @@ pub(super) fn unpack(
     for r in 0..rows {
         let row = &src[r * row_bytes..(r + 1) * row_bytes];
         if bits == 16 {
-            out.extend(row.chunks_exact(2).map(|c| {
+            out.extend(row.as_chunks::<2>().0.iter().map(|&c| {
                 if le {
-                    u16::from_le_bytes([c[0], c[1]])
+                    u16::from_le_bytes(c)
                 } else {
-                    u16::from_be_bytes([c[0], c[1]])
+                    u16::from_be_bytes(c)
                 }
             }));
         } else if bits == 8 {

@@ -50,8 +50,10 @@ pub fn name(p: &[u8]) -> Option<String> {
             let off = be32(t, 24)? as usize;
             let raw = t.get(off..off + len)?;
             let units: Vec<u16> = raw
-                .chunks_exact(2)
-                .map(|c| u16::from_be_bytes([c[0], c[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|&c| u16::from_be_bytes(c))
                 .collect();
             Some(String::from_utf16_lossy(&units).trim().to_string())
         }
@@ -347,9 +349,8 @@ impl ToSrgb {
     /// RGB bytes (three a pixel) converted to sRGB in place.
     pub fn rgb_bytes(&self, raw: &mut [u8]) {
         let each = |chunk: &mut [u8]| {
-            for p in chunk.chunks_exact_mut(3) {
-                let o = self.pixel([p[0], p[1], p[2]]);
-                p.copy_from_slice(&o);
+            for p in chunk.as_chunks_mut::<3>().0 {
+                *p = self.pixel(*p);
             }
         };
         #[cfg(not(target_arch = "wasm32"))]
@@ -368,7 +369,7 @@ impl ToSrgb {
         crate::core::Image {
             w: img.w,
             h: img.h,
-            px: raw.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect(),
+            px: raw.as_chunks::<3>().0.to_vec(),
         }
     }
 }
@@ -500,9 +501,8 @@ impl FromSrgb {
     /// place.
     pub fn rgb_bytes(&self, raw: &mut [u8]) {
         let each = |chunk: &mut [u8]| {
-            for p in chunk.chunks_exact_mut(3) {
-                let o = self.pixel([p[0], p[1], p[2]]);
-                p.copy_from_slice(&o);
+            for p in chunk.as_chunks_mut::<3>().0 {
+                *p = self.pixel(*p);
             }
         };
         #[cfg(not(target_arch = "wasm32"))]

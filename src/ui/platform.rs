@@ -461,7 +461,7 @@ async fn avif_to_png(bytes: &[u8]) -> Option<Vec<u8>> {
     }
     let mut img = crate::core::Image::new(w, h, [0; 3]);
     let mut alpha = crate::core::Mask::full(w, h);
-    for (i, px) in data.chunks_exact(4).enumerate() {
+    for (i, px) in data.as_chunks::<4>().0.iter().enumerate() {
         img.px[i] = [px[0], px[1], px[2]];
         alpha.data[i] = px[3];
     }

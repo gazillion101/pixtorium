@@ -119,8 +119,10 @@ fn chances(img: &Image) -> Result<std::sync::Arc<Vec<f32>>, String> {
 fn softmax(logits: &[f32]) -> Vec<f32> {
     let mut out = vec![0f32; logits.len()];
     for (o, l) in out
-        .chunks_exact_mut(CLASSES)
-        .zip(logits.chunks_exact(CLASSES))
+        .as_chunks_mut::<CLASSES>()
+        .0
+        .iter_mut()
+        .zip(logits.as_chunks::<CLASSES>().0)
     {
         let m = l.iter().cloned().fold(f32::MIN, f32::max);
         let e: Vec<f32> = l.iter().map(|v| (v - m).exp()).collect();
@@ -135,7 +137,9 @@ fn softmax(logits: &[f32]) -> Vec<f32> {
 /// The chance of `part` at each of the model's places.
 fn part_plane(chances: &[f32], part: Part) -> Vec<f32> {
     chances
-        .chunks_exact(CLASSES)
+        .as_chunks::<CLASSES>()
+        .0
+        .iter()
         .map(|c| part.classes().iter().map(|&k| c[k]).sum())
         .collect()
 }

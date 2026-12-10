@@ -320,6 +320,7 @@ impl App {
         let model = generative::model_name(&self.tools.model);
         let mut action = None;
         let missing = self.picture_model_to_download();
+        #[cfg(not(target_arch = "wasm32"))]
         let assist = &mut self.assist;
         egui::Modal::new(egui::Id::new("generative")).show(ctx, |ui| {
             ui.set_max_width(420.0);
@@ -332,8 +333,6 @@ impl App {
                 ui.ctx()
                     .request_repaint_after(std::time::Duration::from_millis(250));
             }
-            #[cfg(target_arch = "wasm32")]
-            let _ = &assist;
             ui.add_enabled_ui(!busy, |ui| f.fields(ui));
             if let Some(e) = &f.error {
                 ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 80, 60)));

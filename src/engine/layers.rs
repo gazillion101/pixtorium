@@ -317,12 +317,8 @@ pub struct Stack {
 /// Every byte is 255; eight at a time, as a large picture's alpha is
 /// millions of bytes and is checked when its texture is redone (UX-200).
 fn all_255(data: &[u8]) -> bool {
-    let chunks = data.chunks_exact(8);
-    let rest = chunks.remainder();
-    chunks
-        .into_iter()
-        .all(|c| u64::from_ne_bytes(c.try_into().unwrap()) == u64::MAX)
-        && rest.iter().all(|&a| a == 255)
+    let (chunks, rest) = data.as_chunks::<8>();
+    chunks.iter().all(|&c| u64::from_ne_bytes(c) == u64::MAX) && rest.iter().all(|&a| a == 255)
 }
 
 /// L-140: a clipping base's effects kept out of the group it draws:
@@ -5017,9 +5013,7 @@ mod frequency_separation_tests {
     fn the_low_layer_can_be_retouched_without_the_texture() {
         let (mut st, img) = split(5);
         if let Content::Pixels { img: low, .. } = &mut st.layers[0].content {
-            for p in &mut low.px {
-                *p = [100, 100, 100];
-            }
+            low.px.fill([100, 100, 100]);
         }
         let out = st.flattened();
         // The color is the fill's; the texture's steps are the picture's own.

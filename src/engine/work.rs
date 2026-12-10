@@ -448,7 +448,9 @@ fn light_from(w: usize, h: usize, b: &[u8]) -> Result<Vec<crate::depth::RgbLight
     if b.len() != w * h * 6 {
         return Err("a damaged task".into());
     }
-    Ok(b.chunks_exact(6)
+    Ok(b.as_chunks::<6>()
+        .0
+        .iter()
         .map(|c| std::array::from_fn(|k| half::f16::from_le_bytes([c[2 * k], c[2 * k + 1]])))
         .collect())
 }

@@ -539,7 +539,9 @@ pub fn decode_noted(bytes: &[u8]) -> Result<(Stack, Vec<String>)> {
                 let b = read(lp)?;
                 if b.len() == w * h * 6 {
                     let px: Vec<crate::depth::RgbLight> = b
-                        .chunks_exact(6)
+                        .as_chunks::<6>()
+                        .0
+                        .iter()
                         .map(|c| {
                             std::array::from_fn(|k| {
                                 half::f16::from_le_bytes([c[2 * k], c[2 * k + 1]])

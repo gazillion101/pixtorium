@@ -150,7 +150,6 @@ impl Default for TrueDespeckleParams {
 ///   if `v > m + gap` (bright outlier): `v' = (|high|·100/N > degree) ? v : B`;
 ///   otherwise `v' = v`.
 pub fn true_despeckle(src: &Image, roi: Rect, params: &TrueDespeckleParams) -> Image {
-    use rayon::prelude::*;
     let mut out = src.clone();
     let roi = clip_roi(src, roi);
     if roi.is_empty() {
@@ -169,83 +168,98 @@ pub fn true_despeckle(src: &Image, roi: Rect, params: &TrueDespeckleParams) -> I
     // slid along the row a column at a time (the rows above and below the
     // picture repeat its edge rows; columns outside it are not counted),
     // and read only for a channel whose pixel stands out of the mean.
-    out.px
-        .par_chunks_mut(src.w)
-        .enumerate()
-        .skip(roi.y)
-        .take(roi.h)
-        .for_each_init(
-            || (Vec::new(), Vec::new()),
-            |(colsum, sums), (y, row_out)| {
-                box_row(src, roi, y, (cx, cy), &ident, colsum, sums);
-                let rows: Vec<&[[u8; 3]]> = (-hy..=hy)
-                    .map(|dy| src.row((y as isize + dy).clamp(0, src.h as isize - 1) as usize))
-                    .collect();
-                let mut hist = [[0i64; 256]; 3];
-                let column = |hist: &mut [[i64; 256]; 3], xx: isize, sign: i64| {
-                    if xx < 0 || xx >= w {
-                        return;
-                    }
-                    for r in &rows {
-                        let p = r[xx as usize];
-                        for c in 0..3 {
-                            hist[c][p[c] as usize] += sign;
+    type Scratch = (Vec<[i64; 3]>, Vec<[i64; 3]>);
+    let each = |(colsum, sums): &mut Scratch, (y, row_out): (usize, &mut [[u8; 3]])| {
+        box_row(src, roi, y, (cx, cy), &ident, colsum, sums);
+        let rows: Vec<&[[u8; 3]]> = (-hy..=hy)
+            .map(|dy| src.row((y as isize + dy).clamp(0, src.h as isize - 1) as usize))
+            .collect();
+        let mut hist = [[0i64; 256]; 3];
+        let column = |hist: &mut [[i64; 256]; 3], xx: isize, sign: i64| {
+            if xx < 0 || xx >= w {
+                return;
+            }
+            for r in &rows {
+                let p = r[xx as usize];
+                for c in 0..3 {
+                    hist[c][p[c] as usize] += sign;
+                }
+            }
+        };
+        let x0 = roi.x as isize;
+        for xx in x0 - hx..=x0 + hx {
+            column(&mut hist, xx, 1);
+        }
+        for (j, s) in sums.iter().enumerate() {
+            let x = roi.x + j;
+            if j > 0 {
+                column(&mut hist, x as isize - hx - 1, -1);
+                column(&mut hist, x as isize + hx, 1);
+            }
+            let v = src.get(x, y);
+            let mut o = v;
+            for c in 0..3 {
+                let vc = v[c] as i64;
+                let mean = (s[c] - vc) / (n - 1);
+                // Count and sum of the values in lo..=hi.
+                let range = |lo: i64, hi: i64| {
+                    let (lo, hi) = (lo.max(0), hi.min(255));
+                    let (mut cnt, mut sum) = (0i64, 0i64);
+                    if lo <= hi {
+                        for b in lo..=hi {
+                            let k = hist[c][b as usize];
+                            cnt += k;
+                            sum += k * b;
                         }
                     }
+                    (cnt, sum)
                 };
-                let x0 = roi.x as isize;
-                for xx in x0 - hx..=x0 + hx {
-                    column(&mut hist, xx, 1);
-                }
-                for (j, s) in sums.iter().enumerate() {
-                    let x = roi.x + j;
-                    if j > 0 {
-                        column(&mut hist, x as isize - hx - 1, -1);
-                        column(&mut hist, x as isize + hx, 1);
+                let r = if mean - gap > vc {
+                    let (low_cnt, _) = range(0, mean - gap - 1);
+                    if low_cnt * 100 / n > degree {
+                        vc
+                    } else {
+                        let (cnt, sum) = range(mean - gap, 255);
+                        sum / cnt.max(1)
                     }
-                    let v = src.get(x, y);
-                    let mut o = v;
-                    for c in 0..3 {
-                        let vc = v[c] as i64;
-                        let mean = (s[c] - vc) / (n - 1);
-                        // Count and sum of the values in lo..=hi.
-                        let range = |lo: i64, hi: i64| {
-                            let (lo, hi) = (lo.max(0), hi.min(255));
-                            let (mut cnt, mut sum) = (0i64, 0i64);
-                            if lo <= hi {
-                                for b in lo..=hi {
-                                    let k = hist[c][b as usize];
-                                    cnt += k;
-                                    sum += k * b;
-                                }
-                            }
-                            (cnt, sum)
-                        };
-                        let r = if mean - gap > vc {
-                            let (low_cnt, _) = range(0, mean - gap - 1);
-                            if low_cnt * 100 / n > degree {
-                                vc
-                            } else {
-                                let (cnt, sum) = range(mean - gap, 255);
-                                sum / cnt.max(1)
-                            }
-                        } else if mean + gap < vc {
-                            let (high_cnt, _) = range(mean + gap + 1, 255);
-                            if high_cnt * 100 / n > degree {
-                                vc
-                            } else {
-                                let (cnt, sum) = range(0, mean + gap);
-                                sum / cnt.max(1)
-                            }
-                        } else {
-                            vc
-                        };
-                        o[c] = clamp_u8(r);
+                } else if mean + gap < vc {
+                    let (high_cnt, _) = range(mean + gap + 1, 255);
+                    if high_cnt * 100 / n > degree {
+                        vc
+                    } else {
+                        let (cnt, sum) = range(0, mean + gap);
+                        sum / cnt.max(1)
                     }
-                    row_out[x] = o;
-                }
-            },
-        );
+                } else {
+                    vc
+                };
+                o[c] = clamp_u8(r);
+            }
+            row_out[x] = o;
+        }
+    };
+    // The rows in parallel where threads exist, one after another in the
+    // browser.
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use rayon::prelude::*;
+        out.px
+            .par_chunks_mut(src.w)
+            .enumerate()
+            .skip(roi.y)
+            .take(roi.h)
+            .for_each_init(|| (Vec::new(), Vec::new()), each);
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let mut scratch = (Vec::new(), Vec::new());
+        out.px
+            .chunks_mut(src.w)
+            .enumerate()
+            .skip(roi.y)
+            .take(roi.h)
+            .for_each(|r| each(&mut scratch, r));
+    }
     out
 }
 
