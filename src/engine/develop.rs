@@ -1109,9 +1109,11 @@ fn filled_corners(src: &Image, angle: f32, bg: [u8; 3]) -> Result<Image, String>
     }
 }
 
-/// G-4: how long a piece of a corner the fill sees at a time, pixels.
+/// G-4: how long a piece of a corner the fill sees at a time, pixels. G-8:
+/// 512, not 384: a quarter fewer pieces, and the texture laid back over
+/// each fill keeps the larger ones as sharp.
 #[cfg(not(target_arch = "wasm32"))]
-const PIECE: usize = 384;
+const PIECE: usize = 512;
 
 /// A piece of a hole: its bounds (x0, y0, x1, y1) and its pixels.
 #[cfg(not(target_arch = "wasm32"))]
@@ -1937,5 +1939,16 @@ mod tests {
         all.sort_unstable();
         let want: Vec<usize> = (0..m.data.len()).filter(|&i| m.data[i] > 0).collect();
         assert_eq!(all, want);
+    }
+
+    /// G-8: the long corners of a photo of 3000 × 2000 turned 4 degrees are
+    /// filled in 512-pixel pieces: a quarter fewer than in 384-pixel ones.
+    #[test]
+    fn a_photos_corners_are_filled_in_fewer_pieces() {
+        let holes = crate::ops::develop::geometry::empty_corners(3000, 2000, 4.0);
+        let count = |len| holes.iter().map(|m| spans(m, len).len()).sum::<usize>();
+        let (now, before) = (count(PIECE), count(384));
+        assert_eq!(PIECE, 512);
+        assert!(now * 4 <= before * 3 + 1, "{now} pieces against {before}");
     }
 }

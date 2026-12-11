@@ -141,3 +141,13 @@ Unit tests in `src/ops/transform.rs` and `src/ops/develop/geometry.rs`.
   takes the preview, whose corners are empty. On the card, cuDNN chooses its
   convolution method by heuristic (its default first tried every method:
   26 s for the first fill, 12 s with it).
+
+- **G-8 Straighten fills its corners in larger pieces (2026-12-10).** The
+  fill sees a long corner 512 pixels at a time, not 384: a photo of 3000 ×
+  2000 turned 4 degrees takes about 30% less time (231 s of processor time
+  against 324 s, measured on a loaded machine). Compared side by side, the
+  filled corners are as sharp, because the texture step lays the
+  picture's own detail back over each piece. Batching pieces from the four
+  corners into one run of the model was measured too and was slower, so
+  the pieces still run one after another. Tested in
+  `a_photos_corners_are_filled_in_fewer_pieces`.
