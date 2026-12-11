@@ -16,10 +16,7 @@ cp assets/appicon/icon_64.png "$out/icon-64.png"
 mkdir -p "$out/licenses"
 cp NOTICE "$out/licenses/NOTICE.txt"
 cp assets/licenses/*.txt assets/fonts/OFL-*.txt "$out/licenses/"
-python3 - <<'PY'
-from PIL import Image
-Image.open("assets/appicon/icon_256.png").resize((180, 180), Image.LANCZOS).save("build/site/icon-180.png")
-PY
+cp assets/appicon/icon_180.png "$out/icon-180.png"
 trunk build --release --public-url /app/ --dist "$out/app"
 # W-8: no inline scripts. Trunk starts the app from an inline module; move
 # it into a file of its own.

@@ -123,7 +123,8 @@ def main():
     variant, outdir = sys.argv[1], sys.argv[2]
     os.makedirs(outdir, exist_ok=True)
     big = render(variant)
-    sizes = [1024, 512, 256, 128, 64, 32, 16]
+    # 180: the site's icon for phones' home screens.
+    sizes = [1024, 512, 256, 180, 128, 64, 32, 16]
     for s in sizes:
         big.resize((s, s), Image.LANCZOS).save(os.path.join(outdir, f'icon_{s}.png'))
     big.resize((256, 256), Image.LANCZOS).save(

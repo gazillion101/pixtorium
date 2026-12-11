@@ -275,6 +275,48 @@ fn overlapping(screen: &str, row: &Seen) -> Vec<String> {
     out
 }
 
+/// `shown` checked sideways only: the places of what a scrolled page shows,
+/// up and down left out (LC-9).
+fn sideways(shown: Seen) -> Seen {
+    shown
+        .into_iter()
+        .map(|(i, t, b)| {
+            let b = b.map(|b| egui::accesskit::Rect {
+                y0: 0.0,
+                y1: 1.0,
+                ..b
+            });
+            (i, t, b)
+        })
+        .collect()
+}
+
+#[test]
+fn a_scrolled_page_is_checked_only_sideways() {
+    let (w, h) = window();
+    let at = |x1: f64, y1: f64| egui::accesskit::Rect {
+        x0: 10.0,
+        y0: y1 - 15.0,
+        x1,
+        y1,
+    };
+    let shown: Seen = vec![
+        (
+            "a".into(),
+            "below the fold".into(),
+            Some(at(100.0, h + 40.0)),
+        ),
+        (
+            "b".into(),
+            "past the side".into(),
+            Some(at(w + 40.0, 100.0)),
+        ),
+    ];
+    let off = runs_off("page", &sideways(shown));
+    assert_eq!(off.len(), 1, "{off:?}");
+    assert!(off[0].contains("past the side"));
+}
+
 /// What a screen shows that is still English or runs off the window.
 fn problems(screen: &str, shown: &Seen) -> Vec<String> {
     let mut out = Vec::new();
@@ -835,9 +877,11 @@ fn dialogs(r: &mut Run) -> Vec<String> {
     let base = seen(r);
     click_leaf(r, &["Help", "Welcome and setup…"]);
     for page in 0..3 {
+        // A page scrolls when the window is short (Skip and Next stay put):
+        // what is below its fold is not off the window; past its side is.
         found.extend(problems(
             &format!("welcome page {page}"),
-            &new_since(&base, seen(r)),
+            &sideways(new_since(&base, seen(r))),
         ));
         if page < 2 {
             r.h.get_by_label(&i18n::pseudo("Next")).click();
