@@ -49,6 +49,26 @@ def read(tag, page=''):
         return f.read()
 
 
+
+def jpeg_size(data):
+    """A JPEG's (width, height), from its first frame header; None if there
+    is none."""
+    if data[:2] != b'\xff\xd8':
+        return None
+    i = 2
+    while i + 4 <= len(data):
+        if data[i] != 0xff:
+            return None
+        marker = data[i + 1]
+        length = int.from_bytes(data[i + 2:i + 4], 'big')
+        # The frame headers (SOF0..SOF15, but not DHT, JPG and DAC).
+        if 0xc0 <= marker <= 0xcf and marker not in (0xc4, 0xc8, 0xcc):
+            h = int.from_bytes(data[i + 5:i + 7], 'big')
+            w = int.from_bytes(data[i + 7:i + 9], 'big')
+            return (w, h)
+        i += 2 + length
+    return None
+
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -301,8 +321,15 @@ class SearchTests(unittest.TestCase):
         self.assertNotIn('<', txt.replace('\n> ', ''), 'no markup')
 
     def test_the_preview_image_is_1200_by_630(self):
-        from PIL import Image
-        self.assertEqual(Image.open(os.path.join(ROOT, 'site', 'img', 'og.jpg')).size, (1200, 630))
+        with open(os.path.join(ROOT, 'site', 'img', 'og.jpg'), 'rb') as f:
+            self.assertEqual(jpeg_size(f.read()), (1200, 630))
+
+    def test_a_jpeg_size_is_read_from_its_frame_header(self):
+        # SOI, an APP0 segment of 4 bytes, then SOF0 with height 2 and width 3.
+        data = (b'\xff\xd8' + b'\xff\xe0\x00\x04ab'
+                + b'\xff\xc0\x00\x0b\x08\x00\x02\x00\x03\x01\x01\x11\x00')
+        self.assertEqual(jpeg_size(data), (3, 2))
+        self.assertIsNone(jpeg_size(b'not a jpeg'))
 
     def test_the_editor_is_kept_out_of_search(self):
         t = tags(open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())

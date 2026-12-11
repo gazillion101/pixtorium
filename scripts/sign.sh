@@ -167,17 +167,22 @@ sign_macos() {
 
 cmd=${1:-}
 shift || true
+# What was asked is checked before the secrets are read: a wrong command
+# says how to use the script, wherever the secrets are.
+case "$cmd" in
+  check|windows|macos) ;;
+  ready) case "${1:-}" in macos|windows) ;; *) die "ready: macos or windows" ;; esac ;;
+  *) sed -n '2,20p' "$0" >&2; exit 2 ;;
+esac
 load_env
 case "$cmd" in
   check) check_macos; check_windows; say "ready" ;;
   ready)
-    case "${1:-}" in
+    case "$1" in
       macos) check_macos ;;
       windows) check_windows ;;
-      *) die "ready: macos or windows" ;;
     esac
     say "$1: ready" ;;
   windows) sign_windows "$@" ;;
   macos) sign_macos "$@" ;;
-  *) sed -n '2,20p' "$0" >&2; exit 2 ;;
 esac

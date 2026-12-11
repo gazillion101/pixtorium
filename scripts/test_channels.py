@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,9 +22,36 @@ def sh(*a, **kw):
     subprocess.run(a, check=True, capture_output=True, **kw)
 
 
+def gpg_version(text):
+    """The (major, minor) of `gpg --version`'s first line; None if unread."""
+    m = re.match(r'gpg \(GnuPG[^)]*\) (\d+)\.(\d+)', text)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def gpg_makes_keys():
+    try:
+        out = subprocess.run(['gpg', '--version'], capture_output=True, text=True).stdout
+    except OSError:
+        return False
+    v = gpg_version(out)
+    return v is not None and v >= (2, 1)
+
+
+class GpgVersion(unittest.TestCase):
+    def test_the_version_is_read_from_the_first_line(self):
+        self.assertEqual(gpg_version('gpg (GnuPG/MacGPG2) 2.0.30\nlibgcrypt'), (2, 0))
+        self.assertEqual(gpg_version('gpg (GnuPG) 2.4.7\n'), (2, 4))
+        self.assertIsNone(gpg_version('something else'))
+
+
 class Channels(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # The keys are made as the release machine makes them, which needs
+        # GnuPG 2.1 or later (an older one, as on some Macs, has no
+        # --pinentry-mode).
+        if not gpg_makes_keys():
+            raise unittest.SkipTest('gpg 2.1 or later is not installed here')
         cls.tmp = tempfile.mkdtemp()
         cls.home = os.path.join(cls.tmp, 'gnupg')
         os.makedirs(cls.home, mode=0o700)

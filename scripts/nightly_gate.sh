@@ -6,13 +6,17 @@
 # a build folder kept between nights. The result, with the commit, goes to
 # reports/nightly-gate-latest.txt (kept out of git); nothing is pushed.
 # Run by the systemd user timer pixtorium-nightly-gate (06:45, after the
-# small-model night stops at 06:40), or by hand.
+# small-model night stops at 06:40) on the Linux machine, or by hand.
 set -u
 REPO=$HOME/work/pixtorium
-WT=/mnt/large/wt/nightly
+# The worktree and build folder on the large disk where there is one (the
+# Linux machine), else beside the repository (a Mac).
+BIG=/mnt/large
+[ -d "$BIG" ] || BIG=$HOME/work/.pixtorium-nightly
+WT=$BIG/wt/nightly
 OUT=$REPO/reports
-mkdir -p "$OUT"
-export CARGO_TARGET_DIR=/mnt/large/cargo-target/nightly
+mkdir -p "$OUT" "$BIG/wt"
+export CARGO_TARGET_DIR=$BIG/cargo-target/nightly
 if [ ! -d "$WT" ]; then
   git -C "$REPO" worktree add -q --detach "$WT" main || exit 1
 fi
