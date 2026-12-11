@@ -4547,7 +4547,7 @@ issues closed).
   painting, a screen."; Clear puts the frame back where it started. The
   panel shows the frame on the picture rather than a preview of the
   result, which is a different shape. The coordinates are no longer typed:
-  the list stays for agents, and only an agent's call without it is still asked for the corners (UX-423). Finding (ad hoc sweep, 2026-12-09): the panel
+  the list stays for agents; an outside agent's call without it is still asked for the corners (UX-423), and the built-in assistant's opens the panel (UX-429). Finding (ad hoc sweep, 2026-12-09): the panel
   asked for the corners as text. Tested in
   `perspective_opens_with_a_frame_to_drag_onto_the_corners` and
   `a_perspective_corner_is_dragged_into_place`.
@@ -4574,3 +4574,25 @@ issues closed).
   did (UX-56). Apply always uses the full-size result. Tested in
   `a_quick_preview_is_the_size_the_picture_is_seen_at` and
   `a_photo_seen_small_previews_quickly_then_in_full`.
+
+- **UX-429 The assistant opens the panel of an edit that needs marks it
+  did not give (2026-12-10).** Asked to flatten a page or heal spots, the
+  built-in assistant could call Perspective, Heal spots or Local control
+  points without their corners or spots, and the call failed with a
+  sentence written for an agent. Such a call now opens the operation's
+  panel for the person, as Guide me does (Perspective with its frame to
+  drag onto the corners), and nothing fails. An outside agent's call is
+  still told what is missing. Tested in
+  `an_edit_without_its_marks_opens_its_panel`.
+
+- **UX-430 A slow effect seen at full size previews at half size first
+  (2026-12-10).** With a photo seen at its own size or larger, UX-428's
+  copy the size it is seen at saves nothing, so an effect that takes
+  seconds (the model effects, Lens blur, Deblur, Oil paint, Stroke paint
+  and the other paint media) still showed nothing until its full preview
+  was done. Over 1 megapixel, those now preview first on a copy half the
+  picture's size, softer for a moment, then sharp. Quick effects
+  (adjustments) go straight to full size as before. Tested in
+  `a_quick_preview_is_the_size_the_picture_is_seen_at`,
+  `slow_previews_are_of_operations_that_can_use_a_copy` and
+  `a_slow_effect_at_full_size_previews_at_half_size_first`.

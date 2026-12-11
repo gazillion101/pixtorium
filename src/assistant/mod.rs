@@ -866,6 +866,18 @@ pub fn step_for_model_adjustment(tool: &str, args: &Value, prompt: &str) -> Opti
     })
 }
 
+/// UX-429: does this `apply` name an operation done at marks on the picture
+/// (Perspective's corners, the spots of Heal spots and Local control
+/// points) without giving them? Its panel is opened for the person to
+/// place them, rather than the call failing with a sentence for an agent.
+pub fn needs_marks(args: &Value) -> bool {
+    let empty = serde_json::Map::new();
+    let params = args["parameters"].as_object().unwrap_or(&empty);
+    args["operation"]
+        .as_str()
+        .is_some_and(|op| crate::engine::catalog::marks_missing(op, params))
+}
+
 /// The whole-picture call that a `layer` call the words did not ask for
 /// stands for (AS-105): a flip, a quarter turn, or a step where the model
 /// made an adjustment layer of a model's work.
@@ -1548,21 +1560,24 @@ fn run_turn(
                     },
                 }
             } else {
-                // Guided: edits are opened for the user, not made.
-                let (name, args) = if guided && call.name == "apply" {
-                    let mut a = json!({"operation": call.arguments["operation"]});
-                    if let Some(p) = call.arguments.get("parameters") {
-                        a["parameters"] = p.clone();
-                    }
-                    ("show_panel".to_string(), a)
-                } else if !guided
-                    && let Some(a) =
-                        picture_call_for_layer_turn(&call.name, &call.arguments, prompt)
-                {
-                    ("apply".to_string(), a)
-                } else {
-                    (call.name.clone(), call.arguments.clone())
-                };
+                // Guided: edits are opened for the user, not made; so is
+                // one that needs marks on the picture the call did not
+                // give (UX-429): the person places them in its panel.
+                let (name, args) =
+                    if call.name == "apply" && (guided || needs_marks(&call.arguments)) {
+                        let mut a = json!({"operation": call.arguments["operation"]});
+                        if let Some(p) = call.arguments.get("parameters") {
+                            a["parameters"] = p.clone();
+                        }
+                        ("show_panel".to_string(), a)
+                    } else if !guided
+                        && let Some(a) =
+                            picture_call_for_layer_turn(&call.name, &call.arguments, prompt)
+                    {
+                        ("apply".to_string(), a)
+                    } else {
+                        (call.name.clone(), call.arguments.clone())
+                    };
                 // AS-137: a folder cut short is the one in the request.
                 #[cfg(not(target_arch = "wasm32"))]
                 let (args, path_note) = match (name == "convert_folder"
@@ -3547,6 +3562,55 @@ mod tests {
         assert!(matches!(&history[1], Turn::User(t) if t.starts_with("[Guide me")));
         // AS-7: no generating in Guide me.
         assert!(!model.tools.iter().any(|t| t == "generate"));
+    }
+
+    /// UX-429: an edit at marks on the picture, asked for without them,
+    /// opens its panel for the person to place them; with them it is made.
+    #[test]
+    fn an_edit_without_its_marks_opens_its_panel() {
+        assert!(needs_marks(&json!({"operation": "perspective"})));
+        assert!(needs_marks(
+            &json!({"operation": "perspective", "parameters": {"corners": []}})
+        ));
+        assert!(needs_marks(&json!({"operation": "heal", "parameters": {}})));
+        assert!(needs_marks(&json!({"operation": "control_points"})));
+        assert!(!needs_marks(&json!({"operation": "perspective",
+            "parameters": {"corners": [[0, 0], [7, 0], [7, 7], [0, 7]]}})));
+        assert!(!needs_marks(&json!({"operation": "invert"})));
+        let mut session = crate::engine::Session::default();
+        session.add(crate::engine::Document::new(
+            Image::new(8, 8, [10, 20, 30]),
+            None,
+        ));
+        let mut model = scripted(vec![call("apply", json!({"operation": "perspective"}))]);
+        let mut steps = Vec::new();
+        let mut history = Vec::new();
+        let mut mcp = |body: &str| crate::mcp::handle(&mut session, body);
+        run_with(
+            &mut model,
+            &mut history,
+            "flatten the page",
+            &mut mcp,
+            &mut |s| steps.push(s),
+            &AtomicBool::new(false),
+            false,
+            Some(&Green),
+        )
+        .unwrap();
+        assert!(
+            steps
+                .iter()
+                .any(|s| matches!(s, Step::Calling(n, _) if n == "show_panel")),
+            "{steps:?}"
+        );
+        // Not refused for the missing corners (this server has no window
+        // to open the panel in; the app's does).
+        assert!(
+            !steps
+                .iter()
+                .any(|s| matches!(s, Step::Result(_, t, true) if t.starts_with("corners"))),
+            "{steps:?}"
+        );
     }
 
     #[test]

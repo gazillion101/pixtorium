@@ -1652,6 +1652,45 @@ fn perspective_opens_with_a_frame_to_drag_onto_the_corners() {
     assert!(o.tabs[0].1 < 300, "the region inside the frame: {o:?}");
 }
 
+/// UX-429: asked to flatten a page, the assistant calls Perspective without
+/// corners: its panel opens with the frame for the person to drag, and
+/// nothing fails.
+#[test]
+fn the_assistant_opens_perspective_for_its_corners() {
+    use serde_json::json;
+    let (port, _seen) = mock_model(vec![
+        json!({"choices": [{"message": {"content": "", "tool_calls": [
+            {"id": "1", "type": "function", "function": {"name": "apply", "arguments": "{\"operation\": \"perspective\"}"}}]}}]}),
+        json!({"choices": [{"message": {"content": "Drag the corners onto the page's corners, then Apply."}}]}),
+    ]);
+    let ini = format!(
+        "{ONBOARDED}\n[ASSISTANT]\nPROVIDER=openai\nURL=http://127.0.0.1:{port}\nMODEL=mock\n"
+    );
+    let mut r = start(&[("a.png", 300, 200)], &ini);
+    r.h.get_by_role(egui::accesskit::Role::TextInput).click();
+    r.h.run_steps(1);
+    r.h.get_by_role(egui::accesskit::Role::TextInput)
+        .type_text("flatten the page");
+    r.h.run_steps(1);
+    r.h.key_press(egui::Key::Enter);
+    r.h.run_steps(2);
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(
+        o.operation.as_deref(),
+        Some("Perspective (corners)"),
+        "{o:?}"
+    );
+    assert!(o.history.is_empty(), "the person applies it: {o:?}");
+    let p = o.parameters.unwrap_or_default();
+    assert!(
+        p.contains("\"corners\":[[30.0,20.0],[270.0,20.0],[270.0,180.0],[30.0,180.0]]"),
+        "{p}"
+    );
+    assert!(r.h.query_by_label_contains("That didn't work").is_none());
+    assert!(r.h.query_by_label_contains("give 4 points").is_none());
+}
+
 /// AS-144: with the built-in picture model chosen but not downloaded,
 /// Generative fill's window offers its download, and Generate waits for it.
 #[test]
@@ -9703,6 +9742,33 @@ fn a_photo_seen_small_previews_quickly_then_in_full() {
     let o = r.h.state().observe();
     assert_eq!(o.history, ["Light"], "{o:?}");
     assert_eq!((o.tabs[0].1, o.tabs[0].2), (2400, 1600), "{o:?}");
+}
+
+#[test]
+fn a_slow_effect_at_full_size_previews_at_half_size_first() {
+    // docs/requirements/usability.md UX-430.
+    for (name, slow) in [("Oil paint", true), ("Light", false)] {
+        let mut r = start(&[("photo.png", 1500, 1000)], "");
+        r.h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Num1);
+        r.h.run_steps(3);
+        assert_eq!(r.h.state().observe().zoom, 1.0);
+        r.palette(name);
+        let t = Instant::now();
+        loop {
+            r.h.step();
+            std::thread::sleep(Duration::from_millis(5));
+            let s = r.h.state();
+            if s.preview_size_for_test() == Some((1500, 1000)) && !s.preview_is_quick_for_test() {
+                break;
+            }
+            assert!(
+                t.elapsed() < Duration::from_secs(120),
+                "{name}: no full preview"
+            );
+        }
+        let quick = r.h.state().quick_previews_for_test();
+        assert_eq!(quick > 0, slow, "{name}: {quick} quick previews");
+    }
 }
 
 #[test]

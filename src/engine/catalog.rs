@@ -2191,6 +2191,51 @@ pub fn scale_free(op: &Operation) -> bool {
     )
 }
 
+/// UX-429: the parameter holding the marks an operation is done at on the
+/// picture, placed by the person in its panel: Perspective's corners, the
+/// spots of Heal spots and Local control points.
+pub fn marks_param(op: &str) -> Option<&'static str> {
+    match op {
+        "perspective" => Some("corners"),
+        "heal" | "control_points" => Some("spots"),
+        _ => None,
+    }
+}
+
+/// UX-429: are `op`'s marks (if it has any) missing from `params`?
+pub fn marks_missing(op: &str, params: &Map<String, Value>) -> bool {
+    marks_param(op).is_some_and(|m| {
+        params
+            .get(m)
+            .and_then(Value::as_array)
+            .is_none_or(|a| a.is_empty())
+    })
+}
+
+/// UX-430: operations whose preview of a photo takes seconds at full size
+/// (a model's, or brush strokes painted one by one): a picture seen at
+/// full size previews them first on a copy half its size.
+pub fn slow_to_preview(op: &Operation) -> bool {
+    matches!(
+        op.name,
+        "colorize_ai"
+            | "line_drawing"
+            | "outline_ai"
+            | "cartoon_portrait"
+            | "styles_ai"
+            | "lens_blur"
+            | "oil_paint"
+            | "watercolor"
+            | "loose_watercolor"
+            | "pastel"
+            | "crayons"
+            | "gouache"
+            | "soft_paint"
+            | "stroke_paint"
+            | "deblur"
+    ) && (scale_free(op) || pixel_sized(op))
+}
+
 /// UX-56: operations whose pixel sizes can be scaled down with the
 /// picture, so a quick preview on a smaller copy looks like the full one:
 /// the operation and the parameters in pixels.
@@ -3349,6 +3394,18 @@ mod tests {
 
     /// UX-106: every pixel-sized operation runs at tiny scale factors on a
     /// tiny copy, with and without a selection, without failing or panicking.
+    /// UX-430: the slow operations are known, and each can preview on a
+    /// smaller copy.
+    #[test]
+    fn slow_previews_are_of_operations_that_can_use_a_copy() {
+        let slow: Vec<&str> = all()
+            .filter(|op| slow_to_preview(op))
+            .map(|op| op.name)
+            .collect();
+        assert_eq!(slow.len(), 15, "{slow:?}");
+        assert!(!slow_to_preview(find("levels").unwrap()));
+    }
+
     #[test]
     fn pixel_sized_operations_survive_small_copies() {
         let none = Images::new();

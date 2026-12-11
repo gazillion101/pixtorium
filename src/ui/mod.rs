@@ -1224,18 +1224,27 @@ const QUICK_MIN_SIDE: usize = 512;
 /// UX-56, UX-428: the longer side of the copy a quick preview is made on,
 /// for a picture `w` × `h` whose longer side is seen `seen` screen pixels
 /// long; None: it previews at full size at once. The side is rounded up
-/// so that a small zoom keeps it.
-fn quick_side(w: usize, h: usize, seen: f32) -> Option<usize> {
+/// so that a small zoom keeps it. UX-430: an operation `slow` to preview
+/// on a picture seen at about its size or larger previews first on a copy
+/// half its size, sharp a moment later.
+fn quick_side(w: usize, h: usize, seen: f32, slow: bool) -> Option<usize> {
     let longer = w.max(h);
     if w * h <= QUICK_PIXELS || !seen.is_finite() {
         return None;
     }
-    let side = (seen.max(0.0).ceil() as usize)
-        .max(QUICK_MIN_SIDE)
-        .next_multiple_of(256)
-        .min(PROXY_SIDE);
+    let side = |len: usize| {
+        len.max(QUICK_MIN_SIDE)
+            .next_multiple_of(256)
+            .min(PROXY_SIDE)
+    };
     // Not for a copy nearly as large as the picture: that saves little.
-    (side * 4 <= longer * 3).then_some(side)
+    let worth = |s: usize| s * 4 <= longer * 3;
+    let seen_side = side(seen.max(0.0).ceil() as usize);
+    if worth(seen_side) {
+        Some(seen_side)
+    } else {
+        Some(side(longer / 2)).filter(|&s| slow && worth(s))
+    }
 }
 
 /// Does `op`'s panel show a live preview (UX-54, OM-15): every operation
@@ -5049,7 +5058,9 @@ impl App {
         // size it is seen at, for operations that look the same at any
         // size (UX-56, UX-428); the full-size preview follows.
         let seen = d.img.w.max(d.img.h) as f32 * d.zoom * ctx.pixels_per_point();
-        let quick_to = quick_side(d.img.w, d.img.h, seen).filter(|_| {
+        let slow =
+            matches!(&self.dialog, Some(Dialog::Catalog(op, _)) if catalog::slow_to_preview(op));
+        let quick_to = quick_side(d.img.w, d.img.h, seen, slow).filter(|_| {
             matches!(&self.dialog, Some(Dialog::Catalog(op, _)) if catalog::scale_free(op) || catalog::pixel_sized(op))
                 && d.stack.layers.len() == 1
                 && !selected
@@ -10714,16 +10725,25 @@ mod interface_tests {
     #[test]
     fn a_quick_preview_is_the_size_the_picture_is_seen_at() {
         // A 1.5-megapixel photo seen 700 pixels across.
-        assert_eq!(quick_side(1500, 1000, 700.0), Some(768));
+        assert_eq!(quick_side(1500, 1000, 700.0, false), Some(768));
         // Seen tiny: not below the smallest copy.
-        assert_eq!(quick_side(3000, 2000, 100.0), Some(512));
+        assert_eq!(quick_side(3000, 2000, 100.0, false), Some(512));
         // A large picture: never above the largest.
-        assert_eq!(quick_side(8000, 6000, 3000.0), Some(PROXY_SIDE));
+        assert_eq!(quick_side(8000, 6000, 3000.0, false), Some(PROXY_SIDE));
         // Seen nearly at full size, or a small picture: full size at once.
-        assert_eq!(quick_side(1500, 1000, 1400.0), None);
-        assert_eq!(quick_side(1000, 1000, 300.0), None);
-        assert_eq!(quick_side(120, 80, 40.0), None);
-        assert_eq!(quick_side(3000, 2000, f32::NAN), None);
+        assert_eq!(quick_side(1500, 1000, 1400.0, false), None);
+        assert_eq!(quick_side(1000, 1000, 300.0, false), None);
+        assert_eq!(quick_side(120, 80, 40.0, false), None);
+        assert_eq!(quick_side(3000, 2000, f32::NAN, false), None);
+        // UX-430: a slow effect seen at full size: a copy half the size first.
+        assert_eq!(quick_side(1500, 1000, 1500.0, true), Some(768));
+        assert_eq!(quick_side(2000, 1500, 2000.0, true), Some(1024));
+        // Zoomed in on a large one: never above the largest copy.
+        assert_eq!(quick_side(3000, 2000, 6000.0, true), Some(PROXY_SIDE));
+        // Seen small, slow or not: the size it is seen at.
+        assert_eq!(quick_side(1500, 1000, 700.0, true), Some(768));
+        // Too small a picture for it to be worth it.
+        assert_eq!(quick_side(1000, 1000, 1000.0, true), None);
     }
 }
 

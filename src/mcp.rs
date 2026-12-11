@@ -2114,9 +2114,13 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
                             .cloned()
                             .unwrap_or_default(),
                     )?;
-                    // Checked now, so the user does not get a broken dialog.
-                    catalog::check(op, &params)?;
-                    Some((op, params))
+                    // Checked now, so the user does not get a broken dialog;
+                    // marks on the picture the user places in it (UX-429).
+                    let marks = catalog::marks_missing(op.name, &params);
+                    if !marks {
+                        catalog::check(op, &params)?;
+                    }
+                    Some((op, params, marks))
                 }
                 None => None,
             };
@@ -2129,13 +2133,19 @@ Do not apply edits yourself unless the person asks you to. When they say they ar
             if panel.is_none() && tool.is_none() {
                 return Err("give a panel, an operation or a tool".into());
             }
-            let opened = open.as_ref().map(|(op, _)| op.title);
-            ws.show_panel(panel, open, tool)?;
+            let opened = open.as_ref().map(|(op, _, marks)| (op.title, *marks));
+            ws.show_panel(panel, open.map(|(op, p, _)| (op, p)), tool)?;
             let mut said = Vec::new();
-            if let Some(t) = opened {
-                said.push(format!(
-                    "{t} is open in the Operation panel with a live preview; the user can adjust and apply it."
-                ));
+            if let Some((t, marks)) = opened {
+                said.push(if marks {
+                    format!(
+                        "{t} is open in the Operation panel; the user places its marks on the picture there, then applies it."
+                    )
+                } else {
+                    format!(
+                        "{t} is open in the Operation panel with a live preview; the user can adjust and apply it."
+                    )
+                });
             } else if let Some(p) = panel {
                 said.push(format!("The {p} panel is in front."));
             }
