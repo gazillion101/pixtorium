@@ -9652,7 +9652,11 @@ fn large_pictures_preview_quickly_then_in_full() {
         }
         assert!(t.elapsed() < Duration::from_secs(60), "no full preview");
     }
-    assert!(seen_quick, "a quick preview came first");
+    // It may have come and gone while the panel opened.
+    assert!(
+        seen_quick || r.h.state().quick_previews_for_test() > 0,
+        "a quick preview came first"
+    );
     // A small picture goes straight to full size.
     let mut r = start(&[("a.png", 120, 80)], "");
     r.palette("Light");
@@ -9661,6 +9665,44 @@ fn large_pictures_preview_quickly_then_in_full() {
         r.h.step();
     }
     assert!(!r.h.state().preview_is_quick_for_test());
+    assert_eq!(r.h.state().quick_previews_for_test(), 0);
+}
+
+#[test]
+fn a_photo_seen_small_previews_quickly_then_in_full() {
+    // docs/requirements/usability.md UX-428: under 4 megapixels too.
+    let mut r = start(&[("photo.png", 2400, 1600)], "");
+    r.palette("Light");
+    let mut quick = None;
+    let t = Instant::now();
+    loop {
+        r.h.step();
+        std::thread::sleep(Duration::from_millis(5));
+        let s = r.h.state();
+        match s.preview_size_for_test() {
+            Some(size) if s.preview_is_quick_for_test() => quick = Some(size),
+            Some(size) => {
+                assert_eq!(size, (2400, 1600), "refined to full size");
+                break;
+            }
+            None => {}
+        }
+        assert!(t.elapsed() < Duration::from_secs(60), "no full preview");
+    }
+    // It may have come and gone while the panel opened.
+    assert!(
+        r.h.state().quick_previews_for_test() > 0,
+        "a quick preview came first"
+    );
+    if let Some((w, h)) = quick {
+        assert!((512..2400).contains(&w) && h < 1600, "{w} x {h}");
+    }
+    // Apply runs on the whole picture.
+    r.h.get_by_label("Apply").click();
+    r.settle();
+    let o = r.h.state().observe();
+    assert_eq!(o.history, ["Light"], "{o:?}");
+    assert_eq!((o.tabs[0].1, o.tabs[0].2), (2400, 1600), "{o:?}");
 }
 
 #[test]

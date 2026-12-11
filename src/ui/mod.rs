@@ -919,6 +919,8 @@ struct Preview {
     took: [f64; 2],
     /// New settings are waiting for the pointer to be let go (UX-56).
     held: bool,
+    /// How many quick previews have been shown (UX-56, UX-428).
+    quick_shown: usize,
 }
 
 /// UX-56: a preview that took longer than this (seconds) is not made again
@@ -1211,11 +1213,30 @@ pub struct App {
     red_eye_size: u32,
 }
 
-/// Identifies a catalog operation with its parameters (for the preview).
-/// Pictures larger than this preview first on a copy whose longer side
-/// is `PROXY_SIDE` (UX-56).
-const PROXY_PIXELS: usize = 4_000_000;
+/// The largest side of the copy a quick preview is made on (UX-56).
 const PROXY_SIDE: usize = 2048;
+/// UX-428: a picture of more pixels than this that is seen smaller than
+/// it is previews first on a copy the size it is seen at.
+const QUICK_PIXELS: usize = 1_000_000;
+/// UX-428: the smallest side of that copy.
+const QUICK_MIN_SIDE: usize = 512;
+
+/// UX-56, UX-428: the longer side of the copy a quick preview is made on,
+/// for a picture `w` × `h` whose longer side is seen `seen` screen pixels
+/// long; None: it previews at full size at once. The side is rounded up
+/// so that a small zoom keeps it.
+fn quick_side(w: usize, h: usize, seen: f32) -> Option<usize> {
+    let longer = w.max(h);
+    if w * h <= QUICK_PIXELS || !seen.is_finite() {
+        return None;
+    }
+    let side = (seen.max(0.0).ceil() as usize)
+        .max(QUICK_MIN_SIDE)
+        .next_multiple_of(256)
+        .min(PROXY_SIDE);
+    // Not for a copy nearly as large as the picture: that saves little.
+    (side * 4 <= longer * 3).then_some(side)
+}
 
 /// Does `op`'s panel show a live preview (UX-54, OM-15): every operation
 /// except the two that change the picture's size or shape with a model,
@@ -5024,13 +5045,16 @@ impl App {
         let Some(d) = self.docs.get(self.active) else {
             return;
         };
-        // A large picture seen small previews first on a smaller copy,
-        // for operations that look the same at any size (UX-56).
-        let quick = matches!(&self.dialog, Some(Dialog::Catalog(op, _)) if catalog::scale_free(op) || catalog::pixel_sized(op))
-            && d.img.w * d.img.h > PROXY_PIXELS
-            && (d.img.w.max(d.img.h) as f32 * d.zoom) < PROXY_SIDE as f32
-            && d.stack.layers.len() == 1
-            && !selected;
+        // A picture seen smaller than it is previews first on a copy the
+        // size it is seen at, for operations that look the same at any
+        // size (UX-56, UX-428); the full-size preview follows.
+        let seen = d.img.w.max(d.img.h) as f32 * d.zoom * ctx.pixels_per_point();
+        let quick_to = quick_side(d.img.w, d.img.h, seen).filter(|_| {
+            matches!(&self.dialog, Some(Dialog::Catalog(op, _)) if catalog::scale_free(op) || catalog::pixel_sized(op))
+                && d.stack.layers.len() == 1
+                && !selected
+        });
+        let quick = quick_to.is_some();
         // Zoomed out the document is smoothed; the preview is too.
         let linear = d.zoom < 1.0;
         let opts = if linear {
@@ -5101,6 +5125,7 @@ impl App {
                     }
                     self.preview.proxy_of =
                         self.preview.computing_proxy.then_some((d.img.w, d.img.h));
+                    self.preview.quick_shown += self.preview.computing_proxy as usize;
                     self.preview.took[!self.preview.computing_proxy as usize] =
                         ctx.input(|i| i.time) - self.preview.started;
                     self.preview.img = Some(img);
@@ -5275,7 +5300,7 @@ impl App {
                             op: op.name.to_string(),
                             params: params.clone(),
                             mix,
-                            proxy: proxy.then_some(PROXY_SIDE),
+                            proxy: quick_to.filter(|_| proxy),
                         },
                         sel: {
                             let chosen =
@@ -9970,6 +9995,13 @@ impl App {
         self.preview.proxy_of.is_some()
     }
 
+    /// How many quick previews of a smaller copy have been shown, for
+    /// tests.
+    #[doc(hidden)]
+    pub fn quick_previews_for_test(&self) -> usize {
+        self.preview.quick_shown
+    }
+
     /// New settings are waiting for the pointer to be let go before their
     /// preview is made, for tests.
     #[doc(hidden)]
@@ -10675,6 +10707,23 @@ mod interface_tests {
         assert_eq!(interface_zoom_max(egui::vec2(1920.0, 1080.0)), 2.25);
         assert_eq!(interface_zoom_max(egui::vec2(390.0, 844.0)), 1.0, "a phone");
         assert_eq!(interface_zoom_max(egui::vec2(5000.0, 4000.0)), 3.0);
+    }
+
+    /// UX-428: a picture seen smaller than it is previews first on a copy
+    /// about the size it is seen at.
+    #[test]
+    fn a_quick_preview_is_the_size_the_picture_is_seen_at() {
+        // A 1.5-megapixel photo seen 700 pixels across.
+        assert_eq!(quick_side(1500, 1000, 700.0), Some(768));
+        // Seen tiny: not below the smallest copy.
+        assert_eq!(quick_side(3000, 2000, 100.0), Some(512));
+        // A large picture: never above the largest.
+        assert_eq!(quick_side(8000, 6000, 3000.0), Some(PROXY_SIDE));
+        // Seen nearly at full size, or a small picture: full size at once.
+        assert_eq!(quick_side(1500, 1000, 1400.0), None);
+        assert_eq!(quick_side(1000, 1000, 300.0), None);
+        assert_eq!(quick_side(120, 80, 40.0), None);
+        assert_eq!(quick_side(3000, 2000, f32::NAN), None);
     }
 }
 

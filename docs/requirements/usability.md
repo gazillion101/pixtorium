@@ -4563,3 +4563,14 @@ issues closed).
   large window. It now keeps a running count of the window's values row by
   row, on every processor core, with the same result to the pixel. Tested
   in `specks_match_the_window_scan`.
+
+- **UX-428 The first preview comes at the size the picture is seen at
+  (2026-12-10).** A panel's first preview of a picture under 4 megapixels
+  was made at full size, so an effect like Stroke paint or Line drawing
+  showed nothing for many seconds after the panel opened. A picture over
+  1 megapixel that is seen at three quarters of its size or less now
+  previews first on a copy the size it is seen at (512 to 2048 pixels
+  across), then at full size once the settings rest, as larger pictures
+  did (UX-56). Apply always uses the full-size result. Tested in
+  `a_quick_preview_is_the_size_the_picture_is_seen_at` and
+  `a_photo_seen_small_previews_quickly_then_in_full`.
