@@ -28,7 +28,7 @@
 # break (see `plan_tests` below), the chosen binaries run side by side, and
 # anything the map does not know runs them all. `GATE_PLAN=1` prints the
 # plan and stops (`GATE_CHANGED="path path"` pretends those files changed).
-#   scripts/gate.sh --spec   also the Agda spec check (needs nix); it runs by
+#   scripts/gate.sh --spec   also the Agda spec check (nix, or Agda installed); it runs by
 #                            itself with --all and when the spec or code it
 #                            checks changed (scripts/gate_spec.py)
 #   scripts/gate.sh --web    also build the web app and smoke-test it in headless
@@ -171,7 +171,11 @@ fi
 if [ $flag_spec = 1 ] && [ -z "$GATE_PLAN" ]; then
   cap=()
   systemd-run --user --scope -q true 2>/dev/null && cap=(systemd-run --user --scope -q -p MemoryMax=10G)
-  step spec "${cap[@]}" env -u LD_LIBRARY_PATH nix develop --command make spec-check >"$log/spec" 2>&1 \
+  # Without nix (a Mac), the Agda installed on the computer, with its
+  # standard library registered in ~/.config/agda/libraries.
+  run=(env -u LD_LIBRARY_PATH nix develop --command make spec-check)
+  command -v nix >/dev/null || ! command -v agda >/dev/null || run=(make spec-check)
+  step spec "${cap[@]}" "${run[@]}" >"$log/spec" 2>&1 \
     || { echo "SPEC CHECK FAILED"; tail -15 "$log/spec"; fail=1; }
 fi
 # The test binaries a change can break, by area ("full" when unsure). The

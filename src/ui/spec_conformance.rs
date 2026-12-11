@@ -59,6 +59,21 @@ impl Oracle {
             );
             return None;
         }
+        // An oracle built on another system (a Linux build copied to a
+        // Mac) cannot run here: skip, or fail where it is required, with
+        // what to do, rather than fail every property on its silence.
+        if given.is_none() && !runs_here(&path) {
+            assert!(
+                !required,
+                "the spec oracle {} was built for another system: run `make oracle`",
+                path.display()
+            );
+            eprintln!(
+                "the spec oracle {} was built for another system (make oracle): skipped",
+                path.display()
+            );
+            return None;
+        }
         // A nix-built binary links nix's glibc; a host LD_LIBRARY_PATH
         // (CUDA, venvs) shadows it and the child dies with "undefined symbol".
         let mut child = Command::new(&path)
@@ -115,6 +130,48 @@ fn cases(n: u32) -> u32 {
 
 fn len(n: usize) -> usize {
     if scale() > 1 { n * 3 } else { n }
+}
+
+/// Whether the program at `path` is built for this system: its first bytes
+/// are this system's kind of program (ELF on Linux, Mach-O on macOS);
+/// elsewhere it is taken to be.
+fn runs_here(path: &std::path::Path) -> bool {
+    let mut head = [0u8; 4];
+    let read = std::fs::File::open(path)
+        .and_then(|mut f| std::io::Read::read_exact(&mut f, &mut head))
+        .is_ok();
+    read && is_native(head)
+}
+
+/// Whether a program starting with `head` is this system's kind.
+fn is_native(head: [u8; 4]) -> bool {
+    let elf = head == *b"\x7fELF";
+    // Mach-O, 64-bit, little-endian; or a universal binary.
+    let mach_o = head == [0xcf, 0xfa, 0xed, 0xfe] || head == [0xca, 0xfe, 0xba, 0xbe];
+    if cfg!(target_os = "macos") {
+        mach_o
+    } else if cfg!(target_os = "linux") {
+        elf
+    } else {
+        true
+    }
+}
+
+#[test]
+fn an_oracle_for_another_system_is_not_run() {
+    let elf = *b"\x7fELF";
+    let mach_o = [0xcf, 0xfa, 0xed, 0xfe];
+    if cfg!(target_os = "macos") {
+        assert!(is_native(mach_o) && !is_native(elf));
+    }
+    if cfg!(target_os = "linux") {
+        assert!(is_native(elf) && !is_native(mach_o));
+    }
+    // A shell script, on either system, is not a compiled oracle.
+    if cfg!(any(target_os = "macos", target_os = "linux")) {
+        assert!(!is_native(*b"#!/b"));
+    }
+    assert!(!runs_here(std::path::Path::new("/no/such/oracle")));
 }
 
 /// Whether `oracle` was built before some `*.agda` file in `spec` last
