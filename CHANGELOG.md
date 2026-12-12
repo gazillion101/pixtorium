@@ -3,8 +3,17 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
-## 0.8.1 — 2026-12-07
+## 0.8.1 — 2026-12-12
 
+- Both built-in assistants (4B and 2B) are retrained to add, replace or change a thing in a photo: "add a boat to the lake" selects where and makes it there, a named sky stays a sky replacement, and words become a text layer. On Pixtorium's benchmark the 4B does 560 of 600 requests right (was 544) and the 2B 561 (was 485). If you have the earlier version it keeps working, the Assistant tab offers the new one, and the old file is removed once the new one is downloaded.
+- The built-in assistant is always sent the short instructions it was trained on, on every system, so it answers as well on a Mac as on Linux and Windows.
+- A question asked before the built-in model is downloaded is kept: the download is offered right under it, and the question is answered when the model is here. A copy of Pixtorium missing the part that runs the model, or the picture model, says so in plain words, and the picture model's download is offered in the window that needs it.
+- The welcome says that the assistant works best with a frontier model and your own key, and what the built-in model is: private, free and offline.
+- With an Anthropic key, the instructions are read once and kept, so later requests in a conversation start sooner and cost less.
+- Slow effects preview sooner: a photo of a few megapixels previews first on a smaller copy, then sharp; a slider on a slow effect previews when you let go. Deblur, the painting effects and Rotate image are several times faster with the same pixels, Straighten about a third faster, and Deblur, Radial blur and Tilt-shift preview on the graphics card.
+- On a Mac with Apple silicon, Denoise, JPEG repair and the enlargements run on the graphics card (CoreML).
+- A panel reopens with the values it was last applied with, and Reset returns to the defaults. Heal spots, Local control points, Perspective, Stroke selection and Remove object say what to do first when opened without their marks, and Perspective's corners are dragged on the picture. Mosaic, Faceted glass and Scatter open with a tile size that shows on a photograph.
+- An effect chosen from a menu, the search or the Gallery applies to the picture even with a painting tool active ("Use for brush" sets the brush instead).
 - A second, smaller built-in assistant (desktop): Pixtorium Assistant 2B, used by default on computers with less than 11 GB of memory. Settings has a Built-in model choice (Automatic, 4B, 2B); a model already downloaded keeps working until the chosen one is here.
 - The welcome no longer says "No graphics card was found" when the graphics device simply has not answered yet, as could happen at the first start on a Mac: it says the device could not be read yet, asks again, and decides what to offer once it knows. The window no longer waits while it asks.
 - The assistant copies a person or a thing from another open photo onto a new layer, sized like the people already there, matched to the picture below and given a shadow, and says what it cannot do.
