@@ -31,6 +31,14 @@ pub struct Builtin {
     pub download_gb: f32,
 }
 
+/// The picture part of Pixtorium Assistant 4B, the base model's, the same
+/// file in every version (AS-147).
+const MMPROJ_4B: ModelFile = ModelFile {
+    name: "mmproj-pixtorium-assistant-4b.gguf",
+    url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/b0a18f3e814ba394252fe44776cb31f83c62be59/mmproj-pixtorium-assistant-4b.gguf",
+    sha256: "64adfceb1413a74d56feeb5d984723069ddf7a9353ee1d9889d714023686a57b",
+};
+
 /// AS-135: the built-in model, Pixtorium Assistant 4B: Qwen3.5-4B
 /// (Alibaba, Apache-2.0) tuned for Pixtorium's tools, prompt and editor
 /// findings, published by Pixtorium (Apache-2.0); the picture part is the
@@ -39,17 +47,21 @@ pub static ASSISTANT_4B: Builtin = Builtin {
     name: "Pixtorium Assistant 4B",
     files: [
         ModelFile {
-            name: "pixtorium-assistant-4b-Q4_K_M.gguf",
-            url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/pixtorium-assistant-4b-Q4_K_M.gguf",
-            sha256: "f1d01aee552d6118e8223dbc306f2e065ad9524b2c64291407203e1100952033",
+            name: "pixtorium-assistant-4b-2026-12-11-Q4_K_M.gguf",
+            url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/b0a18f3e814ba394252fe44776cb31f83c62be59/pixtorium-assistant-4b-Q4_K_M.gguf",
+            sha256: "f27c80098c368594b9881787a7699dfd1f444d4db1581040fe70c101cfbb7d46",
         },
-        ModelFile {
-            name: "mmproj-pixtorium-assistant-4b.gguf",
-            url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/mmproj-pixtorium-assistant-4b.gguf",
-            sha256: "64adfceb1413a74d56feeb5d984723069ddf7a9353ee1d9889d714023686a57b",
-        },
+        MMPROJ_4B,
     ],
     download_gb: 3.0,
+};
+
+/// The picture part of Pixtorium Assistant 2B, the base model's, the same
+/// file in every version (AS-147).
+const MMPROJ_2B: ModelFile = ModelFile {
+    name: "mmproj-pixtorium-assistant-2b.gguf",
+    url: "https://huggingface.co/pixtorium/pixtorium-assistant-2b/resolve/deb3a7c33ea75c2dd2564d55cfc9347f1b83d407/mmproj-pixtorium-assistant-2b.gguf",
+    sha256: "20f76264b25dac907da7b2624c5531bd99d357ea5b3becd033b2e2f89abd0fbd",
 };
 
 /// AS-138: the smaller built-in model, Pixtorium Assistant 2B: Qwen3.5-2B
@@ -60,15 +72,11 @@ pub static ASSISTANT_2B: Builtin = Builtin {
     name: "Pixtorium Assistant 2B",
     files: [
         ModelFile {
-            name: "pixtorium-assistant-2b-Q4_K_M.gguf",
-            url: "https://huggingface.co/pixtorium/pixtorium-assistant-2b/resolve/d39d3329a697f81592d7059967c6bf93b4457795/pixtorium-assistant-2b-Q4_K_M.gguf",
-            sha256: "7f307c8eda21fd93cc8e4db10cc5c99db296f51f4e49e3d36a4cc3c94b057e0d",
+            name: "pixtorium-assistant-2b-2026-12-11-Q4_K_M.gguf",
+            url: "https://huggingface.co/pixtorium/pixtorium-assistant-2b/resolve/deb3a7c33ea75c2dd2564d55cfc9347f1b83d407/pixtorium-assistant-2b-Q4_K_M.gguf",
+            sha256: "08986ddf590f7b8a7d2ecc81d94bb98001212ecc4dea1c8a2fdc9926c637941b",
         },
-        ModelFile {
-            name: "mmproj-pixtorium-assistant-2b.gguf",
-            url: "https://huggingface.co/pixtorium/pixtorium-assistant-2b/resolve/d39d3329a697f81592d7059967c6bf93b4457795/mmproj-pixtorium-assistant-2b.gguf",
-            sha256: "20f76264b25dac907da7b2624c5531bd99d357ea5b3becd033b2e2f89abd0fbd",
-        },
+        MMPROJ_2B,
     ],
     // 1,274,396,288 and 364,663,936 bytes.
     download_gb: 1.64,
@@ -86,11 +94,40 @@ fn builtin_files() -> impl Iterator<Item = &'static ModelFile> {
 pub struct Earlier {
     pub name: &'static str,
     pub files: [ModelFile; 2],
+    /// AS-141: tuned on the short prompt, so it is sent it.
+    pub tuned: bool,
 }
 
-/// AS-103, AS-135: the earlier built-in models, newest first, each still
-/// run where it was downloaded and the new one is not.
-pub const EARLIER: [Earlier; 2] = [
+/// AS-103, AS-135, AS-147: the earlier built-in models, newest first, each
+/// still run where it was downloaded and the new one is not. An earlier
+/// version of a built-in model keeps its name; its picture part, unchanged,
+/// is the new version's file.
+pub const EARLIER: [Earlier; 4] = [
+    // Pixtorium Assistant 4B and 2B as first published (2026-11, 2026-12).
+    Earlier {
+        name: "Pixtorium Assistant 4B",
+        files: [
+            ModelFile {
+                name: "pixtorium-assistant-4b-Q4_K_M.gguf",
+                url: "https://huggingface.co/pixtorium/pixtorium-assistant-4b/resolve/3ff83126b625b359303e1de38b4193ccec49471f/pixtorium-assistant-4b-Q4_K_M.gguf",
+                sha256: "f1d01aee552d6118e8223dbc306f2e065ad9524b2c64291407203e1100952033",
+            },
+            MMPROJ_4B,
+        ],
+        tuned: true,
+    },
+    Earlier {
+        name: "Pixtorium Assistant 2B",
+        files: [
+            ModelFile {
+                name: "pixtorium-assistant-2b-Q4_K_M.gguf",
+                url: "https://huggingface.co/pixtorium/pixtorium-assistant-2b/resolve/d39d3329a697f81592d7059967c6bf93b4457795/pixtorium-assistant-2b-Q4_K_M.gguf",
+                sha256: "7f307c8eda21fd93cc8e4db10cc5c99db296f51f4e49e3d36a4cc3c94b057e0d",
+            },
+            MMPROJ_2B,
+        ],
+        tuned: true,
+    },
     // Qwen3-VL 4B Instruct, Qwen's own GGUF conversion.
     Earlier {
         name: "Qwen3-VL 4B",
@@ -106,6 +143,7 @@ pub const EARLIER: [Earlier; 2] = [
                 sha256: "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d",
             },
         ],
+        tuned: false,
     },
     // Gemma 4 E4B, official GGUF conversions by ggml-org.
     Earlier {
@@ -122,6 +160,7 @@ pub const EARLIER: [Earlier; 2] = [
                 sha256: "197f49a93027f9843772bd24a6a9e0be2a32a788de5a3def330e9c585d86edd1",
             },
         ],
+        tuned: false,
     },
 ];
 
@@ -198,12 +237,22 @@ pub fn remove_in<'a>(dir: &Path, files: impl Iterator<Item = &'a ModelFile>) -> 
 
 /// The bytes the built-in models' files (earlier ones included) take.
 pub fn bytes_here() -> u64 {
-    models_dir().map_or(0, |d| {
-        all_files()
-            .filter_map(|f| std::fs::metadata(d.join(f.name)).ok())
-            .map(|m| m.len())
-            .sum()
-    })
+    models_dir().map_or(0, |d| bytes_here_in(&d))
+}
+
+/// The bytes the built-in models' files take in `dir`, a file two versions
+/// share (AS-147) once.
+fn bytes_here_in(dir: &Path) -> u64 {
+    let mut seen = Vec::new();
+    all_files()
+        .filter(|f| {
+            let new = !seen.contains(&f.name);
+            seen.push(f.name);
+            new
+        })
+        .filter_map(|f| std::fs::metadata(dir.join(f.name)).ok())
+        .map(|m| m.len())
+        .sum()
 }
 
 /// AS-138: the built-in model wanted for `choice` on a computer with
@@ -244,7 +293,8 @@ impl Runs {
 
 /// AS-138, AS-103: what runs, from the choice, the memory and which files
 /// are here (`here`): the wanted built-in model; else the other built-in
-/// one; else an earlier model, the newest first; else nothing.
+/// one; else an earlier model, an earlier version of the wanted one first
+/// (AS-147), then the newest; else nothing.
 pub fn runs_with(
     choice: super::BuiltinChoice,
     memory: Option<u64>,
@@ -256,7 +306,11 @@ pub fn runs_with(
         .chain(other)
         .find(|b| here(&b.files))
         .map(Runs::Builtin)
-        .or_else(|| EARLIER.iter().find(|e| here(&e.files)).map(Runs::Earlier))
+        .or_else(|| {
+            let same = EARLIER.iter().filter(|e| e.name == want.name);
+            let rest = EARLIER.iter().filter(|e| e.name != want.name);
+            same.chain(rest).find(|e| here(&e.files)).map(Runs::Earlier)
+        })
 }
 
 /// AS-81, AS-138: the memory advice is about the 4B only, so it is given
@@ -399,7 +453,8 @@ pub fn remove_earlier() {
 
 fn remove_earlier_in(dir: &Path) {
     if BUILTIN.iter().any(|b| files_in(dir, &b.files)) {
-        for f in earlier_files() {
+        // AS-147: a file the built-in models still use stays.
+        for f in earlier_files().filter(|f| builtin_files().all(|b| b.name != f.name)) {
             let _ = std::fs::remove_file(dir.join(f.name));
         }
     }
@@ -1318,9 +1373,13 @@ pub fn prepared_for(dir: &Path, stamp: &str) -> bool {
 }
 
 /// AS-141: whether the built-in model that runs here was tuned on the
-/// short prompt: the built-in models are, an earlier one (AS-103) is not.
+/// short prompt: the built-in models are, and their earlier versions
+/// (AS-147); the earlier models of AS-103 are not.
 pub fn tuned() -> bool {
-    !matches!(runs(), Some(Runs::Earlier(_)))
+    match runs() {
+        Some(Runs::Earlier(e)) => e.tuned,
+        _ => true,
+    }
 }
 
 /// AS-128, AS-141: whether the built-in model is the one that will answer
@@ -1856,7 +1915,10 @@ mod tests {
             assert!(Builtin.short_prompt());
             assert!(sends_short(false, &Builtin));
         }
+        // AS-147: an earlier version of a built-in model was tuned too.
         pretend_earlier_for_test(Some(0));
+        assert!(tuned());
+        pretend_earlier_for_test(Some(2));
         assert!(!tuned());
         assert!(!sends_short(false, &Builtin));
         assert!(sends_short(true, &Builtin));
@@ -1942,13 +2004,13 @@ mod tests {
         };
         let name = |d: &Path| runs_with(C::Automatic, None, |f| files_in(d, f)).map(Runs::name);
         assert_eq!(name(d), None);
-        put(&EARLIER[1].files);
+        put(&EARLIER[3].files);
         assert_eq!(name(d), Some("Gemma 4 E4B"));
-        put(&EARLIER[0].files);
+        put(&EARLIER[2].files);
         assert_eq!(name(d), Some("Qwen3-VL 4B"), "the newer earlier model");
         remove_earlier_in(d);
         assert!(
-            files_in(d, &EARLIER[0].files) && files_in(d, &EARLIER[1].files),
+            files_in(d, &EARLIER[2].files) && files_in(d, &EARLIER[3].files),
             "kept while the new one is missing"
         );
         put(&ASSISTANT_2B.files);
@@ -1958,8 +2020,58 @@ mod tests {
             "either built-in one"
         );
         remove_earlier_in(d);
-        assert!(earlier_files().all(|f| !d.join(f.name).exists()));
+        assert!(
+            EARLIER[2..]
+                .iter()
+                .all(|e| e.files.iter().all(|f| !d.join(f.name).exists()))
+        );
         assert!(files_in(d, &ASSISTANT_2B.files));
+    }
+
+    /// AS-147: an earlier version of a built-in model runs until the new
+    /// version is here, the version of the model wanted first; the new
+    /// version's arrival removes the earlier one's own file and keeps the
+    /// picture part they share.
+    #[test]
+    fn an_earlier_version_runs_until_the_new_one_is_here() {
+        use crate::assistant::BuiltinChoice as C;
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        let put = |files: &[ModelFile]| {
+            for f in files {
+                std::fs::write(d.join(f.name), b"x").unwrap();
+            }
+        };
+        let runs = |c| runs_with(c, Some(32 * GB), |f| files_in(d, f));
+        // The versions differ in the model's own file only.
+        assert_eq!(EARLIER[0].name, ASSISTANT_4B.name);
+        assert_eq!(EARLIER[1].name, ASSISTANT_2B.name);
+        assert_ne!(EARLIER[0].files[0].name, ASSISTANT_4B.files[0].name);
+        assert_eq!(EARLIER[0].files[1], ASSISTANT_4B.files[1]);
+        assert_eq!(EARLIER[1].files[1], ASSISTANT_2B.files[1]);
+        put(&EARLIER[0].files);
+        put(&EARLIER[1].files);
+        put(&EARLIER[2].files);
+        assert_eq!(runs(C::Assistant4B), Some(Runs::Earlier(&EARLIER[0])));
+        assert_eq!(
+            runs(C::Assistant2B),
+            Some(Runs::Earlier(&EARLIER[1])),
+            "the wanted one's"
+        );
+        put(&ASSISTANT_4B.files);
+        assert_eq!(runs(C::Assistant4B), Some(Runs::Builtin(&ASSISTANT_4B)));
+        remove_earlier_in(d);
+        assert!(
+            files_in(d, &ASSISTANT_4B.files),
+            "the shared picture part stays"
+        );
+        assert!(!d.join(EARLIER[0].files[0].name).exists());
+        assert!(!d.join(EARLIER[1].files[0].name).exists());
+        assert!(
+            d.join(EARLIER[1].files[1].name).exists(),
+            "the 2B's picture part too"
+        );
+        assert!(!files_in(d, &EARLIER[2].files));
     }
 
     const GB: u64 = 1024 * 1024 * 1024;
@@ -2058,9 +2170,13 @@ mod tests {
             std::fs::write(d.join(f.name), b"xx").unwrap();
         }
         std::fs::write(d.join("another-model.bin"), b"keep").unwrap();
-        let n = all_files().count() as u64;
-        assert_eq!(n, 8);
-        assert_eq!(remove_in(d, all_files()), 2 * n);
+        // The versions of a built-in model share their picture part.
+        let mut names: Vec<&str> = all_files().map(|f| f.name).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), 10);
+        assert_eq!(bytes_here_in(d), 20);
+        assert_eq!(remove_in(d, all_files()), 20);
         assert!(all_files().all(|f| !d.join(f.name).exists()));
         assert!(d.join("another-model.bin").exists());
         // A built-in model's arrival takes the earlier ones only.
@@ -2069,7 +2185,11 @@ mod tests {
         }
         remove_earlier_in(d);
         assert!(files_in(d, &ASSISTANT_4B.files) && files_in(d, &ASSISTANT_2B.files));
-        assert!(earlier_files().all(|f| !d.join(f.name).exists()));
+        assert!(
+            earlier_files()
+                .filter(|f| !builtin_files().any(|b| b == *f))
+                .all(|f| !d.join(f.name).exists())
+        );
     }
 
     /// AS-138: Automatic is the default, and each choice has its word.

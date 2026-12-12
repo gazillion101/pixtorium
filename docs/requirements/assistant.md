@@ -1630,6 +1630,31 @@ choice of model turns them off, and none needs them.
   - **Tests.** Unit: the short prompt has the recipe line; a refused
     generate is in the transcript and its result is how to set up a
     picture model.
+  - **Measured (2026-12-11).** On the benchmark, 15 runs a case, the 4B
+    went from 544 to 560 of 600 (words as a text layer 4 to 15) and the 2B
+    from 485 to 561 (each adding case 0 to 15, words 0 to 14), with no
+    case worse beyond chance; on the held-out tasks the 4B passed 1,920 of
+    2,097 (1,940 before, not a significant change) and the 2B 1,815
+    (1,811).
+
+- **AS-147 A newer version of a built-in model reaches those who have the
+  earlier one (2026-12-11, owner).** A model was taken as downloaded when
+  a file of its name was there, so a new version under the same name
+  never reached a computer that had the first. Each version's own file has
+  its own name (with its date); the picture part, unchanged between
+  versions, keeps its name and is shared. An earlier version is an earlier
+  model (AS-103) that keeps the model's name and, tuned on the short
+  prompt, is sent it (AS-141). Where it is the one here, it runs (an
+  earlier version of the model wanted before any other earlier model), and
+  the panel says under its state "A newer {name} is ready (about {gb}
+  GB): it answers better. Until it is downloaded, the one you have runs;
+  then the earlier one is removed." with the Download button. When a
+  built-in model's download ends, the earlier files go, but not a file a
+  built-in model uses; the space the models take counts a shared file once
+  (`an_earlier_version_runs_until_the_new_one_is_here`,
+  `a_tuned_model_is_sent_the_short_prompt`,
+  `removing_removes_every_built_in_model`,
+  `an_earlier_built_in_model_is_offered_its_replacement`).
 
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it

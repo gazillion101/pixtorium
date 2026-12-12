@@ -329,6 +329,20 @@ impl Assist {
             // new one is offered in its place. AS-138: so is the chosen
             // built-in model while the other one runs; both are kept.
             match local::runs_instead(choice) {
+                // AS-147: an earlier version of the chosen model.
+                Some(local::Runs::Earlier(earlier)) if earlier.name == wanted.name => {
+                    ui.label(
+                        RichText::new(tr_args(
+                            "A newer {new} is ready (about {gb} GB): it answers better. Until it is downloaded, the one you have runs; then the earlier one is removed.",
+                            &[
+                                ("new", &wanted.name),
+                                ("gb", &format!("{:.0}", wanted.download_gb)),
+                            ],
+                        ))
+                        .weak(),
+                    );
+                    self.download_button(ui, choice);
+                }
                 Some(local::Runs::Earlier(earlier)) => {
                     ui.label(
                         RichText::new(tr_args(

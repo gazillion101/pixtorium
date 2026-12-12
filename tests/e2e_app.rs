@@ -51,6 +51,10 @@ static STARTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// take this, so they do not read each other's.
 static ENV_HARDWARE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Tests that pretend about the built-in model (missing, an earlier one
+/// here: process-wide) take this, so they do not see each other's.
+static BUILTIN_PRETEND: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 const ONBOARDED: &str = "[ONBOARDING]\nDONE=1\n";
 
 fn start(files: &[(&str, usize, usize)], ini: &str) -> Run {
@@ -13501,6 +13505,7 @@ fn everyday_phrasings_find_rotate_and_pixelate() {
 #[test]
 fn asking_without_the_built_in_model_offers_its_download() {
     use pixtorium::assistant::local;
+    let _pretend = BUILTIN_PRETEND.lock().unwrap_or_else(|e| e.into_inner());
     local::pretend_missing_for_test(true);
     let mut r = start(
         &[("a.png", 40, 30)],
@@ -16124,16 +16129,17 @@ fn the_graphics_card_choice_is_offered_and_kept() {
     pixtorium::ai::device::pretend_offered(false);
 }
 
-/// AS-103, AS-135, AS-138: where an earlier built-in model is downloaded
+/// AS-103, AS-135, AS-138, AS-147: where an earlier built-in model is downloaded
 /// and no built-in one is, the panel says which model replaces it (the one
 /// chosen) and offers its download.
 #[test]
 fn an_earlier_built_in_model_is_offered_its_replacement() {
     use pixtorium::assistant::local;
+    let _pretend = BUILTIN_PRETEND.lock().unwrap_or_else(|e| e.into_inner());
     let cases = [
-        (0, "Qwen3-VL 4B", "4b", "Pixtorium Assistant 4B"),
-        (1, "Gemma 4 E4B", "4b", "Pixtorium Assistant 4B"),
-        (0, "Qwen3-VL 4B", "2b", "Pixtorium Assistant 2B"),
+        (2, "Qwen3-VL 4B", "4b", "Pixtorium Assistant 4B"),
+        (3, "Gemma 4 E4B", "4b", "Pixtorium Assistant 4B"),
+        (2, "Qwen3-VL 4B", "2b", "Pixtorium Assistant 2B"),
     ];
     for (i, old, choice, new) in cases {
         local::pretend_earlier_for_test(Some(i));
@@ -16147,6 +16153,29 @@ fn an_earlier_built_in_model_is_offered_its_replacement() {
             "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed."
         ));
         r.h.get_by_label_contains(&format!("Download {new}"));
+    }
+    // AS-147: an earlier version of the chosen model: the newer version is
+    // offered, and the one there runs until then.
+    for (i, choice, name, gb) in [
+        (0, "4b", "Pixtorium Assistant 4B", "3"),
+        (1, "2b", "Pixtorium Assistant 2B", "2"),
+    ] {
+        local::pretend_earlier_for_test(Some(i));
+        let mut r = start(
+            &[("a.png", 24, 16)],
+            &format!("[ASSISTANT]\nPROVIDER=local\nBUILTIN={choice}\n[ONBOARDING]\nDONE=1\n"),
+        );
+        r.h.get_by_label_contains("Assistant").click();
+        r.h.run_steps(3);
+        r.h.get_by_label_contains(&format!(
+            "A newer {name} is ready (about {gb} GB): it answers better. Until it is downloaded, the one you have runs; then the earlier one is removed."
+        ));
+        r.h.get_by_label_contains(&format!("Download {name}"));
+        assert!(
+            r.h.query_by_label_contains("is the built-in model now")
+                .is_none(),
+            "not offered as another model"
+        );
     }
     local::pretend_earlier_for_test(None);
 }
