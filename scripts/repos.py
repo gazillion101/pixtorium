@@ -232,7 +232,7 @@ pkgrel=1
 pkgdesc="An approachable, AI-native image editor (open beta)"
 arch=('x86_64')
 url="{SITE}"
-license=('LicenseRef-Pixtorium')
+license=('Apache-2.0')
 depends=('glibc' 'gcc-libs' 'vulkan-icd-loader' 'openmp')
 optdepends=('openssl: for the server of the built-in model'
             'xdg-desktop-portal: file dialogs')
@@ -257,7 +257,7 @@ def srcinfo(ver, deb_sha):
 \tpkgrel = 1
 \turl = {SITE}
 \tarch = x86_64
-\tlicense = LicenseRef-Pixtorium
+\tlicense = Apache-2.0
 \tdepends = glibc
 \tdepends = gcc-libs
 \tdepends = vulkan-icd-loader

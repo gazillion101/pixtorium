@@ -113,7 +113,7 @@ site's bucket).
   site's routing function (`deploy/router.js`) serves everything under
   `/downloads/` as it is: apt asks for `InRelease` and `Packages`, which
   have no extension and would be taken for pages.
-- **D-17** Arch Linux: the AUR package `pixtorium-bin` unpacks the `.deb`
+- **D-17** Arch Linux: the AUR package `pixtorium-bin` (license Apache-2.0 from 0.8.2) unpacks the `.deb`
   (same files, same checks as D-2) after checking its SHA-256 from the
   download list; `scripts/repos.py aur` writes `PKGBUILD` and `.SRCINFO`.
 - **D-21** Arch Linux, our own repository (owner, 2026-10-26, when the AUR
