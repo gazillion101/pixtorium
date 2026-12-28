@@ -33,7 +33,9 @@ formal spec.
   under Apache-2.0 and names no company), in the footer;
   the same line in the About box and the installers. Otherwise the page does
   not name or link a company: no "by …" tag next to the logo, no company link. One contact, the issues page of the public repository
-  (github.com/gazillion101/pixtorium/issues), stays (owner, 2026-12-28; no mail address).
+  (github.com/gazillion101/pixtorium/issues), stays (owner, 2026-12-28; no mail address); it takes bug
+  reports and ideas, and the page says individual help is a paid service
+  (owner, 2026-12-28: support has to cost money).
 - **W-6** Fast and plain: one HTML page, its own CSS, no scripts beyond a
   few lines of our own, no third-party requests (fonts, analytics,
   trackers). Works on phones (no horizontal scroll at 360 px, on every
@@ -545,12 +547,14 @@ Japanese.
   bullet of "What you can paint". All nine languages have every message.
 
 - **W-46 The pledge (#630).** The pricing section of the landing page lists, in
-  every language, what the product promises: pay once and never a
-  subscription; nothing metered (on-device AI has no credits or daily limits;
+  every language, what the product promises: pay once for the signed
+  installers and never a subscription (owner, 2026-12-28: the code is open
+  source and free to build; signing costs money, so signed builds are not
+  free); nothing metered (on-device AI has no credits or daily limits;
   only a cloud picture model costs, paid to its provider); no watermark of
   ours and full resolution out; no ads, no upsells, no account in the browser;
   the desktop app works offline once a model is downloaded; open formats, no
-  lock-in. The speed claim (heavy effects 5 to 25 times faster on the desktop)
+  lock-in; open source, with a link to the repository. The speed claim (heavy effects 5 to 25 times faster on the desktop)
   stays in the lead above it. Each line is true of the product today; a line
   that stops being true is removed before the release.
 

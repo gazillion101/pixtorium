@@ -6944,10 +6944,7 @@ fn the_about_box_names_the_author() {
     let mut r = start(&[], "");
     menu(&mut r, "Help", &["About Pixtorium…"]);
     r.h.run_steps(3);
-    assert!(
-        r.h.query_by_label("© 2026 Igor Plotnikov")
-            .is_some()
-    );
+    assert!(r.h.query_by_label("© 2026 Igor Plotnikov").is_some());
     // D-6.
     assert!(r.h.query_by_label_contains("Open beta").is_some());
     // UX-245.

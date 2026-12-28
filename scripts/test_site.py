@@ -548,7 +548,7 @@ class PledgeTests(unittest.TestCase):
         html = open(os.path.join(ROOT, 'site', '_src', 'index.html'), encoding='utf8').read()
         langs = [f[:-5] for f in os.listdir(os.path.join(ROOT, 'site', 'i18n')) if f.endswith('.json')]
         self.assertGreaterEqual(len(langs), 8)
-        for n in range(1, 7):
+        for n in range(1, 8):
             self.assertIn('{{pledge.%d}}' % n, html)
             for lang in langs:
                 msgs = json.load(open(os.path.join(ROOT, 'site', 'i18n', lang + '.json'), encoding='utf8'))

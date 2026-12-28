@@ -22,10 +22,7 @@ fn main() {
         res.set_icon("assets/appicon/pixtorium.ico");
         res.set("ProductName", "Pixtorium");
         res.set("FileDescription", "Pixtorium image editor");
-        res.set(
-            "LegalCopyright",
-            "© 2026 Igor Plotnikov",
-        );
+        res.set("LegalCopyright", "© 2026 Igor Plotnikov");
         if let Err(e) = res.compile() {
             println!("cargo:warning=icon not embedded: {e}");
         }
