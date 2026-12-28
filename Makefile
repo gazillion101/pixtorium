@@ -16,6 +16,9 @@ typecheck:
 
 oracle: typecheck
 	cd spec && $(AGDA) --compile --compile-dir=build Main.agda
+	@# A change that compiles to the same program (a comment) leaves the old
+	@# file in place; stamp it, so the tests see an oracle as new as the spec.
+	touch spec/build/Main
 
 # The conformance tests refuse to skip here: the oracle must exist.
 spec-check: oracle
