@@ -3,6 +3,14 @@
 Pixtorium is in open beta: expect rough edges, and keep copies of pictures
 that matter. Each release's installers are at https://pixtorium.com/download/.
 
+## 0.8.2 — 2026-12-28
+
+- Pixtorium is open source, under the Apache-2.0 license: the code is at https://github.com/gazillion101/pixtorium, free to read, build and change. The name Pixtorium and its logo are not part of that license. The signed installers here stay what they were: free during the open beta.
+- Help › Send feedback… opens a new issue on GitHub, with the version and system filled in, instead of a mail.
+- Image › Frames has new textures under the same names: the 23 frames are new photographs (bark, moss, grass, snow, ice, marble, granite, banded stone, paper) and the 21 mats are redrawn. A frame added again to an older picture looks different from the one it had.
+- Texture's canvas, cracks, mosaic and padding are redrawn at the same sizes, so the same settings give a similar strength with a different pattern.
+- The About box and the installers name the author only, and the list of third-party components credits Whisper (speaking to the assistant) and DCT-Net (Cartoon portrait).
+
 ## 0.8.1 — 2026-12-12
 
 - Both built-in assistants (4B and 2B) are retrained to add, replace or change a thing in a photo: "add a boat to the lake" selects where and makes it there, a named sky stays a sky replacement, and words become a text layer. On Pixtorium's benchmark the 4B does 560 of 600 requests right (was 544) and the 2B 561 (was 485). If you have the earlier version it keeps working, the Assistant tab offers the new one, and the old file is removed once the new one is downloaded.
