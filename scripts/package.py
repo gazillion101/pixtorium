@@ -218,7 +218,7 @@ def deb(args):
     os.makedirs(meta)
     with open(os.path.join(meta, 'control'), 'w') as f:
         f.write(f'Package: pixtorium\nVersion: {version()}\nArchitecture: amd64\n'
-                'Maintainer: Pixtorium <support@example.com>\n'
+                'Maintainer: Igor Plotnikov <gazillion101@users.noreply.github.com>\n'
                 f'Installed-Size: {installed_kb(root)}\n'
                 'Depends: libc6 (>= 2.28), libgcc-s1 | libgcc1, libstdc++6, libvulkan1, libgomp1,\n'
                 # AS-112: the microphone; 24.04 renamed it.
@@ -242,7 +242,7 @@ def rpm(args):
 Version: {version()}
 Release: 1
 Summary: {SUMMARY}
-License: Proprietary
+License: Apache-2.0
 URL: https://pixtorium.com
 BuildArch: x86_64
 AutoReqProv: yes

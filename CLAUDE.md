@@ -1,7 +1,7 @@
 # Pixtorium: notes for Claude
 
 Pixtorium is an approachable, AI-native image editor in Rust (egui/eframe,
-desktop and WebAssembly), proprietary, © Igor Plotnikov. Private repo
+desktop and WebAssembly), Apache-2.0, © Igor Plotnikov. Public repo
 gazillion101/pixtorium.
 
 ## Rules

@@ -396,9 +396,10 @@ Open findings now live in GitHub issues (gazillion101/pixtorium); each is
 closed by the commit that fixes it. UX-30..UX-40 are done (all eleven
 issues closed).
 
-- **UX-30 Feedback.** Help › Send feedback… opens the mail program to
-  support@example.com with the version and system in the body; the site's
-  About says the same address.
+- **UX-30 Feedback.** Help › Send feedback… opens a new issue on the
+  public repository (github.com/gazillion101/pixtorium/issues) with the
+  version and system in the body; the site links the same page (owner,
+  2026-12-28; before that a mail address).
 - **UX-31 Menus.** Sharpening is in one place: Enhance › Smartsharp
   is gone from the menus (the Unsharp mask panel has presets; Smartsharp
   stays in the palette and for agents); Demoire, Custom filter and Heal

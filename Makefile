@@ -1,5 +1,5 @@
 # Pixtorium. The Agda spec (spec/) compiles to the oracle that the
-# conformance tests ask (agda-guardrails, spec-oracle skill).
+# conformance tests ask (the agda-guardrails spec-oracle skill).
 # Run inside `nix develop` (Agda 2.8 + stdlib, GHC), or prefix with it:
 #   nix develop --command make spec-check
 

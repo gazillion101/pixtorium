@@ -29,11 +29,11 @@ formal spec.
   his career, linked to that
   editor's GitHub repository; the predecessor's company and other authors
   are not named. Copyright:
-  "© 2026 Igor Plotnikov" (owner, 2026-10-21: Igor
-  Plotnikov is the copyright holder, Igor Plotnikov the sponsor), in the footer;
+  "© 2026 Igor Plotnikov" (owner, 2026-12-28: the program is open source
+  under Apache-2.0 and names no company), in the footer;
   the same line in the About box and the installers. Otherwise the page does
-  not name or link a company: no "by …" tag next to the logo, no company link. One contact address, support@example.com, stays (owner,
-  2026-10-14: the privacy and security addresses went).
+  not name or link a company: no "by …" tag next to the logo, no company link. One contact, the issues page of the public repository
+  (github.com/gazillion101/pixtorium/issues), stays (owner, 2026-12-28; no mail address).
 - **W-6** Fast and plain: one HTML page, its own CSS, no scripts beyond a
   few lines of our own, no third-party requests (fonts, analytics,
   trackers). Works on phones (no horizontal scroll at 360 px, on every

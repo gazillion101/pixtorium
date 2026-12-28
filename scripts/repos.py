@@ -224,7 +224,7 @@ def pkgbuild(ver, deb_sha, name='pixtorium-bin'):
     .rpm, in /opt/pixtorium, with the two commands on the PATH. (D-21: our
     own repository's package is plain `pixtorium`, which stands for itself.)"""
     alias = "provides=('pixtorium')\nconflicts=('pixtorium')\n" if name.endswith('-bin') else ''
-    return f'''# Maintainer: Pixtorium <support@example.com>
+    return f'''# Maintainer: Igor Plotnikov <gazillion101@users.noreply.github.com>
 pkgname={name}
 _name=pixtorium
 pkgver={ver}

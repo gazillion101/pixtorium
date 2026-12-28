@@ -3,7 +3,7 @@
 Time-bounded, **tight** QA + bug-fix loop for Pixtorium. Runs continuous
 rounds until an absolute deadline, then stops itself cleanly. An explicit
 deadline is the only timer, and rounds run back-to-back: the cron is a
-durability watchdog, not a pacer. (Adapted from Pixtorium's `/qa-loop`.)
+durability watchdog, not a pacer.
 
 Usage:
 - `/qa-loop <duration>`: FRESH start. Duration is `Nh` or `Nm` (e.g. `10h`, `6h`, `90m`).

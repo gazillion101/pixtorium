@@ -10184,7 +10184,7 @@ impl App {
     }
 }
 
-/// The feedback mail: to support@example.com, with the version and system
+/// The feedback page: a new issue on GitHub, with the version and system
 /// filled in (UX-30).
 pub fn feedback_url() -> String {
     let body = format!(
@@ -10208,8 +10208,7 @@ pub fn feedback_url() -> String {
             .collect::<String>()
     };
     format!(
-        "mailto:support@example.com?subject={}&body={}",
-        enc("Pixtorium feedback"),
+        "https://github.com/gazillion101/pixtorium/issues/new?body={}",
         enc(&body)
     )
 }
@@ -11099,10 +11098,10 @@ pub fn status_is_wide(width: f32) -> bool {
 #[cfg(test)]
 mod feedback_tests {
     #[test]
-    fn feedback_goes_to_support_with_the_version() {
+    fn feedback_opens_a_new_issue_with_the_version() {
         let u = super::feedback_url();
         assert!(
-            u.starts_with("mailto:support@example.com?subject=Pixtorium%20feedback&body="),
+            u.starts_with("https://github.com/gazillion101/pixtorium/issues/new?body="),
             "{u}"
         );
         assert!(u.contains(env!("CARGO_PKG_VERSION")));

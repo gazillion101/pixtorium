@@ -230,8 +230,8 @@ language, checked by `python3 scripts/site_i18n.py check`).
 
 ## License
 
-Proprietary: © 2026 Igor Plotnikov, all rights reserved; development
-sponsored by Igor Plotnikov (see [LICENSE](LICENSE)).
+Apache-2.0: © 2026 Igor Plotnikov (see [LICENSE](LICENSE)). The name
+"Pixtorium" and its logo are not licensed with the code.
 Third-party notices are in [NOTICE](NOTICE).
 Models are downloaded from their publishers and keep their own licenses:
 BiRefNet (MIT), SAM 2.1 tiny (Apache-2.0), Florence-2 (MIT), MediaPipe Selfie Multiclass (Apache-2.0), DDColor (Apache-2.0), PP-OCRv4 (Apache-2.0), UVDoc (MIT), LaMa

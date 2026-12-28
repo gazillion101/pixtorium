@@ -76,7 +76,7 @@ class Channels(unittest.TestCase):
         os.makedirs(top)
         spec = os.path.join(top, 'p.spec')
         with open(spec, 'w') as f:
-            f.write(f'Name: pixtorium\nVersion: {VER}\nRelease: 1\nSummary: test\nLicense: Proprietary\n'
+            f.write(f'Name: pixtorium\nVersion: {VER}\nRelease: 1\nSummary: test\nLicense: Apache-2.0\n'
                     'URL: https://example.com\nBuildArch: x86_64\n%description\ntest\n'
                     '%install\nmkdir -p %{buildroot}/usr/bin\necho x > %{buildroot}/usr/bin/pixtorium\n'
                     '%files\n/usr/bin/pixtorium\n')
