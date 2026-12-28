@@ -228,31 +228,31 @@ pub fn bitmap_texture(src: &Image, roi: Rect, tex: &Image, p: &BitmapTexturePara
     out
 }
 
-/// Texture ▸ Canvas (built-in CANVAS = `CANVAS.TXR`, 20×20, mean 140).
+/// Texture ▸ Canvas (built-in `canvas.bmp`, 20×20, mean 140).
 pub fn canvas(src: &Image, roi: Rect, p: &BitmapTextureParams) -> Image {
     bitmap_texture(src, roi, &builtin(BuiltinTexture::Canvas), p)
 }
 
-/// Texture ▸ Cracks (built-in CRACKS = `CRACKS.TXR`, 27×33, mean 135).
+/// Texture ▸ Cracks (built-in `cracks.bmp`, 27×33, mean 135).
 /// Use [`BitmapTextureParams::cracks_default`].
 pub fn cracks(src: &Image, roi: Rect, p: &BitmapTextureParams) -> Image {
     bitmap_texture(src, roi, &builtin(BuiltinTexture::Cracks), p)
 }
 
-/// Texture ▸ Mosaic (built-in MOSAIC = `MOSAIC.TXR`, 8×8, mean 105).
+/// Texture ▸ Mosaic (built-in `mosaic.bmp`, 8×8, mean 105).
 /// Use [`BitmapTextureParams::mosaic_default`].
 pub fn mosaic(src: &Image, roi: Rect, p: &BitmapTextureParams) -> Image {
     bitmap_texture(src, roi, &builtin(BuiltinTexture::Mosaic), p)
 }
 
-/// Texture ▸ Padding (built-in PADDING = `PADDING.TXR`, 50×37, mean 104).
+/// Texture ▸ Padding (built-in `padding.bmp`, 50×37, mean 104).
 /// Use [`BitmapTextureParams::padding_default`].
 pub fn padding(src: &Image, roi: Rect, p: &BitmapTextureParams) -> Image {
     bitmap_texture(src, roi, &builtin(BuiltinTexture::Padding), p)
 }
 
 /// Texture ▸ Custom: any image file as the texture, interpolated in RGB
-/// (for gray-ramp paletted .TXR files this equals interpolating the
+/// (for gray-ramp paletted BMP files this equals interpolating the
 /// palette indices).  Use [`BitmapTextureParams::custom_default`].
 pub fn custom(src: &Image, roi: Rect, texture: &Image, p: &BitmapTextureParams) -> Image {
     bitmap_texture(src, roi, texture, p)

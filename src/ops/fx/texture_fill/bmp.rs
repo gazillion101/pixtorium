@@ -1,11 +1,10 @@
-//! Minimal reader for the `.TXR` texture files (plain Windows BMPs:
-//! uncompressed 1/4/8-bit paletted or 24-bit) and the four built-in
-//! textures.
+//! Minimal reader for texture files (plain Windows BMPs: uncompressed
+//! 1/4/8-bit paletted or 24-bit) and the four built-in textures.
 //!
-//! The built-in textures CANVAS, CRACKS, MOSAIC and PADDING are the files
-//! `CANVAS.TXR`, `CRACKS.TXR`, `MOSAIC.TXR` and `PADDING.TXR` in this
-//! crate's `assets/`, compiled in.  Other .TXR files (BRICK, STONE, WOOD,
-//! ...) can be used with [`crate::ops::fx::texture_fill::texture::Texture::Custom`]
+//! The built-in textures canvas, cracks, mosaic and padding are the files
+//! `canvas.bmp`, `cracks.bmp`, `mosaic.bmp` and `padding.bmp` in this
+//! module's `assets/`, compiled in; `scripts/make_textures.py` draws them.
+//! Any other BMP can be used with [`crate::ops::fx::texture_fill::texture::Texture::Custom`]
 //! after loading them with [`load_bmp`] / [`load_bmp_file`].
 
 use crate::core::{Image, MAX_PIXELS, checked_area};
@@ -79,7 +78,7 @@ pub fn load_bmp(bytes: &[u8]) -> Option<Image> {
     Some(img)
 }
 
-/// Read and decode a .TXR/.BMP file.
+/// Read and decode a BMP file.
 pub fn load_bmp_file(path: &std::path::Path) -> Option<Image> {
     load_bmp(&std::fs::read(path).ok()?)
 }
@@ -87,10 +86,10 @@ pub fn load_bmp_file(path: &std::path::Path) -> Option<Image> {
 /// The four built-in textures ("CANVAS", "CRACKS", "MOSAIC", "PADDING").
 pub fn builtin(name: BuiltinTexture) -> Image {
     let bytes: &[u8] = match name {
-        BuiltinTexture::Canvas => include_bytes!("assets/CANVAS.TXR"),
-        BuiltinTexture::Cracks => include_bytes!("assets/CRACKS.TXR"),
-        BuiltinTexture::Mosaic => include_bytes!("assets/MOSAIC.TXR"),
-        BuiltinTexture::Padding => include_bytes!("assets/PADDING.TXR"),
+        BuiltinTexture::Canvas => include_bytes!("assets/canvas.bmp"),
+        BuiltinTexture::Cracks => include_bytes!("assets/cracks.bmp"),
+        BuiltinTexture::Mosaic => include_bytes!("assets/mosaic.bmp"),
+        BuiltinTexture::Padding => include_bytes!("assets/padding.bmp"),
     };
     load_bmp(bytes).expect("built-in texture decodes")
 }
@@ -111,9 +110,17 @@ mod tests {
     fn builtins_decode() {
         let c = builtin(BuiltinTexture::Canvas);
         assert_eq!((c.w, c.h), (20, 20));
-        // first stored (bottom) row starts with b1 b1 b1 2e 2e 2e
-        assert_eq!(c.get(0, 19), [0xb1, 0xb1, 0xb1]);
-        assert_eq!(c.get(1, 19), [0x2e, 0x2e, 0x2e]);
+        // Gray, and using the whole range.
+        let v: Vec<u8> = (0..20)
+            .flat_map(|y| (0..20).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                let p = c.get(x, y);
+                assert_eq!((p[0], p[1]), (p[1], p[2]));
+                p[0]
+            })
+            .collect();
+        assert_eq!(v.iter().min(), Some(&0));
+        assert_eq!(v.iter().max(), Some(&255));
         assert_eq!(
             (
                 builtin(BuiltinTexture::Cracks).w,
@@ -124,7 +131,6 @@ mod tests {
         assert_eq!(builtin(BuiltinTexture::Mosaic).w, 8);
         let p = builtin(BuiltinTexture::Padding);
         assert_eq!((p.w, p.h), (50, 37));
-        assert_eq!(p.get(1, 36), [174, 174, 174]);
     }
 
     #[test]
