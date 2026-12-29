@@ -113,6 +113,9 @@ pub fn window_header(ui: &mut egui::Ui, title: &str) -> bool {
 /// The size of small text, in points (UX-277).
 pub const SMALL_TEXT: f32 = 11.5;
 
+/// The size of the words typed to the assistant, in points (UX-431).
+pub const PROMPT_TEXT: f32 = 15.0;
+
 pub fn apply_style(ctx: &egui::Context) {
     // The fonts: egui's, the Phosphor icons (`egui_phosphor::regular::*`
     // glyphs render inline with text), and the language's own (LC-12).
@@ -683,6 +686,15 @@ mod small_text_tests {
         let body = ctx.global_style().text_styles[&egui::TextStyle::Body].size;
         assert_eq!(small, SMALL_TEXT);
         assert!(small >= 0.85 * body, "small {small} against body {body}");
+    }
+
+    #[test]
+    fn the_prompt_is_larger_than_the_text_around_it() {
+        // UX-431.
+        let ctx = egui::Context::default();
+        apply_style(&ctx);
+        let body = ctx.global_style().text_styles[&egui::TextStyle::Body].size;
+        assert!(PROMPT_TEXT >= 1.15 * body, "{PROMPT_TEXT} against {body}");
     }
 }
 

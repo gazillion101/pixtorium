@@ -4597,3 +4597,11 @@ issues closed).
   `a_quick_preview_is_the_size_the_picture_is_seen_at`,
   `slow_previews_are_of_operations_that_can_use_a_copy` and
   `a_slow_effect_at_full_size_previews_at_half_size_first`.
+
+- **UX-431 The words typed to the assistant are larger than the text
+  around them (2026-12-29, a first-time user: "the prompt box in small
+  type is very hard to look at").** The prompt under the picture is where
+  a person writes whole sentences, and it was set in the interface's
+  ordinary size. It is set at 15 points, on the desktop and in the
+  browser, its placeholder too
+  (`the_prompt_is_larger_than_the_text_around_it`).

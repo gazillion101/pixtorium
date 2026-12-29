@@ -1248,6 +1248,7 @@ impl App {
                     egui::TextEdit::singleline(input)
                         .hint_text(hint)
                         .desired_width(w)
+                        .font(egui::FontId::proportional(super::widgets::PROMPT_TEXT))
                         .id(egui::Id::new("prompt")),
                 )
             });
