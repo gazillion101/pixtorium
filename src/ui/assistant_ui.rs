@@ -1246,7 +1246,7 @@ impl App {
                 ui.add_enabled(
                     !busy,
                     egui::TextEdit::singleline(input)
-                        .hint_text(hint)
+                        .hint_text(RichText::new(hint).size(super::widgets::PROMPT_TEXT))
                         .desired_width(w)
                         .font(egui::FontId::proportional(super::widgets::PROMPT_TEXT))
                         .id(egui::Id::new("prompt")),
