@@ -399,171 +399,175 @@ msgstr[1] "Con {n} core del processore, le risposte richiederanno minuti."
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "Usa Ollama su un computer più potente, oppure la tua chiave con un modello online, in Impostazioni."
 
-#: src/assistant/mod.rs:218
+#: src/assistant/mod.rs:212
+msgid "No key? The desktop app has a built-in assistant that needs none: it downloads once, then works offline."
+msgstr "Nessuna chiave? L’app per desktop ha un assistente integrato che non ne richiede: si scarica una volta, poi funziona offline."
+
+#: src/assistant/mod.rs:231
 msgid "Runs on this computer: your words and pictures stay here."
 msgstr "Funziona su questo computer: le tue parole e le tue immagini restano qui."
 
-#: src/assistant/mod.rs:223
+#: src/assistant/mod.rs:236
 msgid "Uses the server you entered: your words and a small preview of the picture go there."
 msgstr "Usa il server che hai inserito: le tue parole e una piccola anteprima dell'immagine vengono inviate lì."
 
-#: src/assistant/mod.rs:232
+#: src/assistant/mod.rs:245
 msgid "Paste an {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr "Incolla qui sotto una chiave {name} per usarlo; fino ad allora non viene inviato nulla. Con una chiave, le tue parole e una piccola anteprima dell'immagine vengono inviate al servizio."
 
-#: src/assistant/mod.rs:238
+#: src/assistant/mod.rs:251
 msgid "Paste a {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr "Incolla qui sotto una chiave {name} per usarlo; fino ad allora non viene inviato nulla. Con una chiave, le tue parole e una piccola anteprima dell'immagine vengono inviate al servizio."
 
-#: src/assistant/mod.rs:245
+#: src/assistant/mod.rs:258
 msgid "Uses {name} with your key: your words and a small preview of the picture go to them."
 msgstr "Usa {name} con la tua chiave: le tue parole e una piccola anteprima dell'immagine vengono inviate al servizio."
 
-#: src/assistant/mod.rs:250
+#: src/assistant/mod.rs:263
 msgid "Choose where the assistant's model runs."
 msgstr "Scegli dove viene eseguito il modello dell'assistente."
 
-#: src/assistant/mod.rs:258
+#: src/assistant/mod.rs:271
 msgid "Guide me: on"
 msgstr "Guidami: attivo"
 
-#: src/assistant/mod.rs:260
+#: src/assistant/mod.rs:273
 msgid "Guide me"
 msgstr "Guidami"
 
-#: src/assistant/mod.rs:265
+#: src/assistant/mod.rs:278
 msgid "Send what you typed (or press Enter) to the assistant. It makes the edit for you, with the same tools you have; every step is in History and can be undone. To be shown how instead, turn on Guide me."
 msgstr "Invia all'assistente ciò che hai scritto (o premi Invio). Esegue la modifica per te, con gli stessi strumenti che hai tu; ogni passaggio è nella Cronologia e si può annullare. Per vedere invece come si fa, attiva Guidami."
 
-#: src/assistant/mod.rs:269
+#: src/assistant/mod.rs:282
 msgid "Show me how: each step opens in its panel with a preview, for you to adjust and apply, and the assistant explains it. Nothing is applied for you."
 msgstr "Mostrami come: ogni passaggio si apre nel suo pannello con un'anteprima, da regolare e applicare, e l'assistente lo spiega. Non viene applicato nulla al tuo posto."
 
-#: src/assistant/mod.rs:274
+#: src/assistant/mod.rs:287
 msgid "Guide me is on: ask, and each step opens for you to adjust and apply"
 msgstr "Guidami è attivo: chiedi, e ogni passaggio si apre per essere regolato e applicato"
 
-#: src/assistant/mod.rs:505
+#: src/assistant/mod.rs:518
 msgid "Applying {title}"
 msgstr "Applicazione di {title}"
 
-#: src/assistant/mod.rs:510
+#: src/assistant/mod.rs:523
 msgid "Applying an operation"
 msgstr "Applicazione di un'operazione"
 
-#: src/assistant/mod.rs:512
+#: src/assistant/mod.rs:525
 msgid "Clearing the selection"
 msgstr "Eliminazione della selezione"
 
-#: src/assistant/mod.rs:513
+#: src/assistant/mod.rs:526
 msgid "Selecting everything"
 msgstr "Selezione di tutto"
 
-#: src/assistant/mod.rs:514
+#: src/assistant/mod.rs:527
 msgid "Inverting the selection"
 msgstr "Inversione della selezione"
 
-#: src/assistant/mod.rs:515
+#: src/assistant/mod.rs:528
 msgid "Finding the subject"
 msgstr "Ricerca del soggetto"
 
-#: src/assistant/mod.rs:516
+#: src/assistant/mod.rs:529
 msgid "Finding the {part}"
 msgstr "Ricerca di: {part}"
 
-#: src/assistant/mod.rs:522 src/assistant/mod.rs:537
+#: src/assistant/mod.rs:535 src/assistant/mod.rs:550
 msgid "Finding {words}"
 msgstr "Ricerca di: {words}"
 
-#: src/assistant/mod.rs:529
+#: src/assistant/mod.rs:542
 msgid "Finding the object"
 msgstr "Ricerca dell'oggetto"
 
-#: src/assistant/mod.rs:531
+#: src/assistant/mod.rs:544
 msgid "Selecting similar colors"
 msgstr "Selezione di colori simili"
 
-#: src/assistant/mod.rs:532
+#: src/assistant/mod.rs:545
 msgid "Refining the selection's edge"
 msgstr "Rifinitura del bordo della selezione"
 
-#: src/assistant/mod.rs:533
+#: src/assistant/mod.rs:546
 msgid "Selecting"
 msgstr "Selezione"
 
-#: src/assistant/mod.rs:534
+#: src/assistant/mod.rs:547
 msgid "Selecting a {shape}"
 msgstr "Selezione di: {shape}"
 
-#: src/assistant/mod.rs:539 src/assistant/mod.rs:541
+#: src/assistant/mod.rs:552 src/assistant/mod.rs:554
 msgid "Looking at the picture"
 msgstr "Osservazione dell'immagine"
 
-#: src/assistant/mod.rs:540
+#: src/assistant/mod.rs:553
 msgid "Looking closer"
 msgstr "Uno sguardo più da vicino"
 
-#: src/assistant/mod.rs:542
+#: src/assistant/mod.rs:555
 msgid "Checking the result"
 msgstr "Controllo del risultato"
 
-#: src/assistant/mod.rs:550
+#: src/assistant/mod.rs:563
 msgid "Generating"
 msgstr "Generazione"
 
-#: src/assistant/mod.rs:552
+#: src/assistant/mod.rs:565
 msgid "Generating: {prompt}"
 msgstr "Generazione: {prompt}"
 
-#: src/assistant/mod.rs:556
+#: src/assistant/mod.rs:569
 msgid "Applying the look {name}"
 msgstr "Applicazione del look {name}"
 
-#: src/assistant/mod.rs:558
+#: src/assistant/mod.rs:571
 msgid "Layers: {action}"
 msgstr "Livelli: {action}"
 
-#: src/assistant/mod.rs:563
+#: src/assistant/mod.rs:576
 msgid "Looking at the layers"
 msgstr "Osservazione dei livelli"
 
-#: src/assistant/mod.rs:564
+#: src/assistant/mod.rs:577
 msgid "Undoing"
 msgstr "Annullamento"
 
-#: src/assistant/mod.rs:565
+#: src/assistant/mod.rs:578
 msgid "Redoing"
 msgstr "Ripristino"
 
-#: src/assistant/mod.rs:566
+#: src/assistant/mod.rs:579
 msgid "Measuring the picture"
 msgstr "Misurazione dell'immagine"
 
-#: src/assistant/mod.rs:567
+#: src/assistant/mod.rs:580
 msgid "Checking a color"
 msgstr "Controllo di un colore"
 
-#: src/assistant/mod.rs:568
+#: src/assistant/mod.rs:581
 msgid "Looking up the operations"
 msgstr "Ricerca delle operazioni"
 
-#: src/assistant/mod.rs:569
+#: src/assistant/mod.rs:582
 msgid "Looking at the open pictures"
 msgstr "Osservazione delle immagini aperte"
 
-#: src/assistant/mod.rs:570
+#: src/assistant/mod.rs:583
 msgid "Opening {title} for you"
 msgstr "Apertura di {title} per te"
 
-#: src/assistant/mod.rs:575
+#: src/assistant/mod.rs:588
 msgid "Opening a panel for you"
 msgstr "Apertura di un pannello per te"
 
-#: src/assistant/mod.rs:1138
+#: src/assistant/mod.rs:1151
 msgid "That didn't work; trying another way."
 msgstr "Non ha funzionato; provo in un altro modo."
 
-#: src/assistant/mod.rs:1705 src/assistant/web.rs:640
+#: src/assistant/mod.rs:1718 src/assistant/web.rs:640
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "Interrotto dopo {steps} passaggi; chiedi di nuovo per continuare. Quello che ha già fatto resta: annullalo nella scheda Cronologia se non lo vuoi."
 
@@ -3322,15 +3326,15 @@ msgstr "Nessun Ollama risponde su {url}."
 msgid "Ollama has no model {model}."
 msgstr "Ollama non ha il modello {model}."
 
-#: src/ui/assistant_ui.rs:1464 src/ui/web_assist.rs:367
+#: src/ui/assistant_ui.rs:1464 src/ui/web_assist.rs:377
 msgid "Ask in your own words"
 msgstr "Chiedi con parole tue"
 
-#: src/ui/assistant_ui.rs:1466 src/ui/web_assist.rs:369
+#: src/ui/assistant_ui.rs:1466 src/ui/web_assist.rs:379
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "Scrivi sotto l'immagine. L'assistente modifica con gli stessi strumenti che hai tu; ogni passaggio è nella Cronologia e si può annullare."
 
-#: src/ui/assistant_ui.rs:1519 src/ui/web_assist.rs:400
+#: src/ui/assistant_ui.rs:1519 src/ui/web_assist.rs:410
 msgid "Done."
 msgstr "Fatto."
 
@@ -6632,116 +6636,116 @@ msgstr "Spazio (tenere premuto)"
 msgid "Move the picture in the window: drag (the middle button does too)"
 msgstr "Sposta l'immagine nella finestra: trascina (anche con il pulsante centrale)"
 
-#: src/ui/mod.rs:10544
+#: src/ui/mod.rs:10543
 msgid "Use for brush or Cancel in the panel"
 msgstr "Usa per il pennello o annulla nel pannello"
 
-#: src/ui/mod.rs:10546
+#: src/ui/mod.rs:10545
 msgid "Apply or Cancel in the panel"
 msgstr "Applica o Annulla nel pannello"
 
-#: src/ui/mod.rs:10550 src/ui/shell.rs:2809
+#: src/ui/mod.rs:10549 src/ui/shell.rs:2809
 msgid "updating…"
 msgstr "aggiornamento…"
 
-#: src/ui/mod.rs:10554 src/ui/text_ui.rs:194 src/ui/text_ui.rs:327
+#: src/ui/mod.rs:10553 src/ui/text_ui.rs:194 src/ui/text_ui.rs:327
 #: src/ui/tools.rs:63 src/ui/tools.rs:154
 msgid "Text"
 msgstr "Testo"
 
-#: src/ui/mod.rs:10554
+#: src/ui/mod.rs:10553
 msgid "OK or Cancel in the window"
 msgstr "OK o Annulla nella finestra"
 
-#: src/ui/mod.rs:10556
+#: src/ui/mod.rs:10555
 msgid "Apply or Cancel"
 msgstr "Applica o Annulla"
 
-#: src/ui/mod.rs:10760
+#: src/ui/mod.rs:10759
 msgid "Can't open {name}: {detail}."
 msgstr "Impossibile aprire {name}: {detail}."
 
-#: src/ui/mod.rs:10765
+#: src/ui/mod.rs:10764
 msgid "Can't open {name}: it is bigger than {mp} megapixels, the most Pixtorium can edit."
 msgstr "Impossibile aprire {name}: supera {mp} megapixel, il massimo che Pixtorium può modificare."
 
-#: src/ui/mod.rs:10774
+#: src/ui/mod.rs:10773
 msgid "Can't open {name}: {detail}"
 msgstr "Impossibile aprire {name}: {detail}"
 
-#: src/ui/mod.rs:10779
+#: src/ui/mod.rs:10778
 msgid "Can't open {name}: it is a HEIC picture, but damaged or cut short."
 msgstr "Impossibile aprire {name}: è un'immagine HEIC, ma danneggiata o troncata."
 
-#: src/ui/mod.rs:10784
+#: src/ui/mod.rs:10783
 msgid "Can't open {name}: it is an AVIF picture, but damaged or cut short."
 msgstr "Impossibile aprire {name}: è un'immagine AVIF, ma danneggiata o troncata."
 
-#: src/ui/mod.rs:10791
+#: src/ui/mod.rs:10790
 msgid "Can't open {name}: the file is not there (any more)."
 msgstr "Impossibile aprire {name}: il file non c'è (più)."
 
-#: src/ui/mod.rs:10798
+#: src/ui/mod.rs:10797
 msgid "Can't open {name}: you don't have permission to read it."
 msgstr "Impossibile aprire {name}: non hai il permesso di leggerlo."
 
-#: src/ui/mod.rs:10803
+#: src/ui/mod.rs:10802
 msgid "Can't open {name}: the file is empty."
 msgstr "Impossibile aprire {name}: il file è vuoto."
 
-#: src/ui/mod.rs:10805
+#: src/ui/mod.rs:10804
 msgid "Can't open {name}: it isn't a picture Pixtorium can read, or it is damaged."
 msgstr "Impossibile aprire {name}: non è un'immagine che Pixtorium sa leggere, oppure è danneggiata."
 
-#: src/ui/mod.rs:10814
+#: src/ui/mod.rs:10813
 msgid "{name} (empty)"
 msgstr "{name} (vuoto)"
 
-#: src/ui/mod.rs:10821
+#: src/ui/mod.rs:10820
 msgid "Can't open {list}: not pictures Pixtorium can read, or damaged."
 msgstr "Impossibile aprire {list}: non sono immagini che Pixtorium sa leggere, oppure sono danneggiate."
 
-#: src/ui/mod.rs:10877
+#: src/ui/mod.rs:10876
 msgid "the file or its folder is read-only. Use File › Save As… to save it elsewhere."
 msgstr "il file o la sua cartella è di sola lettura. Usa File › Salva con nome… per salvarlo altrove."
 
-#: src/ui/mod.rs:10880
+#: src/ui/mod.rs:10879
 msgid "the disk is full. Free some space, or use File › Save As… to save it elsewhere."
 msgstr "il disco è pieno. Libera dello spazio, oppure usa File › Salva con nome… per salvarlo altrove."
 
-#: src/ui/mod.rs:10883
+#: src/ui/mod.rs:10882
 msgid "its folder is no longer there. Use File › Save As… to choose another."
 msgstr "la sua cartella non esiste più. Usa File › Salva con nome… per sceglierne un'altra."
 
-#: src/ui/mod.rs:10890
+#: src/ui/mod.rs:10889
 msgid "{plain}."
 msgstr "{plain}."
 
-#: src/ui/mod.rs:10892
+#: src/ui/mod.rs:10891
 msgid "Can't save {name}: {why}"
 msgstr "Impossibile salvare {name}: {why}"
 
-#: src/ui/mod.rs:10943
+#: src/ui/mod.rs:10942
 msgid "Click each spot on the picture first, or paint over it."
 msgstr "Prima fai clic su ogni macchia dell’immagine, oppure dipingici sopra."
 
-#: src/ui/mod.rs:10946
+#: src/ui/mod.rs:10945
 msgid "Click on the picture first, where it should be adjusted."
 msgstr "Prima fai clic sull’immagine, nel punto da regolare."
 
-#: src/ui/mod.rs:10949
+#: src/ui/mod.rs:10948
 msgid "Give the four corners first, clockwise from the top left."
 msgstr "Prima indica i quattro angoli, in senso orario da quello in alto a sinistra."
 
-#: src/ui/mod.rs:10952
+#: src/ui/mod.rs:10951
 msgid "Make a selection first: the line is drawn along its edge."
 msgstr "Prima crea una selezione: la linea viene tracciata lungo il suo bordo."
 
-#: src/ui/mod.rs:10955
+#: src/ui/mod.rs:10954
 msgid "Select what to remove first."
 msgstr "Prima seleziona ciò che vuoi rimuovere."
 
-#: src/ui/mod.rs:10976
+#: src/ui/mod.rs:10975
 msgid "The preview could not be made; Apply may say why."
 msgstr "Non è stato possibile creare l'anteprima; Applica potrebbe spiegarne il motivo."
 
@@ -8369,7 +8373,7 @@ msgstr "Molto più veloce: gli effetti pesanti sono da 5 a 25 volte più rapidi 
 msgid "Larger pictures: no browser memory limit."
 msgstr "Immagini più grandi: nessun limite di memoria del browser."
 
-#: src/ui/teaser.rs:127
+#: src/ui/teaser.rs:127 src/ui/web_assist.rs:351
 msgid "Get the desktop app"
 msgstr "Scarica l'app per desktop"
 
@@ -8533,7 +8537,7 @@ msgstr "Scegli un provider"
 msgid "Provider and key"
 msgstr "Provider e chiave"
 
-#: src/ui/web_assist.rs:383
+#: src/ui/web_assist.rs:393
 msgid "You: {text}"
 msgstr "Tu: {text}"
 

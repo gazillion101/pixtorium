@@ -207,6 +207,23 @@ pub fn where_it_runs(provider: &str, has_key: bool) -> String {
     where_it_runs_in(false, provider, has_key)
 }
 
+/// AS-148: the browser's line for someone with no key, shown with a way to
+/// get the desktop app.
+pub const NO_KEY_IN_BROWSER: &str = crate::i18n::n_(
+    "No key? The desktop app has a built-in assistant that needs none: it downloads once, then works offline.",
+);
+
+/// AS-148: whether the browser says so: while a provider that needs a key
+/// is chosen and there is no key. A server on the person's own computer
+/// needs none, and with a key the assistant already works.
+pub fn no_key_in_browser(provider: &str, has_key: bool) -> bool {
+    !has_key
+        && !matches!(
+            provider,
+            "auto" | "local" | "ollama" | presets::LOCAL | "custom"
+        )
+}
+
 /// [`where_it_runs`] in the interface's language.
 pub fn where_it_runs_shown(provider: &str, has_key: bool) -> String {
     where_it_runs_in(true, provider, has_key)
@@ -3787,6 +3804,21 @@ mod tests {
         for p in ["auto", "deepseek", "custom"] {
             assert!(!where_it_runs(p, true).contains("Ollama"));
         }
+    }
+
+    /// AS-148: the browser points someone with no key at the desktop app's
+    /// built-in model, and stops once there is a key or a local server.
+    #[test]
+    fn the_browser_tells_someone_with_no_key_about_the_desktop_app() {
+        for p in ["anthropic", "openai", "google", "deepseek"] {
+            assert!(no_key_in_browser(p, false), "{p}");
+            assert!(!no_key_in_browser(p, true), "{p}");
+        }
+        for p in ["ollama", presets::LOCAL, "custom"] {
+            assert!(!no_key_in_browser(p, false), "{p}");
+        }
+        assert!(NO_KEY_IN_BROWSER.contains("desktop app"));
+        assert!(NO_KEY_IN_BROWSER.contains("built-in assistant"));
     }
 
     /// UX-87: Guide me says when it is on, and what it does.

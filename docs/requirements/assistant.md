@@ -1656,6 +1656,18 @@ choice of model turns them off, and none needs them.
   `removing_removes_every_built_in_model`,
   `an_earlier_built_in_model_is_offered_its_replacement`).
 
+- **AS-148 The browser tells someone with no key about the desktop app
+  (2026-12-29, owner: "we need to add that", after a visitor from the
+  home page met only "paste a key").** The built-in model is the desktop
+  app's; the browser's Assistant panel asked for a key and did not say
+  there is a way without one. While a provider that needs a key is chosen
+  and no key is entered, the panel says under the line on where it runs
+  "No key? The desktop app has a built-in assistant that needs none: it
+  downloads once, then works offline." with the link "Get the desktop
+  app" to the download page. With a key, or a server on the person's own
+  computer chosen, the line is gone
+  (`the_browser_tells_someone_with_no_key_about_the_desktop_app`).
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

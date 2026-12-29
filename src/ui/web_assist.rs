@@ -341,6 +341,16 @@ impl App {
                 ui.label(RichText::new(label).weak().small());
             });
         });
+        // AS-148: with no key, the way that needs none.
+        if crate::assistant::no_key_in_browser(
+            &self.tools.model.provider,
+            !self.tools.model.key.trim().is_empty(),
+        ) {
+            ui.add_space(4.0);
+            ui.label(tr(crate::assistant::NO_KEY_IN_BROWSER));
+            ui.hyperlink_to(tr("Get the desktop app"), super::teaser::DOWNLOAD_URL);
+            ui.add_space(4.0);
+        }
         if !self.web_assist.settings_seen {
             self.web_assist.settings_seen = true;
             self.web_assist.show_settings = self.tools.model.key.is_empty();

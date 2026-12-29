@@ -10,7 +10,7 @@ use crate::engine::catalog;
 use crate::i18n::{n_, tr};
 
 /// Where the app is downloaded from.
-const DOWNLOAD_URL: &str = "https://pixtorium.com/download/";
+pub(super) const DOWNLOAD_URL: &str = "https://pixtorium.com/download/";
 
 /// A thing the desktop app does that the browser does not.
 pub struct Feature {
