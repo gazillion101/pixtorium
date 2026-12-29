@@ -564,9 +564,114 @@ pub struct Progress {
 /// Downloads the files of the built-in model `model` that are missing; the
 /// other built-in model stays (AS-138), the earlier ones go.
 pub fn download(model: &Builtin, progress: &Progress) -> Result<(), String> {
-    download_files(&model.files, progress)?;
+    download_with(model, &[], progress)
+}
+
+/// AS-149: [`download`], and the files `also` (the finding models) in the
+/// same download, under one progress.
+pub fn download_with(
+    model: &Builtin,
+    also: &[ModelFile],
+    progress: &Progress,
+) -> Result<(), String> {
+    let mut files: Vec<ModelFile> = model.files.to_vec();
+    files.extend_from_slice(also);
+    download_files(&files, progress)?;
     remove_earlier();
     Ok(())
+}
+
+/// AS-149: what the built-in model's download is, said before it starts:
+/// its size in all (with the finding models where they come along, of
+/// `finding_mb` megabytes), and that it then works without internet.
+pub fn offer(show: bool, model: &Builtin, finding_mb: u32) -> String {
+    use crate::i18n::tl_args;
+    if finding_mb == 0 {
+        tl_args(
+            show,
+            "{model} runs on this computer: private, free, no account, and without internet once it is here. It needs a one-time download of about {gb} GB.",
+            &[
+                ("model", &model.name),
+                ("gb", &format!("{:.1}", model.download_gb)),
+            ],
+        )
+    } else {
+        let gb = model.download_gb + finding_mb as f32 / 1000.0;
+        tl_args(
+            show,
+            "{model} runs on this computer: private, free, no account, and without internet once it is here. It needs a one-time download of about {gb} GB in all: the assistant, and the models that find things in a picture.",
+            &[("model", &model.name), ("gb", &format!("{gb:.1}"))],
+        )
+    }
+}
+
+/// AS-149: the bytes the download of `model` (and `finding_mb` megabytes
+/// of finding models) takes on the disk.
+pub fn download_bytes(model: &Builtin, finding_mb: u32) -> u64 {
+    (model.download_gb as f64 * 1e9) as u64 + finding_mb as u64 * 1_000_000
+}
+
+/// AS-149: what is said in place of starting a download of `need` bytes
+/// that the disk has no room for (`free` bytes; unknown is no problem). A
+/// little room is left over, as a disk filled to the last byte is trouble.
+pub fn no_room(show: bool, need: u64, free: Option<u64>) -> Option<String> {
+    const SPARE: u64 = 300_000_000;
+    let free = free?;
+    (free < need + SPARE).then(|| {
+        crate::i18n::tl_args(
+            show,
+            "This needs about {need} GB of disk space, and {free} GB is free here. Free some space, then download.",
+            &[
+                ("need", &format!("{:.1}", need as f64 / 1e9)),
+                ("free", &format!("{:.1}", free as f64 / 1e9)),
+            ],
+        )
+    })
+}
+
+/// AS-149: the free bytes of the disk the models are kept on (unknown
+/// where the system will not say).
+pub fn free_space() -> Option<u64> {
+    let mut dir = models_dir()?;
+    // The folder may not be made yet: the disk is its nearest parent's.
+    while !dir.exists() {
+        dir = dir.parent()?.to_path_buf();
+    }
+    free_space_of(&dir)
+}
+
+#[cfg(unix)]
+fn free_space_of(dir: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
+    let mut v: libc::statvfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `path` is a NUL-terminated string and `v` is a statvfs the
+    // call fills in.
+    if unsafe { libc::statvfs(path.as_ptr(), &mut v) } != 0 {
+        return None;
+    }
+    // The fields' widths differ between systems (32 bits on macOS).
+    #[allow(clippy::unnecessary_cast)]
+    let free = v.f_bavail as u64 * v.f_frsize as u64;
+    Some(free)
+}
+
+#[cfg(windows)]
+fn free_space_of(dir: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    let wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
+    let mut free = 0u64;
+    // SAFETY: `wide` is a NUL-terminated UTF-16 path and `free` is where
+    // the call writes the bytes free to this user.
+    let ok = unsafe {
+        windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(
+            wide.as_ptr(),
+            &mut free,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    (ok != 0).then_some(free)
 }
 
 /// Downloads the `files` missing from the models folder (a partial file
@@ -1554,6 +1659,54 @@ fn hardware_advice_in(show: bool, memory: Option<u64>, cores: usize) -> Option<S
 
 /// Tests that move the data folder (`PIXTORIUM_DATA`), or read the model
 /// that runs, take this.
+#[cfg(test)]
+mod setup_tests {
+    use super::*;
+
+    /// AS-149: one number for the whole first download, and the word that
+    /// it then works without internet.
+    #[test]
+    fn the_offer_says_the_whole_download_and_that_it_works_offline() {
+        let alone = offer(false, &ASSISTANT_2B, 0);
+        assert!(alone.contains("about 1.6 GB."), "{alone}");
+        assert!(
+            alone.contains("without internet once it is here"),
+            "{alone}"
+        );
+        assert!(!alone.contains("find things"), "{alone}");
+        let both = offer(false, &ASSISTANT_2B, 1000);
+        assert!(both.contains("about 2.6 GB in all"), "{both}");
+        assert!(
+            both.contains("the models that find things in a picture"),
+            "{both}"
+        );
+        assert!(both.contains("without internet once it is here"), "{both}");
+        let bytes = download_bytes(&ASSISTANT_2B, 1000);
+        assert!(bytes.abs_diff(2_640_000_000) < 1_000_000, "{bytes}");
+    }
+
+    /// AS-149: a disk without room is said before the download, not found
+    /// out in the middle of it.
+    #[test]
+    fn a_full_disk_is_said_before_the_download() {
+        let need = 2_640_000_000;
+        let said = no_room(false, need, Some(1_900_000_000)).expect("no room");
+        assert!(said.contains("about 2.6 GB"), "{said}");
+        assert!(said.contains("1.9 GB is free"), "{said}");
+        // Just enough is not enough: a little is left over.
+        assert!(no_room(false, need, Some(need + 100_000_000)).is_some());
+        assert!(no_room(false, need, Some(need + 400_000_000)).is_none());
+        // Where the system does not say, the download is not held back.
+        assert!(no_room(false, need, None).is_none());
+    }
+
+    #[test]
+    fn the_disk_says_what_is_free() {
+        let free = free_space_of(&std::env::temp_dir()).expect("free space");
+        assert!(free > 0);
+    }
+}
+
 #[cfg(test)]
 static DATA_ENV: Mutex<()> = Mutex::new(());
 

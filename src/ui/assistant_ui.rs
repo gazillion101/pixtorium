@@ -133,6 +133,13 @@ pub struct Assist {
     download_error: Option<String>,
     /// AS-100: the finding models' download, while it runs.
     eyes_download: Option<Download>,
+    /// AS-149: the built-in model's download brings the finding models.
+    download_with_eyes: bool,
+    /// AS-149: the disk's free bytes and when they were read.
+    free_seen: Option<(std::time::Instant, Option<u64>)>,
+    /// AS-149: this frame, the built-in model's offer or download covers
+    /// the finding models, so their own offer is not shown beside it.
+    covers_eyes: bool,
     eyes_error: Option<String>,
     /// OM-29: the built-in picture model's download.
     generator_download: Option<Download>,
@@ -250,6 +257,9 @@ impl Assist {
             download: None,
             download_error: None,
             eyes_download: None,
+            download_with_eyes: false,
+            free_seen: None,
+            covers_eyes: false,
             eyes_error: None,
             generator_download: None,
             generator_error: None,
@@ -271,29 +281,25 @@ impl Assist {
         // AS-139: while a question waits for the model, the offer and the
         // download's progress are under the question.
         if self.waiting.is_some() {
+            self.covers_eyes = self.download_with_eyes || !local::model_ready();
             return;
         }
         if let Some(d) = &self.download {
+            self.covers_eyes = self.download_with_eyes;
             if let Some(r) = progress_row(ui, d) {
                 // AS-141: the model reads its prompt now, not when asked.
                 self.downloaded = r.is_ok();
                 self.download_error = r.err();
                 self.download = None;
+                self.download_with_eyes = false;
             }
             return;
         }
         let wanted = local::wanted_for(choice);
         if !local::model_ready() {
-            ui.label(
-                RichText::new(tr_args(
-                    "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB.",
-                    &[
-                        ("model", &wanted.name),
-                        ("gb", &format!("{:.0}", wanted.download_gb)),
-                    ],
-                ))
-                .weak(),
-            );
+            // AS-149: one offer for all of the first download.
+            self.covers_eyes = true;
+            ui.label(RichText::new(local::offer(true, wanted, self.eyes_to_come())).weak());
             // AS-81: a computer the model will crawl on is told so
             // before the download; the choice stays the person's. AS-138:
             // only the 4B is meant, so only where it is chosen.
@@ -387,6 +393,7 @@ impl Assist {
             if let Some(r) = progress_row(ui, d) {
                 self.download_error = r.err();
                 self.download = None;
+                self.download_with_eyes = false;
             }
             ui.label(
                 RichText::new(tr(
@@ -400,13 +407,7 @@ impl Assist {
             return true;
         }
         let wanted = local::wanted_for(choice);
-        ui.label(tr_args(
-            "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB.",
-            &[
-                ("model", &wanted.name),
-                ("gb", &format!("{:.0}", wanted.download_gb)),
-            ],
-        ));
+        ui.label(local::offer(true, wanted, self.eyes_to_come()));
         if let Some(e) = &self.download_error {
             ui.label(RichText::new(shown(e)).color(Color32::from_rgb(220, 90, 60)));
         }
@@ -436,18 +437,48 @@ impl Assist {
     /// The built-in model's Download button.
     fn download_button(&mut self, ui: &mut egui::Ui, choice: assistant::BuiltinChoice) {
         use crate::assistant::local;
+        let wanted = local::wanted_for(choice);
+        // AS-149: a disk without room is said here, before the download.
+        let need = local::download_bytes(wanted, self.eyes_to_come());
+        let full = local::no_room(true, need, self.free_space());
+        if let Some(full) = &full {
+            ui.label(RichText::new(full.as_str()).color(Color32::from_rgb(220, 120, 60)));
+        }
         if ui
-            .button(format!(
-                "{} {}",
-                icon::DOWNLOAD_SIMPLE,
-                tr_args(
-                    "Download {model}",
-                    &[("model", &local::wanted_for(choice).name)]
-                )
-            ))
+            .add_enabled(
+                full.is_none(),
+                egui::Button::new(format!(
+                    "{} {}",
+                    icon::DOWNLOAD_SIMPLE,
+                    tr_args("Download {model}", &[("model", &wanted.name)])
+                )),
+            )
             .clicked()
         {
             self.download_model(choice);
+        }
+    }
+
+    /// AS-149: the megabytes of finding models the built-in model's
+    /// download brings: those missing, unless their own download runs.
+    fn eyes_to_come(&self) -> u32 {
+        if self.eyes_download.is_some() {
+            0
+        } else {
+            crate::assistant::eyes::missing_megabytes()
+        }
+    }
+
+    /// AS-149: the disk's free bytes, looked up again every few seconds
+    /// (the person may be freeing space to make room).
+    fn free_space(&mut self) -> Option<u64> {
+        match self.free_seen {
+            Some((at, free)) if at.elapsed() < Duration::from_secs(3) => free,
+            _ => {
+                let free = crate::assistant::local::free_space();
+                self.free_seen = Some((std::time::Instant::now(), free));
+                free
+            }
         }
     }
 
@@ -460,11 +491,18 @@ impl Assist {
         }
         // AS-138: the model chosen when the download starts.
         let wanted = local::wanted_for(choice);
+        // AS-149: the finding models come in the same download.
+        let also = if self.eyes_download.is_some() {
+            Vec::new()
+        } else {
+            crate::assistant::eyes::missing_files()
+        };
+        self.download_with_eyes = !also.is_empty();
         let p = Arc::new(local::Progress::default());
         let (tx, rx) = mpsc::channel();
         let q = p.clone();
         std::thread::spawn(move || {
-            let _ = tx.send(local::download(wanted, &q));
+            let _ = tx.send(local::download_with(wanted, &also, &q));
         });
         self.download = Some((p, rx));
         self.download_error = None;
@@ -918,12 +956,16 @@ impl Assist {
 
     /// AS-104: is the finding models' download running?
     pub fn downloading_eyes(&self) -> bool {
-        self.eyes_download.is_some()
+        self.eyes_download.is_some() || (self.download.is_some() && self.download_with_eyes)
     }
 
     /// AS-100: the finding models, offered whichever model answers, while
     /// they are not `here`.
     fn eyes_offer(&mut self, ui: &mut egui::Ui, here: bool) {
+        // AS-149: said and fetched with the built-in model, not beside it.
+        if std::mem::take(&mut self.covers_eyes) && self.eyes_download.is_none() {
+            return;
+        }
         if let Some(d) = &self.eyes_download {
             if let Some(r) = progress_row(ui, d) {
                 self.eyes_error = r.err();

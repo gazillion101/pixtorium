@@ -1668,6 +1668,31 @@ choice of model turns them off, and none needs them.
   computer chosen, the line is gone
   (`the_browser_tells_someone_with_no_key_about_the_desktop_app`).
 
+- **AS-149 The first download is one offer, with its whole size, and says
+  it then works without internet (2026-12-29, owner: "we need to fix the
+  assistant model download UX", after a first-time user downloaded 1 GB
+  and was then asked for 1.6 GB more, and had to ask whether it would work
+  without a connection).** On a computer with neither, the built-in model
+  and the finding models (AS-100) were two offers with two buttons and two
+  sizes. Where the built-in model is offered (in the panel, and under a
+  question that waits for it, AS-139) and finding models are missing, the
+  offer is one: "{model} runs on this computer: private, free, no account,
+  and without internet once it is here. It needs a one-time download of
+  about {gb} GB in all: the assistant, and the models that find things in
+  a picture." with the sum of both, to one decimal. Its Download fetches
+  both under one progress bar, and the finding models' own offer is not
+  shown beside it. With the finding models here already, the offer says
+  the model's size alone. Before the download, the disk the models are
+  kept on is asked what is free: short of the download and 0.3 GB to
+  spare, the panel says "This needs about {need} GB of disk space, and
+  {free} GB is free here. Free some space, then download." and Download
+  waits; it is looked at again every few seconds. Where the system does
+  not say what is free, the download is not held back
+  (`the_offer_says_the_whole_download_and_that_it_works_offline`,
+  `a_full_disk_is_said_before_the_download`,
+  `the_disk_says_what_is_free`,
+  `asking_without_the_built_in_model_offers_its_download`).
+
 - **AS-133 The editor measures the picture for questions about it
   (2026-11-24, owner: "I like your suggestion", on the condition that it
   does not get in the way of commands).** Seeing a small view, the tuned

@@ -381,22 +381,34 @@ msgstr "Запуск модели…"
 msgid "Running on this computer"
 msgstr "Работает на этом компьютере"
 
-#: src/assistant/local.rs:722
+#: src/assistant/local.rs:590
+msgid "{model} runs on this computer: private, free, no account, and without internet once it is here. It needs a one-time download of about {gb} GB."
+msgstr "{model} работает на этом компьютере: конфиденциально, бесплатно, без учетной записи, а после загрузки и без интернета. Нужна однократная загрузка примерно {gb} ГБ."
+
+#: src/assistant/local.rs:600
+msgid "{model} runs on this computer: private, free, no account, and without internet once it is here. It needs a one-time download of about {gb} GB in all: the assistant, and the models that find things in a picture."
+msgstr "{model} работает на этом компьютере: конфиденциально, бесплатно, без учетной записи, а после загрузки и без интернета. Нужна однократная загрузка примерно {gb} ГБ всего: помощник и модели, которые находят объекты на изображении."
+
+#: src/assistant/local.rs:621
+msgid "This needs about {need} GB of disk space, and {free} GB is free here. Free some space, then download."
+msgstr "Для этого нужно примерно {need} ГБ на диске, а свободно {free} ГБ. Освободите место, затем загрузите."
+
+#: src/assistant/local.rs:824
 msgid "Download canceled."
 msgstr "Загрузка отменена."
 
-#: src/assistant/local.rs:1532
+#: src/assistant/local.rs:1634
 msgid "This computer has {gb} GB of memory; {model} needs about 6 GB free to run well, so it will be slow here."
 msgstr "На этом компьютере {gb} ГБ памяти; для {model} нужно около 6 ГБ свободной памяти, поэтому здесь модель будет работать медленно."
 
-#: src/assistant/local.rs:1539
+#: src/assistant/local.rs:1641
 msgid "With {n} processor core, expect replies to take minutes."
 msgid_plural "With {n} processor cores, expect replies to take minutes."
 msgstr[0] "При {n} ядре процессора ответы могут занимать минуты."
 msgstr[1] "При {n} ядрах процессора ответы могут занимать минуты."
 msgstr[2] "При {n} ядрах процессора ответы могут занимать минуты."
 
-#: src/assistant/local.rs:1548
+#: src/assistant/local.rs:1650
 msgid "Use Ollama on a stronger computer, or your own key with a hosted model, under Settings."
 msgstr "В настройках подключите Ollama на более мощном компьютере или свой ключ к облачной модели."
 
@@ -404,171 +416,171 @@ msgstr "В настройках подключите Ollama на более мо
 msgid "No key? The desktop app has a built-in assistant that needs none: it downloads once, then works offline."
 msgstr "Нет ключа? В настольном приложении есть встроенный помощник, которому ключ не нужен: он скачивается один раз и потом работает без интернета."
 
-#: src/assistant/mod.rs:231
+#: src/assistant/mod.rs:235
 msgid "Runs on this computer: your words and pictures stay here."
 msgstr "Работает на этом компьютере: ваши слова и изображения остаются здесь."
 
-#: src/assistant/mod.rs:236
+#: src/assistant/mod.rs:240
 msgid "Uses the server you entered: your words and a small preview of the picture go there."
 msgstr "Использует указанный вами сервер: туда уходят ваши слова и небольшой просмотр изображения."
 
-#: src/assistant/mod.rs:245
+#: src/assistant/mod.rs:249
 msgid "Paste an {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr "Вставьте ключ {name} ниже, чтобы пользоваться им; до этого ничего не отправляется. С ключом ваши слова и небольшой просмотр изображения уходят к ним."
 
-#: src/assistant/mod.rs:251
+#: src/assistant/mod.rs:255
 msgid "Paste a {name} key below to use it; nothing is sent until then. With a key, your words and a small preview of the picture go to them."
 msgstr "Вставьте ключ {name} ниже, чтобы пользоваться им; до этого ничего не отправляется. С ключом ваши слова и небольшой просмотр изображения уходят к ним."
 
-#: src/assistant/mod.rs:258
+#: src/assistant/mod.rs:262
 msgid "Uses {name} with your key: your words and a small preview of the picture go to them."
 msgstr "Использует {name} с вашим ключом: туда уходят ваши слова и небольшой просмотр изображения."
 
-#: src/assistant/mod.rs:263
+#: src/assistant/mod.rs:267
 msgid "Choose where the assistant's model runs."
 msgstr "Выберите, где работает модель помощника."
 
-#: src/assistant/mod.rs:271
+#: src/assistant/mod.rs:275
 msgid "Guide me: on"
 msgstr "Подсказки: вкл."
 
-#: src/assistant/mod.rs:273
+#: src/assistant/mod.rs:277
 msgid "Guide me"
 msgstr "Подсказывать"
 
-#: src/assistant/mod.rs:278
+#: src/assistant/mod.rs:282
 msgid "Send what you typed (or press Enter) to the assistant. It makes the edit for you, with the same tools you have; every step is in History and can be undone. To be shown how instead, turn on Guide me."
 msgstr "Отправьте набранное помощнику (или нажмите Enter). Он выполнит правку за вас теми же инструментами, что есть у вас; каждый шаг попадает в историю, и его можно отменить. Чтобы вместо этого вам показали, как это делается, включите «Подсказывать»."
 
-#: src/assistant/mod.rs:282
+#: src/assistant/mod.rs:286
 msgid "Show me how: each step opens in its panel with a preview, for you to adjust and apply, and the assistant explains it. Nothing is applied for you."
 msgstr "Показать, как это делается: каждый шаг открывается в своей панели с просмотром, чтобы вы настроили и применили его, а помощник объясняет. Сам он ничего не применяет."
 
-#: src/assistant/mod.rs:287
+#: src/assistant/mod.rs:291
 msgid "Guide me is on: ask, and each step opens for you to adjust and apply"
 msgstr "Подсказки включены: спросите, и каждый шаг откроется, чтобы вы настроили и применили его"
 
-#: src/assistant/mod.rs:518
+#: src/assistant/mod.rs:522
 msgid "Applying {title}"
 msgstr "Применяю: {title}"
 
-#: src/assistant/mod.rs:523
+#: src/assistant/mod.rs:527
 msgid "Applying an operation"
 msgstr "Применяю операцию"
 
-#: src/assistant/mod.rs:525
+#: src/assistant/mod.rs:529
 msgid "Clearing the selection"
 msgstr "Снимаю выделение"
 
-#: src/assistant/mod.rs:526
+#: src/assistant/mod.rs:530
 msgid "Selecting everything"
 msgstr "Выделяю все"
 
-#: src/assistant/mod.rs:527
+#: src/assistant/mod.rs:531
 msgid "Inverting the selection"
 msgstr "Инвертирую выделение"
 
-#: src/assistant/mod.rs:528
+#: src/assistant/mod.rs:532
 msgid "Finding the subject"
 msgstr "Ищу главный объект"
 
-#: src/assistant/mod.rs:529
+#: src/assistant/mod.rs:533
 msgid "Finding the {part}"
 msgstr "Поиск: {part}"
 
-#: src/assistant/mod.rs:535 src/assistant/mod.rs:550
+#: src/assistant/mod.rs:539 src/assistant/mod.rs:554
 msgid "Finding {words}"
 msgstr "Поиск: {words}"
 
-#: src/assistant/mod.rs:542
+#: src/assistant/mod.rs:546
 msgid "Finding the object"
 msgstr "Ищу предмет"
 
-#: src/assistant/mod.rs:544
+#: src/assistant/mod.rs:548
 msgid "Selecting similar colors"
 msgstr "Выделяю похожие цвета"
 
-#: src/assistant/mod.rs:545
+#: src/assistant/mod.rs:549
 msgid "Refining the selection's edge"
 msgstr "Уточняю край выделения"
 
-#: src/assistant/mod.rs:546
+#: src/assistant/mod.rs:550
 msgid "Selecting"
 msgstr "Выделяю"
 
-#: src/assistant/mod.rs:547
+#: src/assistant/mod.rs:551
 msgid "Selecting a {shape}"
 msgstr "Выделяю: {shape}"
 
-#: src/assistant/mod.rs:552 src/assistant/mod.rs:554
+#: src/assistant/mod.rs:556 src/assistant/mod.rs:558
 msgid "Looking at the picture"
 msgstr "Смотрю на изображение"
 
-#: src/assistant/mod.rs:553
+#: src/assistant/mod.rs:557
 msgid "Looking closer"
 msgstr "Присматриваюсь"
 
-#: src/assistant/mod.rs:555
+#: src/assistant/mod.rs:559
 msgid "Checking the result"
 msgstr "Проверяю результат"
 
-#: src/assistant/mod.rs:563
+#: src/assistant/mod.rs:567
 msgid "Generating"
 msgstr "Создаю"
 
-#: src/assistant/mod.rs:565
+#: src/assistant/mod.rs:569
 msgid "Generating: {prompt}"
 msgstr "Создаю: {prompt}"
 
-#: src/assistant/mod.rs:569
+#: src/assistant/mod.rs:573
 msgid "Applying the look {name}"
 msgstr "Применяю стиль «{name}»"
 
-#: src/assistant/mod.rs:571
+#: src/assistant/mod.rs:575
 msgid "Layers: {action}"
 msgstr "Слои: {action}"
 
-#: src/assistant/mod.rs:576
+#: src/assistant/mod.rs:580
 msgid "Looking at the layers"
 msgstr "Смотрю на слои"
 
-#: src/assistant/mod.rs:577
+#: src/assistant/mod.rs:581
 msgid "Undoing"
 msgstr "Отменяю"
 
-#: src/assistant/mod.rs:578
+#: src/assistant/mod.rs:582
 msgid "Redoing"
 msgstr "Повторяю"
 
-#: src/assistant/mod.rs:579
+#: src/assistant/mod.rs:583
 msgid "Measuring the picture"
 msgstr "Измеряю изображение"
 
-#: src/assistant/mod.rs:580
+#: src/assistant/mod.rs:584
 msgid "Checking a color"
 msgstr "Проверяю цвет"
 
-#: src/assistant/mod.rs:581
+#: src/assistant/mod.rs:585
 msgid "Looking up the operations"
 msgstr "Ищу операции"
 
-#: src/assistant/mod.rs:582
+#: src/assistant/mod.rs:586
 msgid "Looking at the open pictures"
 msgstr "Смотрю на открытые изображения"
 
-#: src/assistant/mod.rs:583
+#: src/assistant/mod.rs:587
 msgid "Opening {title} for you"
 msgstr "Открываю для вас: {title}"
 
-#: src/assistant/mod.rs:588
+#: src/assistant/mod.rs:592
 msgid "Opening a panel for you"
 msgstr "Открываю для вас панель"
 
-#: src/assistant/mod.rs:1151
+#: src/assistant/mod.rs:1155
 msgid "That didn't work; trying another way."
 msgstr "Не получилось; пробую иначе."
 
-#: src/assistant/mod.rs:1718 src/assistant/web.rs:640
+#: src/assistant/mod.rs:1722 src/assistant/web.rs:640
 msgid "Stopped after {steps} steps; ask again to continue. What it already did stays: undo it in the History tab if you do not want it."
 msgstr "Остановлено после {steps} шагов; спросите снова, чтобы продолжить. Сделанное остаётся: отмените его на вкладке «История», если оно не нужно."
 
@@ -2693,14 +2705,14 @@ msgstr "{done} из {total} МБ"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: src/ui/ai_ui.rs:413 src/ui/assistant_ui.rs:618 src/ui/assistant_ui.rs:821
-#: src/ui/assistant_ui.rs:858 src/ui/assistant_ui.rs:905
-#: src/ui/assistant_ui.rs:942 src/ui/mod.rs:8298
+#: src/ui/ai_ui.rs:413 src/ui/assistant_ui.rs:656 src/ui/assistant_ui.rs:859
+#: src/ui/assistant_ui.rs:896 src/ui/assistant_ui.rs:943
+#: src/ui/assistant_ui.rs:984 src/ui/mod.rs:8298
 msgid "Download"
 msgstr "Загрузить"
 
-#: src/ui/ai_ui.rs:426 src/ui/ai_ui.rs:428 src/ui/assistant_ui.rs:415
-#: src/ui/assistant_ui.rs:627
+#: src/ui/ai_ui.rs:426 src/ui/ai_ui.rs:428 src/ui/assistant_ui.rs:416
+#: src/ui/assistant_ui.rs:665
 msgid "Not now"
 msgstr "Не сейчас"
 
@@ -3077,295 +3089,291 @@ msgstr "Остановлено. Уже сделанное остается: ес
 msgid "{done} of {total} GB"
 msgstr "{done} из {total} ГБ"
 
-#: src/ui/assistant_ui.rs:182
+#: src/ui/assistant_ui.rs:189
 msgid "Automatic ({model})"
 msgstr "Автоматически ({model})"
 
-#: src/ui/assistant_ui.rs:190
+#: src/ui/assistant_ui.rs:197
 msgid "Automatic uses {small} on a computer with less than {gb} GB of memory, and {large} on others. A model chosen here is downloaded when you ask; the other one, if it is on this computer, is kept."
 msgstr "Автоматически: {small} на компьютере, где меньше {gb} ГБ памяти, и {large} на остальных. Выбранная здесь модель загружается, когда вы попросите; другая, если она уже на этом компьютере, сохраняется."
 
-#: src/ui/assistant_ui.rs:200 src/ui/assistant_ui.rs:211
+#: src/ui/assistant_ui.rs:207 src/ui/assistant_ui.rs:218
 msgid "Built-in model"
 msgstr "Встроенная модель"
 
-#: src/ui/assistant_ui.rs:288 src/ui/assistant_ui.rs:403
-msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
-msgstr "{model} работает на этом компьютере: конфиденциально, бесплатно, без учетной записи. Нужна однократная загрузка примерно {gb} ГБ."
-
-#: src/ui/assistant_ui.rs:335
+#: src/ui/assistant_ui.rs:341
 msgid "A newer {new} is ready (about {gb} GB): it answers better. Until it is downloaded, the one you have runs; then the earlier one is removed."
 msgstr "Готова новая версия {new} (около {gb} ГБ): она отвечает лучше. Пока она не загружена, работает прежняя; потом прежняя будет удалена."
 
-#: src/ui/assistant_ui.rs:348
+#: src/ui/assistant_ui.rs:354
 msgid "{new} is the built-in model now: it was made for Pixtorium and answers better. Once it is downloaded, {old} is removed."
 msgstr "Теперь {new} — встроенная модель: она сделана для Pixtorium и отвечает лучше. После ее загрузки {old} будет удалена."
 
-#: src/ui/assistant_ui.rs:358
+#: src/ui/assistant_ui.rs:364
 msgid "{old} runs until {new} is downloaded (about {gb} GB). Both stay on this computer, so you can switch back in the settings."
 msgstr "{old} работает, пока не загружена {new} (около {gb} ГБ). Обе остаются на этом компьютере, так что в настройках можно вернуться к прежней."
 
-#: src/ui/assistant_ui.rs:392
+#: src/ui/assistant_ui.rs:399
 msgid "Your question is asked as soon as the download finishes."
 msgstr "Ваш вопрос будет задан, как только завершится загрузка."
 
-#: src/ui/assistant_ui.rs:443
+#: src/ui/assistant_ui.rs:453
 msgid "Download {model}"
 msgstr "Загрузить {model}"
 
-#: src/ui/assistant_ui.rs:564
+#: src/ui/assistant_ui.rs:602
 msgid "Turning your words into text…"
 msgstr "Превращаю ваши слова в текст…"
 
-#: src/ui/assistant_ui.rs:572
+#: src/ui/assistant_ui.rs:610
 msgid "Listening: stops when you pause or let go of F8, or click to stop"
 msgstr "Слушаю: остановлюсь, когда вы сделаете паузу или отпустите F8, или нажмите, чтобы остановить"
 
-#: src/ui/assistant_ui.rs:574
+#: src/ui/assistant_ui.rs:612
 msgid "Speak (or hold F8): your words go into the box, to read before you send them"
 msgstr "Сказать (или удерживайте F8): ваши слова попадут в поле, их можно прочитать перед отправкой"
 
-#: src/ui/assistant_ui.rs:579
+#: src/ui/assistant_ui.rs:617
 msgid "Speak"
 msgstr "Сказать"
 
-#: src/ui/assistant_ui.rs:614
+#: src/ui/assistant_ui.rs:652
 msgid "Speaking needs a speech model ({mb} MB) that runs on this computer; your voice never leaves it."
 msgstr "Для голоса нужна речевая модель ({mb} МБ), которая работает на этом компьютере; ваш голос никуда не уходит."
 
-#: src/ui/assistant_ui.rs:642
+#: src/ui/assistant_ui.rs:680
 msgid "Speaking did not work: {why}"
 msgstr "Голосовой ввод не сработал: {why}"
 
-#: src/ui/assistant_ui.rs:644 src/ui/mod.rs:8346 src/ui/mod.rs:8399
+#: src/ui/assistant_ui.rs:682 src/ui/mod.rs:8346 src/ui/mod.rs:8399
 #: src/ui/mod.rs:8435 src/ui/mod.rs:8507 src/ui/mod.rs:8537 src/ui/mod.rs:8575
 #: src/ui/mod.rs:8665 src/ui/snapshots_ui.rs:130 src/ui/text_ui.rs:361
 msgid "OK"
 msgstr "ОК"
 
-#: src/ui/assistant_ui.rs:683
+#: src/ui/assistant_ui.rs:721
 msgid "Models on this computer"
 msgstr "Модели на этом компьютере"
 
-#: src/ui/assistant_ui.rs:690
+#: src/ui/assistant_ui.rs:728
 msgid "{name}: {used} of {total} GB of graphics memory in use."
 msgstr "{name}: используется {used} из {total} ГБ графической памяти."
 
-#: src/ui/assistant_ui.rs:706 src/ui/onboarding.rs:334
+#: src/ui/assistant_ui.rs:744 src/ui/onboarding.rs:334
 msgid "The graphics device could not be read yet."
 msgstr "Графическое устройство пока не удалось определить."
 
-#: src/ui/assistant_ui.rs:713
+#: src/ui/assistant_ui.rs:751
 msgid "No graphics card was found."
 msgstr "Видеокарта не найдена."
 
-#: src/ui/assistant_ui.rs:726 src/ui/assistant_ui.rs:769
+#: src/ui/assistant_ui.rs:764 src/ui/assistant_ui.rs:807
 #: src/ui/provider_ui.rs:301
 msgid "Picture model"
 msgstr "Модель изображений"
 
-#: src/ui/assistant_ui.rs:728 src/ui/shell.rs:1494
+#: src/ui/assistant_ui.rs:766 src/ui/shell.rs:1494
 msgid "Assistant"
 msgstr "Помощник"
 
-#: src/ui/assistant_ui.rs:737
+#: src/ui/assistant_ui.rs:775
 msgid "Nothing is loaded in memory now."
 msgstr "Сейчас в памяти ничего не загружено."
 
-#: src/ui/assistant_ui.rs:739
+#: src/ui/assistant_ui.rs:777
 msgid "In memory now: {list}."
 msgstr "Сейчас в памяти: {list}."
 
-#: src/ui/assistant_ui.rs:749
+#: src/ui/assistant_ui.rs:787
 msgid "Built-in assistant"
 msgstr "Встроенный ассистент"
 
-#: src/ui/assistant_ui.rs:762
+#: src/ui/assistant_ui.rs:800
 msgid "Finding models"
 msgstr "Модели поиска"
 
-#: src/ui/assistant_ui.rs:782
+#: src/ui/assistant_ui.rs:820
 msgid "Downloading…"
 msgstr "Скачивается…"
 
-#: src/ui/assistant_ui.rs:784
+#: src/ui/assistant_ui.rs:822
 msgid "On this computer (about {gb} GB)"
 msgstr "На этом компьютере (около {gb} ГБ)"
 
-#: src/ui/assistant_ui.rs:789
+#: src/ui/assistant_ui.rs:827
 msgid "Remove {what}?"
 msgstr "Удалить: {what}?"
 
-#: src/ui/assistant_ui.rs:790
+#: src/ui/assistant_ui.rs:828
 msgid "Yes, remove"
 msgstr "Да, удалить"
 
-#: src/ui/assistant_ui.rs:796
+#: src/ui/assistant_ui.rs:834
 msgid "Removed {what}: {gb} GB of disk space freed."
 msgstr "Удалено: {what}; освобождено {gb} ГБ на диске."
 
-#: src/ui/assistant_ui.rs:805 src/ui/macros_ui.rs:508
+#: src/ui/assistant_ui.rs:843 src/ui/macros_ui.rs:508
 msgid "Keep"
 msgstr "Сохранить"
 
-#: src/ui/assistant_ui.rs:809
+#: src/ui/assistant_ui.rs:847
 msgid "Remove"
 msgstr "Удалить"
 
-#: src/ui/assistant_ui.rs:810
+#: src/ui/assistant_ui.rs:848
 msgid "Remove {what}"
 msgstr "Удалить: {what}"
 
-#: src/ui/assistant_ui.rs:816
+#: src/ui/assistant_ui.rs:854
 msgid "Not downloaded (about {gb} GB)"
 msgstr "Не скачано (около {gb} ГБ)"
 
-#: src/ui/assistant_ui.rs:822
+#: src/ui/assistant_ui.rs:860
 msgid "Download {what}"
 msgstr "Скачать: {what}"
 
-#: src/ui/assistant_ui.rs:854
+#: src/ui/assistant_ui.rs:892
 msgid "The built-in picture model is not downloaded yet: about {gb} GB, once. It runs on this computer, and your pictures never leave it."
 msgstr "Встроенная модель изображений ещё не скачана: около {gb} ГБ, один раз. Она работает на этом компьютере, и ваши изображения никогда его не покидают."
 
-#: src/ui/assistant_ui.rs:859 src/ui/assistant_ui.rs:906
+#: src/ui/assistant_ui.rs:897 src/ui/assistant_ui.rs:944
 msgid "Download the picture model"
 msgstr "Скачать модель картинок"
 
-#: src/ui/assistant_ui.rs:880
+#: src/ui/assistant_ui.rs:918
 msgid "FLUX.2 klein 4B (free, Apache-2.0) runs on this computer when you ask for a picture: your pictures never leave it. It uses graphics memory only while it works, and the assistant steps aside for it if they do not fit together."
 msgstr "FLUX.2 klein 4B (бесплатная, Apache-2.0) работает на этом компьютере, когда вы просите картинку: ваши картинки его не покидают. Она занимает графическую память только на время работы, а ассистент уступает ей место, если вместе они не помещаются."
 
-#: src/ui/assistant_ui.rs:887 src/ui/onboarding.rs:441
+#: src/ui/assistant_ui.rs:925 src/ui/onboarding.rs:441
 msgid "The picture model is on this computer."
 msgstr "Модель картинок уже на этом компьютере."
 
-#: src/ui/assistant_ui.rs:890
+#: src/ui/assistant_ui.rs:928
 msgid "The picture server is not part of this build, or this system cannot run it: picture making on this computer is not available here."
 msgstr "Сервер картинок не входит в эту сборку или эта система не может его запустить: создание картинок на этом компьютере здесь недоступно."
 
-#: src/ui/assistant_ui.rs:899
+#: src/ui/assistant_ui.rs:937
 msgid "Download the picture model: about {gb} GB, once."
 msgstr "Скачать модель картинок: около {gb} ГБ, один раз."
 
-#: src/ui/assistant_ui.rs:937
+#: src/ui/assistant_ui.rs:979
 msgid "Find things by name on this computer: about 1 GB, once."
 msgstr "Поиск объектов по названию на этом компьютере: около 1 ГБ, один раз."
 
-#: src/ui/assistant_ui.rs:943
+#: src/ui/assistant_ui.rs:985
 msgid "Download the finding models"
 msgstr "Загрузить модели поиска"
 
-#: src/ui/assistant_ui.rs:1207 src/ui/web_assist.rs:237
+#: src/ui/assistant_ui.rs:1249 src/ui/web_assist.rs:237
 msgid "Ask the assistant"
 msgstr "Спросить помощника"
 
-#: src/ui/assistant_ui.rs:1210 src/ui/assistant_ui.rs:1532
+#: src/ui/assistant_ui.rs:1252 src/ui/assistant_ui.rs:1575
 msgid "Working…"
 msgstr "Работаю…"
 
-#: src/ui/assistant_ui.rs:1214
+#: src/ui/assistant_ui.rs:1256
 msgid "Ask Pixtorium: “make it warmer”, “remove the red eye”, “crop to a square”…"
 msgstr "Спросите Pixtorium: «сделай теплее», «убери красные глаза», «обрежь до квадрата»…"
 
-#: src/ui/assistant_ui.rs:1221 src/ui/assistant_ui.rs:1279
-#: src/ui/web_assist.rs:245 src/ui/web_assist.rs:297
+#: src/ui/assistant_ui.rs:1263 src/ui/assistant_ui.rs:1322
+#: src/ui/web_assist.rs:245 src/ui/web_assist.rs:298
 msgid "Ask"
 msgstr "Спросить"
 
-#: src/ui/assistant_ui.rs:1222 src/ui/assistant_ui.rs:1273 src/ui/batch.rs:670
+#: src/ui/assistant_ui.rs:1264 src/ui/assistant_ui.rs:1316 src/ui/batch.rs:670
 #: src/ui/mod.rs:8201 src/ui/shell.rs:1936 src/ui/web_assist.rs:246
-#: src/ui/web_assist.rs:291
+#: src/ui/web_assist.rs:292
 msgid "Stop"
 msgstr "Стоп"
 
-#: src/ui/assistant_ui.rs:1307 src/ui/assistant_ui.rs:1308
-#: src/ui/web_assist.rs:323 src/ui/web_assist.rs:324
+#: src/ui/assistant_ui.rs:1350 src/ui/assistant_ui.rs:1351
+#: src/ui/web_assist.rs:324 src/ui/web_assist.rs:325
 msgid "New conversation"
 msgstr "Новый разговор"
 
-#: src/ui/assistant_ui.rs:1314 src/ui/assistant_ui.rs:1315
-#: src/ui/web_assist.rs:330
+#: src/ui/assistant_ui.rs:1357 src/ui/assistant_ui.rs:1358
+#: src/ui/web_assist.rs:331
 msgid "Model settings"
 msgstr "Настройки модели"
 
-#: src/ui/assistant_ui.rs:1362
+#: src/ui/assistant_ui.rs:1405
 msgid "Look again"
 msgstr "Посмотреть снова"
 
-#: src/ui/assistant_ui.rs:1372 src/ui/provider_ui.rs:196
+#: src/ui/assistant_ui.rs:1415 src/ui/provider_ui.rs:196
 msgid "Model"
 msgstr "Модель"
 
-#: src/ui/assistant_ui.rs:1380
+#: src/ui/assistant_ui.rs:1423
 msgid "{model} (loaded)"
 msgstr "{model} (загружена)"
 
-#: src/ui/assistant_ui.rs:1414
+#: src/ui/assistant_ui.rs:1457
 msgid "Looking for Ollama…"
 msgstr "Ищу Ollama…"
 
-#: src/ui/assistant_ui.rs:1418
+#: src/ui/assistant_ui.rs:1461
 msgid "Uses {model} in Ollama, already loaded."
 msgstr "Использует {model} в Ollama, уже загруженную."
 
-#: src/ui/assistant_ui.rs:1420
+#: src/ui/assistant_ui.rs:1463
 msgid "Uses {model} in Ollama."
 msgstr "Использует {model} в Ollama."
 
-#: src/ui/assistant_ui.rs:1426
+#: src/ui/assistant_ui.rs:1469
 msgid "Ollama has no Gemma model: uses the built-in model."
 msgstr "В Ollama нет модели Gemma: используется встроенная модель."
 
-#: src/ui/assistant_ui.rs:1428
+#: src/ui/assistant_ui.rs:1471
 msgid "Ollama is not running here: uses the built-in model."
 msgstr "Ollama здесь не запущена: используется встроенная модель."
 
-#: src/ui/assistant_ui.rs:1435
+#: src/ui/assistant_ui.rs:1478
 msgid "No Ollama answers at {url}."
 msgstr "По адресу {url} Ollama не отвечает."
 
-#: src/ui/assistant_ui.rs:1444
+#: src/ui/assistant_ui.rs:1487
 msgid "Ollama has no model {model}."
 msgstr "В Ollama нет модели {model}."
 
-#: src/ui/assistant_ui.rs:1464 src/ui/web_assist.rs:377
+#: src/ui/assistant_ui.rs:1507 src/ui/web_assist.rs:378
 msgid "Ask in your own words"
 msgstr "Спросите своими словами"
 
-#: src/ui/assistant_ui.rs:1466 src/ui/web_assist.rs:379
+#: src/ui/assistant_ui.rs:1509 src/ui/web_assist.rs:380
 msgid "Type below the picture. The assistant edits with the same tools you have; every step is in History and can be undone."
 msgstr "Пишите под изображением. Помощник правит теми же инструментами, что есть у вас; каждый шаг попадает в историю, и его можно отменить."
 
-#: src/ui/assistant_ui.rs:1519 src/ui/web_assist.rs:410
+#: src/ui/assistant_ui.rs:1562 src/ui/web_assist.rs:411
 msgid "Done."
 msgstr "Готово."
 
-#: src/ui/assistant_ui.rs:1553
+#: src/ui/assistant_ui.rs:1596
 msgid "Use the graphics card for the on-device models"
 msgstr "Использовать видеокарту для моделей на этом компьютере"
 
-#: src/ui/assistant_ui.rs:1559
+#: src/ui/assistant_ui.rs:1602
 msgid "Models run on the graphics card ({device})."
 msgstr "Модели работают на видеокарте ({device})."
 
-#: src/ui/assistant_ui.rs:1564
+#: src/ui/assistant_ui.rs:1607
 msgid "Models run on the processor (no graphics card could be used)."
 msgstr "Модели работают на процессоре (видеокарту использовать не удалось)."
 
-#: src/ui/assistant_ui.rs:1567
+#: src/ui/assistant_ui.rs:1610
 msgid "The NVIDIA driver is too old for the graphics card (CUDA {found}; 12 or later is needed). Update the driver to use it."
 msgstr "Драйвер NVIDIA слишком старый для видеокарты (CUDA {found}; нужна 12 или новее). Обновите драйвер, чтобы её использовать."
 
-#: src/ui/assistant_ui.rs:1571
+#: src/ui/assistant_ui.rs:1614
 msgid "The graphics card needs the graphics card pack (about 3 GB)."
 msgstr "Для видеокарты нужен пакет для видеокарты (около 3 ГБ)."
 
-#: src/ui/assistant_ui.rs:1573
+#: src/ui/assistant_ui.rs:1616
 msgid "The graphics card pack is here; it is used from the next start."
 msgstr "Пакет для видеокарты загружен; он будет использоваться со следующего запуска."
 
-#: src/ui/assistant_ui.rs:1575
+#: src/ui/assistant_ui.rs:1618
 msgid "Models run on the processor."
 msgstr "Модели работают на процессоре."
 
@@ -8387,7 +8395,7 @@ msgstr "Намного быстрее: тяжелые эффекты работ�
 msgid "Larger pictures: no browser memory limit."
 msgstr "Большие изображения: нет ограничения памяти браузера."
 
-#: src/ui/teaser.rs:127 src/ui/web_assist.rs:351
+#: src/ui/teaser.rs:127 src/ui/web_assist.rs:352
 msgid "Get the desktop app"
 msgstr "Скачать настольное приложение"
 
@@ -8543,15 +8551,15 @@ msgstr "Сначала выберите поставщика и вставьте
 msgid "Ask Pixtorium: \"make it warmer\", \"crop to a square\"…"
 msgstr "Спросите Pixtorium: «сделай теплее», «обрежь до квадрата»…"
 
-#: src/ui/web_assist.rs:313
+#: src/ui/web_assist.rs:314
 msgid "Choose a provider"
 msgstr "Выберите поставщика"
 
-#: src/ui/web_assist.rs:331
+#: src/ui/web_assist.rs:332
 msgid "Provider and key"
 msgstr "Поставщик и ключ"
 
-#: src/ui/web_assist.rs:393
+#: src/ui/web_assist.rs:394
 msgid "You: {text}"
 msgstr "Вы: {text}"
 
@@ -8563,7 +8571,7 @@ msgstr "Учеба"
 msgid "A practice picture with a problem; the assistant teaches you to fix it, a step at a time."
 msgstr "Учебное изображение с проблемой; помощник учит вас исправлять ее шаг за шагом."
 
-#: src/ui/widgets.rs:355
+#: src/ui/widgets.rs:358
 msgid "Hex"
 msgstr "Hex"
 
@@ -17359,6 +17367,9 @@ msgstr "Выровнять"
 #: src/engine/develop.rs:978
 msgid "Levels a tilted picture: turns it by angle (counter-clockwise, degrees). With auto, the tilt is found from the picture's long straight edges (a horizon, a building's sides) and angle is not used; it says so if there are none to go by. The corners a turn leaves empty are cut away to the largest rectangle of the same proportions, painted in from the picture around them by a model on this computer, or painted the background color; the last two cut nothing away"
 msgstr "Выравнивает наклонённое изображение: поворачивает его на угол (в градусах, против часовой стрелки). С «Авто» наклон определяется по длинным прямым краям изображения (горизонт, стороны здания), а угол не используется; если опереться не на что, об этом сообщается. Углы, которые поворот оставляет пустыми, обрезаются до наибольшего прямоугольника тех же пропорций, дорисовываются по окружающему изображению моделью на этом компьютере или заливаются цветом фона; в двух последних случаях ничего не обрезается."
+
+#~ msgid "{model} runs on this computer: private, free, no account. It needs a one-time download of about {gb} GB."
+#~ msgstr "{model} работает на этом компьютере: конфиденциально, бесплатно, без учетной записи. Нужна однократная загрузка примерно {gb} ГБ."
 
 #~ msgid "The model is here, but llama-server (which runs it) was not found."
 #~ msgstr "Модель на месте, но llama-server (который ее запускает) не найден."

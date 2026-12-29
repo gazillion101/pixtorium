@@ -13539,6 +13539,12 @@ fn asking_without_the_built_in_model_offers_its_download() {
             .count(),
         1
     );
+    // AS-149: the offer says it then works without internet.
+    assert_eq!(
+        r.h.query_all_by_label_contains("without internet once it is here")
+            .count(),
+        1
+    );
     assert_eq!(
         r.h.query_all_by_label_contains("Download Pixtorium Assistant")
             .count(),
