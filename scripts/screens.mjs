@@ -14,6 +14,8 @@ const sample = async (d) => {
 export const screens = [
   { name: "welcome", fresh: true, steps: async () => {} },
   { name: "sample-photo", steps: sample },
+  // AS-148: with no key, the panel points at the desktop app.
+  { name: "assistant-no-key", steps: async (d) => { await sample(d); await d("click('Assistant')"); } },
   {
     name: "levels-panel",
     steps: async (d) => {
